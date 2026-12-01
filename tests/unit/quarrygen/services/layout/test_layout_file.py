@@ -1,3 +1,4 @@
+import dataclasses
 import json
 from pathlib import Path
 from typing import Any
@@ -7,7 +8,7 @@ import pytest_mock
 
 from quarrygen.services.layout.layout_fields import LayoutFormatError
 from quarrygen.services.layout.layout_file import LayoutReader, LayoutWriter, load_layout, save_layout
-from quarrygen.services.layout.quarry_layout import QuarryLayout
+from quarrygen.services.layout.quarry_layout import EdgeNoise, Hillside, QuarryLayout, Terrace
 from tests.constants import SAVED_LAYOUT_FILE
 
 LAYOUT_FILE = "quarrygen.services.layout.layout_file"
@@ -152,3 +153,111 @@ def test_save_layout(tmp_path: Path, quarry_layout: QuarryLayout, mocker: pytest
     save_layout(quarry_layout, tmp_path)
 
     writer_class.return_value.write_file.assert_called_once_with(quarry_layout, tmp_path)
+
+
+SECTIONS = ["terrace", "hillside", "edge_noise"]
+
+
+def section_readers(mocker: pytest_mock.MockerFixture) -> dict[str, Any]:
+    return {f"{key}_reader": mocker.MagicMock() for key in SECTIONS}
+
+
+def section_writers(mocker: pytest_mock.MockerFixture) -> dict[str, Any]:
+    return {f"{key}_writer": mocker.MagicMock() for key in SECTIONS}
+
+
+@pytest.mark.parametrize("key", SECTIONS)
+def test_read_passes_a_present_section_to_its_reader(
+    key: str,
+    layout_data: dict[str, Any],
+    mocker: pytest_mock.MockerFixture,
+) -> None:
+    readers = section_readers(mocker)
+    layout_data[key] = {"value": 1}
+
+    layout = LayoutReader(**readers).read(layout_data)
+
+    reader = readers[f"{key}_reader"]
+    reader.read.assert_called_once()
+    assert (f"layout.{key}", 1) == (reader.read.call_args.args[0].path, reader.read.call_args.args[0].integer("value"))
+    assert reader.read.return_value == getattr(layout, key)
+
+
+@pytest.mark.parametrize("key", SECTIONS)
+def test_read_leaves_an_absent_section_empty(
+    key: str,
+    layout_data: dict[str, Any],
+    mocker: pytest_mock.MockerFixture,
+) -> None:
+    readers = section_readers(mocker)
+
+    layout = LayoutReader(**readers).read(layout_data)
+
+    readers[f"{key}_reader"].read.assert_not_called()
+    assert getattr(layout, key) is None
+
+
+@pytest.mark.parametrize("key", SECTIONS)
+def test_read_rejects_a_section_that_is_not_an_object(key: str, layout_data: dict[str, Any]) -> None:
+    layout_data[key] = []
+
+    with pytest.raises(LayoutFormatError) as error_info:
+        LayoutReader().read(layout_data)
+
+    assert f"layout.{key}: must be an object" == str(error_info.value)
+
+
+def test_read_with_every_section(
+    layout_data: dict[str, Any],
+    quarry_layout: QuarryLayout,
+    terrace_data: dict[str, Any],
+    terrace: Terrace,
+    hillside_data: dict[str, Any],
+    hillside: Hillside,
+    edge_noise_data: dict[str, Any],
+    edge_noise: EdgeNoise,
+) -> None:
+    layout_data.update(terrace=terrace_data, hillside=hillside_data, edge_noise=edge_noise_data)
+    expected = dataclasses.replace(quarry_layout, terrace=terrace, hillside=hillside, edge_noise=edge_noise)
+
+    assert expected == LayoutReader().read(layout_data)
+
+
+@pytest.mark.parametrize("key", SECTIONS)
+def test_write_passes_a_present_section_to_its_writer(
+    key: str,
+    quarry_layout: QuarryLayout,
+    mocker: pytest_mock.MockerFixture,
+) -> None:
+    writers = section_writers(mocker)
+    section = mocker.MagicMock()
+
+    data = LayoutWriter(**writers).write(dataclasses.replace(quarry_layout, **{key: section}))
+
+    writers[f"{key}_writer"].write.assert_called_once_with(section)
+    assert writers[f"{key}_writer"].write.return_value == data[key]
+
+
+@pytest.mark.parametrize("key", SECTIONS)
+def test_write_leaves_out_an_empty_section(
+    key: str,
+    quarry_layout: QuarryLayout,
+    mocker: pytest_mock.MockerFixture,
+) -> None:
+    writers = section_writers(mocker)
+
+    data = LayoutWriter(**writers).write(quarry_layout)
+
+    writers[f"{key}_writer"].write.assert_not_called()
+    assert (key in data) is False
+
+
+def test_write_then_read_with_every_section_round_trips(
+    quarry_layout: QuarryLayout,
+    terrace: Terrace,
+    hillside: Hillside,
+    edge_noise: EdgeNoise,
+) -> None:
+    layout = dataclasses.replace(quarry_layout, terrace=terrace, hillside=hillside, edge_noise=edge_noise)
+
+    assert layout == LayoutReader().read(LayoutWriter().write(layout))

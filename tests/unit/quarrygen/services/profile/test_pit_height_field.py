@@ -1,0 +1,222 @@
+import dataclasses
+from typing import Any
+
+import numpy as np
+import pytest
+import pytest_mock
+
+from quarrygen.constants import HEIGHT_GRID_SPACING
+from quarrygen.services.layout.layout_fields import LayoutFormatError
+from quarrygen.services.layout.quarry_layout import (
+    EdgeNoise,
+    Hillside,
+    NoiseLayer,
+    QuarryLayout,
+    Terrace,
+)
+from quarrygen.services.profile.pit_height_field import PitHeightField, heights, pit_height_field
+from tests.constants import (
+    COARSE_HEIGHT_SPACING,
+    PIT_ANGLES,
+    PIT_DISTANCE_NOISE,
+    PIT_DISTANCES,
+    PIT_FACE_NOISE,
+    PIT_FACE_WEIGHTS,
+    PIT_PROFILE_HEIGHTS,
+    PIT_RISES,
+    PIT_SHELF_WIDTHS,
+    TERRACE_BENCH_HEIGHTS,
+    TERRACE_FACE_ROUNDING,
+    TERRACE_FACE_SLOPE,
+    TERRACE_FLOOR_HEIGHT,
+    UNIT_SQUARE_MAP_SIZE,
+)
+
+PIT_HEIGHT_FIELD = "quarrygen.services.profile.pit_height_field"
+DISTANCES = np.asarray(PIT_DISTANCES)
+DISTANCE_NOISE_VALUES = np.asarray(PIT_DISTANCE_NOISE)
+SHELF_WIDTHS = np.asarray(PIT_SHELF_WIDTHS)
+RISES = np.asarray(PIT_RISES)
+PROFILE_HEIGHTS = np.asarray(PIT_PROFILE_HEIGHTS)
+FACE_WEIGHTS = np.asarray(PIT_FACE_WEIGHTS)
+FACE_NOISE_VALUES = np.asarray(PIT_FACE_NOISE)
+ANGLES = np.asarray(PIT_ANGLES)
+
+
+def collaborators(mocker: pytest_mock.MockerFixture) -> dict[str, Any]:
+    parts = {
+        name: mocker.MagicMock()
+        for name in ("distance_field", "shelf_widths", "hillside", "profile", "distance_noise", "face_noise")
+    }
+    parts["distance_field"].evaluate.return_value = DISTANCES
+    parts["distance_noise"].evaluate.return_value = DISTANCE_NOISE_VALUES
+    parts["shelf_widths"].evaluate.return_value = SHELF_WIDTHS
+    parts["hillside"].rise.return_value = RISES
+    parts["profile"].height.return_value = PROFILE_HEIGHTS
+    parts["profile"].face_weight.return_value = FACE_WEIGHTS
+    parts["face_noise"].evaluate.return_value = FACE_NOISE_VALUES
+    return parts
+
+
+def field(terrace: Terrace, parts: dict[str, Any]) -> PitHeightField:
+    return PitHeightField(
+        terrace,
+        parts["distance_field"],
+        np.zeros(2),
+        parts["shelf_widths"],
+        parts["hillside"],
+        parts["profile"],
+        parts["distance_noise"],
+        parts["face_noise"],
+    )
+
+
+@pytest.fixture
+def pit_layout(quarry_layout: QuarryLayout, terrace: Terrace) -> QuarryLayout:
+    return dataclasses.replace(quarry_layout, terrace=terrace)
+
+
+def test_evaluate_adds_the_floor_the_profile_and_the_weighted_face_noise(
+    terrace: Terrace,
+    mocker: pytest_mock.MockerFixture,
+) -> None:
+    angles = mocker.patch(f"{PIT_HEIGHT_FIELD}.polar_angles", return_value=ANGLES)
+    parts = collaborators(mocker)
+
+    result = field(terrace, parts).evaluate(np.zeros((2, 2)))
+
+    angles.assert_called_once()
+    np.testing.assert_allclose(TERRACE_FLOOR_HEIGHT + PROFILE_HEIGHTS + FACE_WEIGHTS * FACE_NOISE_VALUES, result)
+
+
+@pytest.mark.parametrize("method", ["height", "face_weight"])
+def test_evaluate_gives_the_profile_the_noisy_distance_and_both_benches(
+    method: str,
+    terrace: Terrace,
+    mocker: pytest_mock.MockerFixture,
+) -> None:
+    angles = mocker.patch(f"{PIT_HEIGHT_FIELD}.polar_angles", return_value=ANGLES)
+    parts = collaborators(mocker)
+
+    field(terrace, parts).evaluate(np.zeros((2, 2)))
+
+    angles.assert_called_once()
+    np.testing.assert_allclose(
+        [
+            DISTANCES + DISTANCE_NOISE_VALUES,
+            SHELF_WIDTHS,
+            TERRACE_BENCH_HEIGHTS[0] + RISES,
+            np.full(2, TERRACE_BENCH_HEIGHTS[1]),
+        ],
+        list(getattr(parts["profile"], method).call_args.args),
+    )
+
+
+def test_evaluate_reads_the_shelf_width_at_the_angle_round_the_pit_centre(
+    terrace: Terrace,
+    mocker: pytest_mock.MockerFixture,
+) -> None:
+    angles = mocker.patch(f"{PIT_HEIGHT_FIELD}.polar_angles", return_value=ANGLES)
+    parts = collaborators(mocker)
+    points = np.ones((2, 2))
+
+    field(terrace, parts).evaluate(points)
+
+    np.testing.assert_allclose(points, angles.call_args.args[0])
+    np.testing.assert_allclose(np.zeros(2), angles.call_args.args[1])
+    parts["shelf_widths"].evaluate.assert_called_once_with(ANGLES)
+
+
+def test_pit_height_field_needs_a_terrace(pit_layout: QuarryLayout) -> None:
+    with pytest.raises(LayoutFormatError) as error_info:
+        pit_height_field(dataclasses.replace(pit_layout, terrace=None))
+
+    assert "layout.terrace: missing" == str(error_info.value)
+
+
+def test_pit_height_field_builds_the_profile_from_the_terrace(
+    pit_layout: QuarryLayout,
+    mocker: pytest_mock.MockerFixture,
+) -> None:
+    ramp_class = mocker.patch(f"{PIT_HEIGHT_FIELD}.RoundedRamp")
+    profile_class = mocker.patch(f"{PIT_HEIGHT_FIELD}.TerraceProfile")
+
+    result = pit_height_field(pit_layout)
+
+    ramp_class.assert_called_once_with(TERRACE_FACE_ROUNDING)
+    profile_class.assert_called_once_with(TERRACE_FACE_SLOPE, ramp_class.return_value)
+    assert isinstance(result, PitHeightField) is True
+
+
+def test_pit_height_field_uses_a_flat_hillside_when_there_is_none(
+    pit_layout: QuarryLayout,
+    mocker: pytest_mock.MockerFixture,
+) -> None:
+    plane = mocker.patch(f"{PIT_HEIGHT_FIELD}.HillsidePlane.through_lowest_vertex")
+
+    pit_height_field(pit_layout)
+
+    assert Hillside.flat() == plane.call_args.args[0]
+
+
+def test_pit_height_field_uses_the_layout_hillside(
+    pit_layout: QuarryLayout,
+    hillside: Hillside,
+    mocker: pytest_mock.MockerFixture,
+) -> None:
+    plane = mocker.patch(f"{PIT_HEIGHT_FIELD}.HillsidePlane.through_lowest_vertex")
+
+    pit_height_field(dataclasses.replace(pit_layout, hillside=hillside))
+
+    assert hillside == plane.call_args.args[0]
+
+
+def test_pit_height_field_is_silent_when_there_is_no_edge_noise(
+    pit_layout: QuarryLayout,
+    mocker: pytest_mock.MockerFixture,
+) -> None:
+    noise_class = mocker.patch(f"{PIT_HEIGHT_FIELD}.ValueNoise2D")
+
+    pit_height_field(pit_layout)
+
+    assert [NoiseLayer.silent(), NoiseLayer.silent()] == [call.args[0] for call in noise_class.call_args_list]
+
+
+def test_pit_height_field_uses_the_distance_then_the_face_noise(
+    pit_layout: QuarryLayout,
+    edge_noise: EdgeNoise,
+    mocker: pytest_mock.MockerFixture,
+) -> None:
+    noise_class = mocker.patch(f"{PIT_HEIGHT_FIELD}.ValueNoise2D")
+
+    pit_height_field(dataclasses.replace(pit_layout, edge_noise=edge_noise))
+
+    assert [edge_noise.distance, edge_noise.face] == [call.args[0] for call in noise_class.call_args_list]
+
+
+def test_heights_evaluates_the_field_on_the_map_vertex_grid(
+    pit_layout: QuarryLayout,
+    mocker: pytest_mock.MockerFixture,
+) -> None:
+    grid = mocker.patch(f"{PIT_HEIGHT_FIELD}.vertex_grid")
+    field_factory = mocker.patch(f"{PIT_HEIGHT_FIELD}.pit_height_field")
+
+    result = heights(pit_layout, COARSE_HEIGHT_SPACING)
+
+    grid.assert_called_once_with(*UNIT_SQUARE_MAP_SIZE, COARSE_HEIGHT_SPACING)
+    field_factory.assert_called_once_with(pit_layout)
+    field_factory.return_value.evaluate.assert_called_once_with(grid.return_value)
+    assert field_factory.return_value.evaluate.return_value == result
+
+
+def test_heights_defaults_to_the_landscape_vertex_spacing(
+    pit_layout: QuarryLayout,
+    mocker: pytest_mock.MockerFixture,
+) -> None:
+    grid = mocker.patch(f"{PIT_HEIGHT_FIELD}.vertex_grid")
+    field_factory = mocker.patch(f"{PIT_HEIGHT_FIELD}.pit_height_field")
+
+    heights(pit_layout)
+
+    grid.assert_called_once_with(*UNIT_SQUARE_MAP_SIZE, HEIGHT_GRID_SPACING)
+    field_factory.assert_called_once_with(pit_layout)

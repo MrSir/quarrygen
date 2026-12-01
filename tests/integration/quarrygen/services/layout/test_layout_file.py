@@ -6,12 +6,31 @@ import pytest
 from quarrygen.constants import LAYOUT_FORMAT_VERSION, LAYOUT_FORMAT_VERSION_KEY
 from quarrygen.services.layout.layout_fields import LayoutFormatError
 from quarrygen.services.layout.layout_file import load_layout, save_layout
-from quarrygen.services.layout.quarry_layout import MapSize
+from quarrygen.services.layout.quarry_layout import (
+    EdgeNoise,
+    Hillside,
+    MapSize,
+    NoiseLayer,
+    ShelfWidth,
+    Terrace,
+    WideSpot,
+)
 from tests.constants import (
     CIRCLE_CONTROL_POINT_COUNT,
     CIRCLE_MAP_SIZE,
+    DISTANCE_NOISE,
+    FACE_NOISE,
+    HILLSIDE_GRADE,
+    HILLSIDE_UPHILL_DIRECTION,
     ROUNDED_RECTANGLE_CONTROL_POINT_COUNT,
     SAVED_LAYOUT_FILE,
+    SHELF_MAX_WIDTH,
+    SHELF_MIN_WIDTH,
+    TERRACE_BENCH_HEIGHTS,
+    TERRACE_FACE_ROUNDING,
+    TERRACE_FACE_SLOPE,
+    TERRACE_FLOOR_HEIGHT,
+    WIDE_SPOTS,
 )
 
 
@@ -26,7 +45,10 @@ def test_load_layout_reads_the_rounded_rectangle_fixture(rounded_rectangle_layou
     assert ROUNDED_RECTANGLE_CONTROL_POINT_COUNT == len(load_layout(rounded_rectangle_layout_path).outline)
 
 
-@pytest.mark.parametrize("fixture_name", ["circle_layout_path", "rounded_rectangle_layout_path"])
+@pytest.mark.parametrize(
+    "fixture_name",
+    ["circle_layout_path", "rounded_rectangle_layout_path", "terraced_circle_layout_path"],
+)
 def test_save_layout_then_load_layout_round_trips(
     fixture_name: str,
     tmp_path: Path,
@@ -60,3 +82,43 @@ def test_load_layout_rejects_a_newer_format_version(circle_layout_path: Path, tm
     assert f"layout.{LAYOUT_FORMAT_VERSION_KEY}" == error_info.value.field_path
     assert f"format version {LAYOUT_FORMAT_VERSION + 1} is newer" in str(error_info.value)
     assert "update quarrygen" in str(error_info.value)
+
+
+def test_load_layout_reads_the_terraced_circle_terrace(terraced_circle_layout_path: Path) -> None:
+    expected = Terrace(
+        TERRACE_FLOOR_HEIGHT,
+        TERRACE_BENCH_HEIGHTS,
+        TERRACE_FACE_SLOPE,
+        TERRACE_FACE_ROUNDING,
+        ShelfWidth(SHELF_MIN_WIDTH, SHELF_MAX_WIDTH, tuple(WideSpot(*spot) for spot in WIDE_SPOTS)),
+    )
+
+    assert expected == load_layout(terraced_circle_layout_path).terrace
+
+
+def test_load_layout_reads_the_terraced_circle_hillside(terraced_circle_layout_path: Path) -> None:
+    assert Hillside(HILLSIDE_GRADE, HILLSIDE_UPHILL_DIRECTION) == load_layout(terraced_circle_layout_path).hillside
+
+
+def test_load_layout_reads_the_terraced_circle_edge_noise(terraced_circle_layout_path: Path) -> None:
+    expected = EdgeNoise(NoiseLayer(*DISTANCE_NOISE), NoiseLayer(*FACE_NOISE))
+
+    assert expected == load_layout(terraced_circle_layout_path).edge_noise
+
+
+def test_load_layout_leaves_the_outline_only_fixture_without_sections(circle_layout_path: Path) -> None:
+    layout = load_layout(circle_layout_path)
+
+    assert (None, None, None) == (layout.terrace, layout.hillside, layout.edge_noise)
+
+
+def test_save_layout_keeps_the_terraced_circle_file_unchanged(
+    terraced_circle_layout_path: Path, tmp_path: Path
+) -> None:
+    path = tmp_path / SAVED_LAYOUT_FILE
+
+    save_layout(load_layout(terraced_circle_layout_path), path)
+
+    assert json.loads(terraced_circle_layout_path.read_text(encoding="utf-8")) == json.loads(
+        path.read_text(encoding="utf-8")
+    )

@@ -101,3 +101,143 @@ def test_points_errors(value: Any, field_path: str, problem: str) -> None:
         LayoutFields({"points": value}, LAYOUT_ROOT_NAME).points("points", 3)
 
     assert f"{field_path}: {problem}" == str(error_info.value)
+
+
+@pytest.mark.parametrize(("key", "expected"), [("map", True), ("terrace", False)])
+def test_has(key: str, expected: bool) -> None:
+    assert expected is LayoutFields({"map": {}}, LAYOUT_ROOT_NAME).has(key)
+
+
+def test_has_rejects_a_non_object() -> None:
+    with pytest.raises(LayoutFormatError) as error_info:
+        LayoutFields([], LAYOUT_ROOT_NAME).has("map")
+
+    assert "layout: must be an object" == str(error_info.value)
+
+
+def test_sections() -> None:
+    sections = LayoutFields({"spots": [{"a": 1}, {"a": 2}]}, LAYOUT_ROOT_NAME).sections("spots")
+
+    assert [("layout.spots[0]", 1), ("layout.spots[1]", 2)] == [
+        (section.path, section.integer("a")) for section in sections
+    ]
+
+
+def test_sections_of_an_empty_list() -> None:
+    assert () == LayoutFields({"spots": []}, LAYOUT_ROOT_NAME).sections("spots")
+
+
+@pytest.mark.parametrize(("value", "problem"), [({}, "missing"), ({"spots": {}}, "must be a list")])
+def test_sections_errors(value: Any, problem: str) -> None:
+    with pytest.raises(LayoutFormatError) as error_info:
+        LayoutFields(value, LAYOUT_ROOT_NAME).sections("spots")
+
+    assert f"layout.spots: {problem}" == str(error_info.value)
+
+
+def test_sections_reject_a_non_object_item() -> None:
+    sections = LayoutFields({"spots": [3]}, LAYOUT_ROOT_NAME).sections("spots")
+
+    with pytest.raises(LayoutFormatError) as error_info:
+        sections[0].number("a")
+
+    assert "layout.spots[0]: must be an object" == str(error_info.value)
+
+
+@pytest.mark.parametrize(("value", "expected"), [(3, 3.0), (-2.5, -2.5), (0, 0.0)])
+def test_number(value: float, expected: float) -> None:
+    result = LayoutFields({"height": value}, LAYOUT_ROOT_NAME).number("height")
+
+    assert (expected, float) == (result, type(result))
+
+
+@pytest.mark.parametrize(
+    ("value", "problem"),
+    [({}, "missing"), ({"height": "1"}, "must be a number"), ({"height": True}, "must be a number")],
+)
+def test_number_errors(value: Any, problem: str) -> None:
+    with pytest.raises(LayoutFormatError) as error_info:
+        LayoutFields(value, LAYOUT_ROOT_NAME).number("height")
+
+    assert f"layout.height: {problem}" == str(error_info.value)
+
+
+def test_positive_number() -> None:
+    assert 0.5 == LayoutFields({"slope": 0.5}, LAYOUT_ROOT_NAME).positive_number("slope")
+
+
+@pytest.mark.parametrize("value", [0, -1.5])
+def test_positive_number_rejects_zero_and_below(value: float) -> None:
+    with pytest.raises(LayoutFormatError) as error_info:
+        LayoutFields({"slope": value}, LAYOUT_ROOT_NAME).positive_number("slope")
+
+    assert f"layout.slope: must be greater than 0, is {float(value)}" == str(error_info.value)
+
+
+@pytest.mark.parametrize("value", [0, 2.5])
+def test_non_negative_number(value: float) -> None:
+    assert value == LayoutFields({"grade": value}, LAYOUT_ROOT_NAME).non_negative_number("grade")
+
+
+def test_non_negative_number_rejects_below_zero() -> None:
+    with pytest.raises(LayoutFormatError) as error_info:
+        LayoutFields({"grade": -0.25}, LAYOUT_ROOT_NAME).non_negative_number("grade")
+
+    assert "layout.grade: must be at least 0, is -0.25" == str(error_info.value)
+
+
+@pytest.mark.parametrize("value", [2, 5, 9])
+def test_bounded_integer(value: int) -> None:
+    assert value == LayoutFields({"seed": value}, LAYOUT_ROOT_NAME).bounded_integer("seed", 2, 9)
+
+
+@pytest.mark.parametrize(
+    ("value", "problem"),
+    [(1, "must be between 2 and 9, is 1"), (10, "must be between 2 and 9, is 10"), (2.0, "must be a whole number")],
+)
+def test_bounded_integer_errors(value: Any, problem: str) -> None:
+    with pytest.raises(LayoutFormatError) as error_info:
+        LayoutFields({"seed": value}, LAYOUT_ROOT_NAME).bounded_integer("seed", 2, 9)
+
+    assert f"layout.seed: {problem}" == str(error_info.value)
+
+
+@pytest.mark.parametrize(("value", "expected"), [([0.2, 1], (0.2, 1.0)), ([-3, 0], (-3.0, 0.0))])
+def test_pair(value: list[float], expected: tuple[float, float]) -> None:
+    assert expected == LayoutFields({"direction": value}, LAYOUT_ROOT_NAME).pair("direction")
+
+
+@pytest.mark.parametrize(
+    ("value", "field_path", "problem"),
+    [
+        ([1, 2, 3], "layout.direction", "must be a list of 2 numbers"),
+        ([1, "2"], "layout.direction[1]", "must be a number"),
+        ({"x": 1}, "layout.direction", "must be a list"),
+    ],
+)
+def test_pair_errors(value: Any, field_path: str, problem: str) -> None:
+    with pytest.raises(LayoutFormatError) as error_info:
+        LayoutFields({"direction": value}, LAYOUT_ROOT_NAME).pair("direction")
+
+    assert f"{field_path}: {problem}" == str(error_info.value)
+
+
+def test_positive_numbers() -> None:
+    assert (15.0, 12.5) == LayoutFields({"benches": [15, 12.5]}, LAYOUT_ROOT_NAME).positive_numbers("benches", 2)
+
+
+@pytest.mark.parametrize(
+    ("value", "field_path", "problem"),
+    [
+        ([15], "layout.benches", "must hold 2 numbers, holds 1"),
+        ([15, 12, 9], "layout.benches", "must hold 2 numbers, holds 3"),
+        ([15, None], "layout.benches[1]", "must be a number"),
+        ([-1, 12], "layout.benches", "values must be greater than 0, are [-1.0, 12.0]"),
+        ({"a": 1}, "layout.benches", "must be a list"),
+    ],
+)
+def test_positive_numbers_errors(value: Any, field_path: str, problem: str) -> None:
+    with pytest.raises(LayoutFormatError) as error_info:
+        LayoutFields({"benches": value}, LAYOUT_ROOT_NAME).positive_numbers("benches", 2)
+
+    assert f"{field_path}: {problem}" == str(error_info.value)
