@@ -1,0 +1,66 @@
+from typing import Any
+
+from quarrygen.constants import POINT_DIMENSIONS
+from quarrygen.services.layout.quarry_layout import Point2
+
+
+class LayoutFormatError(ValueError):
+    def __init__(self, field_path: str, problem: str) -> None:
+        super().__init__(f"{field_path}: {problem}")
+        self.field_path = field_path
+
+
+class LayoutFields:
+    def __init__(self, value: Any, path: str) -> None:
+        self._value = value
+        self._path = path
+
+    @property
+    def path(self) -> str:
+        return self._path
+
+    def child_path(self, key: str) -> str:
+        return f"{self._path}.{key}"
+
+    def section(self, key: str) -> "LayoutFields":
+        return LayoutFields(self._required(key, dict, "an object"), self.child_path(key))
+
+    def integer(self, key: str) -> int:
+        value = self._required(key, int, "a whole number")
+        if isinstance(value, bool):
+            raise LayoutFormatError(self.child_path(key), "must be a whole number")
+        return value
+
+    def positive_pair(self, key: str) -> Point2:
+        path = self.child_path(key)
+        pair = self._point(self._required(key, list, "a list"), path)
+        if min(pair) <= 0.0:
+            raise LayoutFormatError(path, f"values must be greater than 0, are {list(pair)}")
+        return pair
+
+    def points(self, key: str, min_count: int) -> tuple[Point2, ...]:
+        path = self.child_path(key)
+        values = self._required(key, list, "a list")
+        if len(values) < min_count:
+            raise LayoutFormatError(path, f"needs at least {min_count} points, has {len(values)}")
+        return tuple(self._point(value, f"{path}[{index}]") for index, value in enumerate(values))
+
+    def _point(self, value: Any, path: str) -> Point2:
+        if not isinstance(value, list) or len(value) != POINT_DIMENSIONS:
+            raise LayoutFormatError(path, f"must be a list of {POINT_DIMENSIONS} numbers")
+        return (self._number(value[0], f"{path}[0]"), self._number(value[1], f"{path}[1]"))
+
+    @staticmethod
+    def _number(value: Any, path: str) -> float:
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            raise LayoutFormatError(path, "must be a number")
+        return float(value)
+
+    def _required(self, key: str, expected_type: type, description: str) -> Any:
+        if not isinstance(self._value, dict):
+            raise LayoutFormatError(self._path, "must be an object")
+        if key not in self._value:
+            raise LayoutFormatError(self.child_path(key), "missing")
+        if not isinstance(self._value[key], expected_type):
+            raise LayoutFormatError(self.child_path(key), f"must be {description}")
+        return self._value[key]
