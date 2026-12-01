@@ -1,0 +1,62 @@
+import json
+from pathlib import Path
+
+import pytest
+
+from quarrygen.constants import LAYOUT_FORMAT_VERSION, LAYOUT_FORMAT_VERSION_KEY
+from quarrygen.services.layout.layout_fields import LayoutFormatError
+from quarrygen.services.layout.layout_file import load_layout, save_layout
+from quarrygen.services.layout.quarry_layout import MapSize
+from tests.constants import (
+    CIRCLE_CONTROL_POINT_COUNT,
+    CIRCLE_MAP_SIZE,
+    ROUNDED_RECTANGLE_CONTROL_POINT_COUNT,
+    SAVED_LAYOUT_FILE,
+)
+
+
+def test_load_layout_reads_the_circle_fixture(circle_layout_path: Path) -> None:
+    layout = load_layout(circle_layout_path)
+
+    assert MapSize(*CIRCLE_MAP_SIZE) == layout.map_size
+    assert CIRCLE_CONTROL_POINT_COUNT == len(layout.outline)
+
+
+def test_load_layout_reads_the_rounded_rectangle_fixture(rounded_rectangle_layout_path: Path) -> None:
+    assert ROUNDED_RECTANGLE_CONTROL_POINT_COUNT == len(load_layout(rounded_rectangle_layout_path).outline)
+
+
+@pytest.mark.parametrize("fixture_name", ["circle_layout_path", "rounded_rectangle_layout_path"])
+def test_save_layout_then_load_layout_round_trips(
+    fixture_name: str,
+    tmp_path: Path,
+    request: pytest.FixtureRequest,
+) -> None:
+    original = load_layout(request.getfixturevalue(fixture_name))
+    path = tmp_path / SAVED_LAYOUT_FILE
+
+    save_layout(original, path)
+
+    assert original == load_layout(path)
+
+
+def test_save_layout_writes_the_current_format_version(circle_layout_path: Path, tmp_path: Path) -> None:
+    path = tmp_path / SAVED_LAYOUT_FILE
+
+    save_layout(load_layout(circle_layout_path), path)
+
+    assert LAYOUT_FORMAT_VERSION == json.loads(path.read_text(encoding="utf-8"))[LAYOUT_FORMAT_VERSION_KEY]
+
+
+def test_load_layout_rejects_a_newer_format_version(circle_layout_path: Path, tmp_path: Path) -> None:
+    data = json.loads(circle_layout_path.read_text(encoding="utf-8"))
+    data[LAYOUT_FORMAT_VERSION_KEY] = LAYOUT_FORMAT_VERSION + 1
+    path = tmp_path / SAVED_LAYOUT_FILE
+    path.write_text(json.dumps(data), encoding="utf-8")
+
+    with pytest.raises(LayoutFormatError) as error_info:
+        load_layout(path)
+
+    assert f"layout.{LAYOUT_FORMAT_VERSION_KEY}" == error_info.value.field_path
+    assert f"format version {LAYOUT_FORMAT_VERSION + 1} is newer" in str(error_info.value)
+    assert "update quarrygen" in str(error_info.value)
