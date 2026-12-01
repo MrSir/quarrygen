@@ -22,8 +22,50 @@ class LayoutFields:
     def child_path(self, key: str) -> str:
         return f"{self._path}.{key}"
 
+    def has(self, key: str) -> bool:
+        return key in self._object()
+
     def section(self, key: str) -> "LayoutFields":
         return LayoutFields(self._required(key, dict, "an object"), self.child_path(key))
+
+    def sections(self, key: str) -> tuple["LayoutFields", ...]:
+        path = self.child_path(key)
+        values = self._required(key, list, "a list")
+        return tuple(LayoutFields(value, f"{path}[{index}]") for index, value in enumerate(values))
+
+    def number(self, key: str) -> float:
+        return self._number(self._present(key), self.child_path(key))
+
+    def positive_number(self, key: str) -> float:
+        value = self.number(key)
+        if value <= 0.0:
+            raise LayoutFormatError(self.child_path(key), f"must be greater than 0, is {value}")
+        return value
+
+    def non_negative_number(self, key: str) -> float:
+        value = self.number(key)
+        if value < 0.0:
+            raise LayoutFormatError(self.child_path(key), f"must be at least 0, is {value}")
+        return value
+
+    def bounded_integer(self, key: str, lowest: int, highest: int) -> int:
+        value = self.integer(key)
+        if not lowest <= value <= highest:
+            raise LayoutFormatError(self.child_path(key), f"must be between {lowest} and {highest}, is {value}")
+        return value
+
+    def pair(self, key: str) -> Point2:
+        return self._point(self._required(key, list, "a list"), self.child_path(key))
+
+    def positive_numbers(self, key: str, count: int) -> tuple[float, ...]:
+        path = self.child_path(key)
+        values = self._required(key, list, "a list")
+        if len(values) != count:
+            raise LayoutFormatError(path, f"must hold {count} numbers, holds {len(values)}")
+        numbers = tuple(self._number(value, f"{path}[{index}]") for index, value in enumerate(values))
+        if min(numbers) <= 0.0:
+            raise LayoutFormatError(path, f"values must be greater than 0, are {list(numbers)}")
+        return numbers
 
     def integer(self, key: str) -> int:
         value = self._required(key, int, "a whole number")
@@ -57,10 +99,18 @@ class LayoutFields:
         return float(value)
 
     def _required(self, key: str, expected_type: type, description: str) -> Any:
+        value = self._present(key)
+        if not isinstance(value, expected_type):
+            raise LayoutFormatError(self.child_path(key), f"must be {description}")
+        return value
+
+    def _present(self, key: str) -> Any:
+        values = self._object()
+        if key not in values:
+            raise LayoutFormatError(self.child_path(key), "missing")
+        return values[key]
+
+    def _object(self) -> dict[str, Any]:
         if not isinstance(self._value, dict):
             raise LayoutFormatError(self._path, "must be an object")
-        if key not in self._value:
-            raise LayoutFormatError(self.child_path(key), "missing")
-        if not isinstance(self._value[key], expected_type):
-            raise LayoutFormatError(self.child_path(key), f"must be {description}")
-        return self._value[key]
+        return self._value
