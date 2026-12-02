@@ -5,7 +5,7 @@ description: quarrygen quarry layout generator. Use when changing or inspecting 
 
 # quarrygen
 
-quarrygen turns one quarry layout JSON file into the geometry of an open-pit quarry map. Today it reads and writes the layout, samples the rim outline into a closed polyline, computes the signed distance to it over any grid of points, turns that distance into the bare pit's heights (terrace profile, hillside tilt, edge noise), and lays out the haul roads and ramps and carves them into those heights. Paths to a game's layout file always arrive as arguments: read the calling project's own skill or docs for them.
+quarrygen turns one quarry layout JSON file into the geometry of an open-pit quarry map. Today it reads and writes the layout, samples the rim outline into a closed polyline, computes the signed distance to it over any grid of points, turns that distance into the bare pit's heights (terrace profile, hillside tilt, edge noise), lays out the haul roads and ramps and carves them into those heights, and adds the features on top (safety berms with gaps at the ramps, a lobe hollow, a scree collapse, spoil heaps, a start pad, an outer berm), each with its surface area. Paths to a game's layout file always arrive as arguments: read the calling project's own skill or docs for them.
 
 ## Layout file
 

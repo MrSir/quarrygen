@@ -22,6 +22,13 @@ def truncate_polyline(points: FloatArray, length: float) -> FloatArray:
     return np.vstack([points[:keep], end[np.newaxis, :]])
 
 
+def polyline_between(points: FloatArray, start: float, end: float) -> FloatArray:
+    lengths = cumulative_lengths(points)
+    inner = lengths[(lengths > start) & (lengths < end)]
+    stations = np.concatenate(([start], inner, [end]))
+    return np.stack([np.interp(stations, lengths, points[:, axis]) for axis in range(points.shape[1])], axis=-1)
+
+
 class MovingAverage:
     def __init__(self, window: int) -> None:
         self._half = max(0, window // 2)

@@ -11,7 +11,7 @@ from quarrygen.services.outline.signed_distance import SignedDistanceField
 from quarrygen.services.profile.hillside_plane import HillsidePlane
 from quarrygen.services.profile.rounded_ramp import RoundedRamp
 from quarrygen.services.profile.shelf_width_profile import ShelfWidthProfile
-from quarrygen.services.profile.terrace_profile import TerraceProfile
+from quarrygen.services.profile.terrace_profile import EdgeDepths, TerraceProfile
 from quarrygen.services.profile.value_noise import ValueNoise2D
 
 
@@ -44,6 +44,13 @@ class PitHeightField:
     def shelf_height(self) -> float:
         return self._terrace.floor_height + self._terrace.bench_heights[1]
 
+    @property
+    def floor_height(self) -> float:
+        return self._terrace.floor_height
+
+    def face_bottom(self, face: int) -> float:
+        return (self.shelf_height, self.floor_height)[face]
+
     def evaluate(self, points: FloatArray) -> FloatArray:
         inputs = self._profile_inputs(points)
         profile_height = self._profile.height(*inputs)
@@ -52,6 +59,9 @@ class PitHeightField:
 
     def terrace_coordinate(self, points: FloatArray) -> FloatArray:
         return self._profile.terrace_coordinate(*self._profile_inputs(points))
+
+    def edge_depths(self, points: FloatArray) -> EdgeDepths:
+        return self._profile.edge_depths(*self._profile_inputs(points))
 
     def _profile_inputs(self, points: FloatArray) -> tuple[FloatArray, FloatArray, FloatArray, FloatArray]:
         distance = self._distance_field.evaluate(points) + self._distance_noise.evaluate(points)

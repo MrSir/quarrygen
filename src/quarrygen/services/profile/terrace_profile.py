@@ -15,6 +15,15 @@ class FaceSpans:
     lower_end: FloatArray
 
 
+@dataclass(frozen=True)
+class EdgeDepths:
+    upper: FloatArray
+    lower: FloatArray
+
+    def face(self, index: int) -> FloatArray:
+        return (self.upper, self.lower)[index]
+
+
 class TerraceProfile:
     def __init__(self, face_slope: float, ramp: RoundedRamp) -> None:
         self._face_slope = face_slope
@@ -68,6 +77,18 @@ class TerraceProfile:
             segment = index + (depth - knots[index]) / (knots[index + 1] - knots[index])
             coordinate = np.where(depth >= knots[index], segment, coordinate)
         return np.asarray(coordinate, dtype=np.float64)
+
+    def edge_depths(
+        self,
+        distance: FloatArray,
+        shelf_widths: FloatArray,
+        upper_bench: FloatArray,
+        lower_bench: FloatArray,
+    ) -> EdgeDepths:
+        depth = -np.asarray(distance, dtype=np.float64)
+        spans = self.face_spans(shelf_widths, upper_bench, lower_bench)
+        rounding = self._ramp.rounding
+        return EdgeDepths(depth - (spans.upper_start - rounding), depth - (spans.lower_start - rounding))
 
     def face_spans(self, shelf_widths: FloatArray, upper_bench: FloatArray, lower_bench: FloatArray) -> FaceSpans:
         upper_start = np.full_like(shelf_widths, self._ramp.rounding)
