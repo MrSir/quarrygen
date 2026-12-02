@@ -5,7 +5,9 @@ description: quarrygen quarry layout generator. Use when changing or inspecting 
 
 # quarrygen
 
-quarrygen turns one quarry layout JSON file into an open-pit quarry map. In order: it samples the rim outline into a closed polyline and computes the signed distance to it; turns that distance into the bare pit's heights (terrace profile, hillside tilt, edge noise); lays out the haul roads and ramps and carves them in; adds the features (safety berms with gaps, a lobe hollow, a scree collapse, spoil heaps, a start pad, climb lanes, an outer berm), each with its surface area; and `build` returns everything an engine needs: final heights, a surface per vertex, a forest mask, a forest trail and viewpoint fences, and named anchors. Paths to a game's layout file always arrive as arguments: read the calling project's own skill or docs for them.
+quarrygen turns one quarry layout JSON file into an open-pit quarry map. In order: it samples the rim outline into a closed polyline and computes the signed distance to it; turns that distance into the bare pit's heights (terrace profile, hillside tilt, edge noise); lays out the haul roads and ramps and carves them in; adds the features (safety berms with gaps, a lobe hollow, a scree collapse, spoil heaps, a start pad, climb lanes, an outer berm), each with its surface area; and `build` returns everything an engine needs: final heights, a surface per vertex, a forest mask, a forest trail and viewpoint fences, and named anchors. The full manual is the [wiki](../../../wiki/Home.md); this skill is the working loop and the rules the wiki does not state. Paths to a game's layout file always arrive as arguments: read the calling project's own skill or docs for them.
+
+Every field: [Layout Parameters](../../../wiki/Layout-Parameters.md). Common changes: [Layout Recipes](../../../wiki/Layout-Recipes.md). Error messages: [Troubleshooting](../../../wiki/Troubleshooting.md). Reading the output: [Build File](../../../wiki/Build-File.md).
 
 ## Layout file
 

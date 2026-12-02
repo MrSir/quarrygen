@@ -1,0 +1,124 @@
+# Features and Climb Lanes
+
+Features are added to the carved heights after the roads. They give the pit its practice areas and its safety edges. The fields are listed under [`features`](Layout-Parameters#features) and [`climbs`](Layout-Parameters#climbs).
+
+## Order
+
+Features are applied in a fixed order, each on the heights left by the one before:
+
+1. Lobe hollow
+2. Scree collapse
+3. Spoil heaps
+4. Start pad
+5. Climb lanes, in the order listed
+6. Safety berm
+7. Outer berm
+
+The berms come last, so they can be cut away over everything a rider must be able to cross: road footprints and climb lanes.
+
+Each feature also returns its **surface areas** (name, surface, mask). They are painted onto the surface map after the terrace zones and before the roads.
+
+| Feature | Area names |
+|---|---|
+| Lobe hollow | `lobe_hollow_water`, `lobe_hollow_mud` |
+| Scree collapse | `scree_collapse` |
+| Spoil heaps | each heap's `name` |
+| Start pad | `start_pad` |
+| Climb lanes | each lane's `name` |
+| Safety berm | `safety_berm` |
+| Outer berm | `outer_berm` |
+
+Most shapes blend into the terrain with a **cosine falloff**, `0.5 × (1 + cos(π t))`, which falls from 1 to 0 as `t` goes from 0 to 1 with zero slope at both ends, so there is no crease where a feature meets the ground.
+
+## Lobe hollow
+
+A cosine bowl `depth` deep with radius `radius`, centred on `centre`, lowered into whatever ground is there. Within `water_radius` of the centre is the water area. The ring from there out to `water_radius + mud_width` is the mud area. `water_radius` must be less than `radius`.
+
+quarrygen only shapes the ground and marks the areas. Placing a water plane and choosing mud physics is the game's job.
+
+## Scree collapse
+
+A stretch `top_width` long of one face's top edge has slumped:
+
+- The stretch is centred on the outline point nearest `angle_degrees`, on the `face` named.
+- From that edge the scree falls at `slope` down to the face's toe height. It cuts into the face's rounded top and fills over its lower part and the ground below.
+- The fan widens by `fan_spread` metres either side for every metre down.
+- Its sides blend into the face over a further `blend` metres.
+
+The safety berm is cut away over the scree's stretch of edge, so the top of the scree is open.
+
+## Spoil heaps
+
+Each heap is a flat top of radius `top_radius` at `height` above the ground at its centre, with sides falling at `slope` to the ground. The top edge and the toe are rounded over `rounding`.
+
+A `long_side` replaces the side slope round `angle_degrees` with its own gentler `slope`, blended back to the normal slope over `spread_degrees` either side. Along the middle of the long side the fall line is a straight run at that slope, which is what the pick-up exercise needs.
+
+## Start pad
+
+All heights within `radius` of `centre` are set to the height at the centre, and blend back to the terrain over `blend`. Use it under a course's first point, so that the start passes the flat-ground check.
+
+## Climb lanes
+
+A climb lane is a straight strip `width` wide up one or both faces, at a steady `grade`.
+
+### Where it goes
+
+The lane's line is the outline's inward normal at the outline point nearest `angle_degrees`, so it is square to the wall. Along that line, on each listed face:
+
+```
+                           run_out
+                     top ┌─────────┐ ← level, at the face's top height
+                        ╱
+                       ╱  grade
+                      ╱
+     foot ───────────┘
+      ↑
+      foot_offset past the face's toe
+```
+
+- **Foot.** The lane starts `foot_offset` metres past the face's toe. Positive moves it out onto the ground below, as a fill. Give each face its own offset, so each foot clears the road below it.
+- **Slope.** From the foot it climbs at `grade` to the face's top height, cutting into the ground behind the top edge where it needs to.
+- **Run-out.** At the top it stays level for `run_out` metres.
+
+A lane over two faces leaves the shelf between them as it is. The sides and ends blend into the terrain over `blend` metres.
+
+### Roads and berms
+
+- **Roads win.** Lanes never change a road footprint. Where a lane meets a road, it blends back to the road's heights over `blend` metres. That blend is shortened to the room left between the road and the lane's slope, so it always lies in the run-out (or past the foot), and the slope itself keeps its `grade` right to the top. With `blend` metres of room or more, it is the full blend.
+- **The safety berm is cut away** over each lane and `blend` metres beyond it, tapering back over the berm's `gap_taper`, so the lane isn't walled off at the rim or the shelf lip.
+
+### Area and anchors
+
+Each lane's surface area is the strip within `width / 2` of its line, from the start of the run-out to the foot, named after the lane. Its side blends are not part of the area.
+
+Each lane also gives three anchors: `<lane>_start`, `<lane>_start_gate` and `<lane>_top_gate`. See [Surfaces, Forest and Anchors](Surfaces-Forest-and-Anchors#anchors).
+
+## Safety berm
+
+A cosine bump `height` high and `width` wide, running along two edges:
+
+- **the rim**, centred `rim_offset` metres past the rim edge towards the pit (negative: back from the edge);
+- **the shelf's outer lip** (the top of the lower face), centred `lip_offset` metres past it.
+
+It follows the noisy edges. Its steepest slope is π × height / width, and that must be at most `max_slope`, so the berm stays rideable.
+
+It is zero on every road footprint and rises back to full height over `gap_taper` metres. That leaves gaps where the ramps and links cross the edges. It is also cut away over each climb lane and over the scree collapse's stretch of edge, with the same taper.
+
+## Outer berm
+
+Within `width` of every map edge the ground rises towards the edge. Its slope grows from 0 to `slope` over the first `curve_length` metres in from the band's inner side, then stays at `slope` up to the edge. It keeps riders from driving off the map.
+
+Like the safety berm it is cut away over road footprints, tapering back over its `gap_taper`, so the entrance road comes through it.
+
+## From Python
+
+```python
+from quarrygen.services.features.features import quarry_heights
+from quarrygen.services.layout.layout_file import load_layout
+
+result = quarry_heights(load_layout("quarry_layout.json"))
+result.heights            # final heights
+[area.name for area in result.areas]   # road areas, then feature areas
+```
+
+See [Python API](Python-API).

@@ -5,6 +5,8 @@
 
 Lays out an open-pit quarry map from one layout file. The pit's top rim is a closed centripetal Catmull-Rom spline, sampled into a polyline, and every point on the map can ask its signed distance to that outline (negative inside the pit), so later levels and features are offsets of one shape. A terrace profile turns that distance into the heights of a bare pit: ground, rim face, a level shelf, a lower face and a flat floor, set into a tilted hillside, with seeded edge noise. Haul roads and ramps are then laid out along the pit and carved into those heights, and the features (safety berms, a lobe hollow, a scree collapse, spoil heaps, a start pad, climb lanes and an outer berm) are added on top. `build` then puts it all together for an engine: the final heights, a surface name for every vertex, a forest mask, a forest trail with viewpoints, and named anchors for practice areas, the entrance and a benchmark route. Pure Python with NumPy, no engine imports.
 
+The full manual is the [wiki](wiki/Home.md), published to this repository's GitHub wiki.
+
 Agents: load the quarrygen skill in [`.claude/skills/quarrygen/SKILL.md`](.claude/skills/quarrygen/SKILL.md).
 
 ## Install

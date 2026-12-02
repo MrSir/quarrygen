@@ -1,0 +1,254 @@
+# Layout Parameters
+
+Every field of the layout file, section by section. The conventions (units, origin, angles, faces) are on [Layout File](Layout-File#conventions). The examples come from the test fixture `tests/fixtures/terraced_circle_build_layout.json`.
+
+Rules used in the tables:
+
+| Rule | Meaning |
+|---|---|
+| number | Any JSON number. |
+| > 0 | A number greater than 0. |
+| ≥ 0 | A number of at least 0. |
+| (a, b) | A number strictly between `a` and `b`. |
+| point | A list of two numbers, `[x, y]`. |
+| text | A non-empty string. |
+| optional | The field may be left out. Every other field in a present section is required. |
+
+## Top level
+
+| Field | Rule | Example | Meaning |
+|---|---|---|---|
+| `format_version` | whole number, 1 to 1 | `1` | The layout format version. See [Layout File](Layout-File#format-version). |
+| `map.size` | two numbers > 0 | `[500.0, 500.0]` | The map's width (x) and depth (y). The height grid has one vertex per metre, so a 500 m map has 501 × 501 vertices. |
+| `outline.points` | at least 3 points | | The pit's top rim. The outline is a closed centripetal Catmull-Rom spline that passes through every point in order and closes back to the first. Every point must be inside the map, and no point may repeat the next one. Keep the curve free of self-intersections. |
+
+## `terrace`
+
+The bare pit's height profile across its walls. See [Terrace Profile](Terrace-Profile).
+
+| Field | Rule | Example | Meaning |
+|---|---|---|---|
+| `floor_height` | number | `2.0` | The height of the flat pit floor. |
+| `bench_heights` | two numbers > 0 | `[15.0, 12.0]` | The upper bench (rim down to shelf) and the lower bench (shelf down to floor). The shelf is level at `floor_height + bench_heights[1]`, and the rim at the outline's lowest point is `bench_heights[0]` above the shelf. |
+| `face_slope` | > 0, at most 2.0 | `1.5` | How steeply both faces fall, rise over run. `2.0` is about 63°. |
+| `face_rounding` | ≥ 0 | `3.0` | Each face starts this far inside the outline, and its top and toe are rounded over this distance either side. It must be less than half the narrowest face width. |
+| `shelf_width.min` | > 0 | `18.0` | The shelf's width away from the wide spots. At least twice `face_rounding`. |
+| `shelf_width.max` | > 0 | `21.0` | The shelf's width at the centre of each wide spot. At least `min`. |
+| `shelf_width.wide_spots[]` | list | | Places where the shelf widens. Can be empty. |
+| `…wide_spots[].angle_degrees` | number | `-90.0` | Where the wide spot is centred, round the outline's centroid. |
+| `…wide_spots[].spread_degrees` | > 0 | `25.0` | How far either side of the centre the widening reaches. |
+
+## `hillside` (optional)
+
+| Field | Rule | Example | Meaning |
+|---|---|---|---|
+| `grade` | ≥ 0 | `0.04` | How steeply the ground and the rim rise towards `uphill_direction`. They rise from zero at the outline's lowest point, so the upper face grows taller uphill. The shelf and the floor stay level. |
+| `uphill_direction` | point, not `[0, 0]` | `[0.0, 1.0]` | The uphill direction as a vector. It needn't be unit length. |
+
+Missing means flat ground.
+
+## `edge_noise` (optional)
+
+Two layers of seeded 2D value noise. Both are required when the section is present.
+
+| Field | Rule | Example | Meaning |
+|---|---|---|---|
+| `distance.seed` | whole number, 0 to 2⁶³ − 1 | `7` | Seed of the noise added to the signed distance, which makes every edge (rim, shelf lip, toe) wander. |
+| `distance.amplitude` | ≥ 0 | `3.0` | Its largest offset, in metres. `0` turns it off. |
+| `distance.wavelength` | > 0 | `80.0` | Its feature size, in metres. |
+| `face.seed` | whole number, 0 to 2⁶³ − 1 | `11` | Seed of the noise added to the heights on the faces only. It fades to zero at the faces' tops and toes. |
+| `face.amplitude` | ≥ 0 | `0.4` | Its largest height offset, in metres. |
+| `face.wavelength` | > 0 | `10.0` | Its feature size, in metres. |
+
+Missing means no noise.
+
+## `roads`
+
+Five roads, laid out from the bare pit and carved into its heights. See [Roads and Ramps](Roads-and-Ramps).
+
+| Field | Rule | Example | Meaning |
+|---|---|---|---|
+| `surfaces.road` | text | `"Dirt"` | The surface of every road and link. |
+| `surfaces.ramp` | text | `"Stones"` | The surface of the two ramps. |
+| `crossfall` | [0, 1) | `0.02` | How steeply each road falls from its centreline to each edge (a crown). `0` is flat side to side. |
+| `shoulder.width` | > 0 | `4.0` | How far beyond each road edge the shoulder blends back to the terrain. |
+| `shoulder.slope` | > 0 | `1.5` | The steepest the shoulder's cut or fill batter may be. |
+| `smoothing_length` | > 0 | `30.0` | Over how many metres the ground is smoothed under the rim and entrance roads, so they follow the ground without its bumps. |
+| `link_length` | > 0 | `30.0` | The length of each ramp link. |
+| `rim_road.width` | > 0 | `8.0` | Width of the closed road round the pit. |
+| `rim_road.offset` | > 0 | `18.0` | How far outside the outline its centreline runs. |
+| `entrance_road.width` | > 0 | `8.0` | Width of the road in from the map edge. |
+| `entrance_road.points` | at least 1 point | `[[250, 0], [252, 60]]` | The road runs from the first point (normally on the map edge) through the others, then to the nearest point of the rim road's centreline. |
+| `shelf_loop.width` | > 0 | `8.0` | Width of the closed, level road along the middle of the shelf. |
+| `entrance_ramp` | ramp | | The ramp down the upper face, from the rim to the shelf. |
+| `floor_ramp` | ramp | | The ramp down the lower face, from the shelf to the floor. |
+
+Each ramp has these fields:
+
+| Field | Rule | Example | Meaning |
+|---|---|---|---|
+| `width` | > 0 | `10.0` | Ramp width. Its links use the same width. |
+| `grade` | (0, 1) | `0.09` | How steeply the ramp falls along its length. |
+| `start_angle_degrees` | number | `-80.0` | The ramp starts at the top of its face at the outline point nearest this angle. |
+| `direction` | `"clockwise"` or `"counterclockwise"` | `"clockwise"` | Which way round the wall the ramp runs as it goes down. |
+| `face_offset` | number | `5.0` | How far outwards the centreline is moved from the line where the bare face is as high as the ramp. Positive moves it into the wall, so the ramp sits in a cut. Negative moves it out over the drop, so it sits on a fill. |
+
+## `features`
+
+Added to the heights after the roads, in this order: lobe hollow, scree collapse, spoil heaps, start pad, climb lanes, safety berm, outer berm. All six are required when the section is present. See [Features and Climb Lanes](Features-and-Climb-Lanes).
+
+### `safety_berm`
+
+A bump along the rim and along the shelf's outer lip.
+
+| Field | Rule | Example | Meaning |
+|---|---|---|---|
+| `height` | > 0 | `1.5` | Bump height. |
+| `width` | > 0 | `8.0` | Bump width. |
+| `max_slope` | > 0 | `0.6` | The steepest the bump may be. Its steepest slope is π × height / width, which must be at most this, so the berm stays rideable. |
+| `rim_offset` | number | `-4.5` | How far past the rim edge, towards the pit, the bump's centre is. Negative moves it back from the edge. |
+| `lip_offset` | number | `2.0` | The same, for the shelf's outer lip (the top of the lower face). |
+| `gap_taper` | > 0 | `2.0` | Over how many metres the bump rises back to full height either side of a gap. |
+| `surface` | text | `"LooseDirt"` | The berm's surface. |
+
+### `lobe_hollow`
+
+A shallow bowl that holds water and mud.
+
+| Field | Rule | Example | Meaning |
+|---|---|---|---|
+| `centre` | point | `[275.0, 215.0]` | Bowl centre. |
+| `radius` | > 0 | `15.0` | Bowl radius. |
+| `depth` | > 0 | `1.5` | Bowl depth at the centre. |
+| `water_radius` | > 0, less than `radius` | `6.0` | The water area's radius. |
+| `mud_width` | > 0 | `6.0` | Width of the mud ring round the water. |
+| `surfaces.water` | text | `"MudDeep"` | Surface of the water area, named `lobe_hollow_water`. |
+| `surfaces.mud` | text | `"MudShallow"` | Surface of the mud ring, named `lobe_hollow_mud`. |
+
+### `scree_collapse`
+
+A stretch of one face that has slumped into a fan of loose rock.
+
+| Field | Rule | Example | Meaning |
+|---|---|---|---|
+| `angle_degrees` | number | `0.0` | Where along the wall, round the outline's centroid. |
+| `face` | `"upper"` or `"lower"` | `"lower"` | Which face collapses. |
+| `top_width` | > 0 | `14.0` | Length of the stretch of the face's top edge that falls. |
+| `slope` | > 0 | `0.75` | How steeply the scree falls to the face's toe height. |
+| `fan_spread` | ≥ 0 | `0.5` | How many metres the fan widens either side for every metre down. |
+| `blend` | > 0 | `3.0` | Over how many metres the fan's sides blend into the face. |
+| `surface` | text | `"Gravel"` | The scree's surface. |
+
+### `spoil_heaps`
+
+| Field | Rule | Example | Meaning |
+|---|---|---|---|
+| `surface` | text | `"LooseDirt"` | The surface of every heap. |
+| `rounding` | ≥ 0 | `1.5` | Over how many metres each heap's top and toe are rounded. |
+| `heaps[]` | at least 1 | | The heaps. |
+| `heaps[].name` | text | `"pick_up_heap"` | The heap's area name. `anchors.pick_up.heap` refers to it. |
+| `heaps[].centre` | point | `[215.0, 255.0]` | Heap centre. |
+| `heaps[].height` | > 0 | `4.0` | Height above the ground at the centre. |
+| `heaps[].top_radius` | ≥ 0 | `3.0` | Radius of the flat top. |
+| `heaps[].slope` | > 0 | `0.7` | How steeply the sides fall to the ground. |
+| `heaps[].long_side` | optional | | A gentler side, used for the pick-up exercise. |
+| `…long_side.angle_degrees` | number | `0.0` | The direction of the long side from the heap's centre. |
+| `…long_side.spread_degrees` | (0, 180) | `35.0` | Over how many degrees either side it blends back to `slope`. |
+| `…long_side.slope` | > 0 | `0.25` | The long side's slope. Its fall line is a straight run at this slope. |
+
+### `start_pad`
+
+A level pad.
+
+| Field | Rule | Example | Meaning |
+|---|---|---|---|
+| `centre` | point | `[235.0, 225.0]` | Pad centre. The pad is levelled at the height found here. |
+| `radius` | > 0 | `6.0` | Pad radius. |
+| `blend` | > 0 | `3.0` | Over how many metres it blends back to the terrain. |
+| `surface` | text | `"HardDirt"` | The pad's surface. |
+
+### `outer_berm`
+
+A rising band along every map edge that keeps riders on the map.
+
+| Field | Rule | Example | Meaning |
+|---|---|---|---|
+| `width` | > 0 | `30.0` | Width of the band, measured in from each map edge. |
+| `curve_length` | > 0, at most `width` | `10.0` | Over how many metres the slope grows from 0 to `slope`. |
+| `slope` | > 0 | `1.2` | The slope after `curve_length`, rising towards the edge. |
+| `gap_taper` | > 0 | `30.0` | Over how many metres the berm rises back either side of a road, so the entrance road comes through it. |
+| `surface` | text | `"Rock"` | The berm's surface. |
+
+## `climbs`
+
+Straight lanes up the faces at a set grade. See [Features and Climb Lanes](Features-and-Climb-Lanes#climb-lanes).
+
+| Field | Rule | Example | Meaning |
+|---|---|---|---|
+| `lanes[]` | at least 1, unique names | | The lanes. |
+| `lanes[].name` | text | `"main_climb"` | The lane's area name, also the prefix of its anchors. |
+| `lanes[].angle_degrees` | number | `40.0` | Where along the wall. The lane runs along the outline's inward normal at the outline point nearest this angle, so it is square to the wall. |
+| `lanes[].faces[]` | at least 1, each face once | | The faces the lane climbs. |
+| `…faces[].face` | `"upper"` or `"lower"` | `"upper"` | One face. |
+| `…faces[].foot_offset` | number | `7.0` | How far past the face's toe the lane's foot is. Positive moves it out onto the ground below, on a fill. |
+| `lanes[].grade` | (0, 1) | `0.7` | How steeply the lane climbs. |
+| `lanes[].width` | > 0 | `8.0` | Lane width. |
+| `lanes[].blend` | > 0 | `3.0` | Over how many metres the lane's sides and ends blend into the terrain. |
+| `lanes[].run_out` | ≥ 0 | `6.0` | Length of the level stretch at the top of each face. |
+| `lanes[].run_in` | ≥ 0 | `12.0` | How far past the lowest foot the `<lane>_start` anchor is. |
+| `lanes[].surface` | text | `"LooseDirt"` | The lane's surface. |
+
+## `surfaces`
+
+| Field | Rule | Example | Meaning |
+|---|---|---|---|
+| `names` | 1 to 256 texts, unique | `["Dirt", "Stones", …]` | Every surface name the game knows. The surface grid stores an index into this list for every vertex. |
+| `zones.outside` | one of `names` | `"Grass"` | The default surface outside the pit. |
+| `zones.face` | one of `names` | `"Rock"` | The default surface on both faces. |
+| `zones.shelf` | one of `names` | `"Gravel"` | The default surface on the shelf. |
+| `zones.floor` | one of `names` | `"HardDirt"` | The default surface on the floor. |
+
+## `forest`
+
+See [Surfaces, Forest and Anchors](Surfaces-Forest-and-Anchors#forest-mask).
+
+| Field | Rule | Example | Meaning |
+|---|---|---|---|
+| `road_clearance` | ≥ 0 | `4.0` | No trees within this distance of a road footprint or either berm. |
+| `trail.width` | > 0 | `1.5` | Trail width. |
+| `trail.clearance` | ≥ 0 | `1.5` | Extra tree-free space either side of the trail and of each viewpoint spur. |
+| `trail.points` | at least 2 points | | The trail's route. quarrygen adds a point at each end on the rim road, so the trail leaves and rejoins it. |
+| `viewpoints[]` | list, unique names | | Lookouts on the rim. Can be empty. |
+| `viewpoints[].name` | text | `"west_viewpoint"` | Its anchor name. |
+| `viewpoints[].angle_degrees` | number | `150.0` | Where along the rim. |
+| `viewpoints[].radius` | > 0 | `8.0` | No trees within this distance of the viewpoint. |
+| `viewpoints[].fence_length` | > 0 | `12.0` | Length of its fence line along the rim. The viewpoint sits at the fence's middle. |
+| `viewpoints[].fence_offset` | number | `4.5` | How far back from the rim edge the fence line runs. |
+
+## `anchors`
+
+See [Surfaces, Forest and Anchors](Surfaces-Forest-and-Anchors#anchors).
+
+| Field | Rule | Example | Meaning |
+|---|---|---|---|
+| `start_max_slope` | > 0 | `0.05` | Each climb lane start and each course's first point must stand on ground no steeper than this, or the build fails. |
+| `entrance.boom_gate` | ≥ 0 | `20.0` | The `boom_gate` anchor's distance along the entrance road from its first point. |
+| `entrance.free_roam_start` | ≥ 0 | `40.0` | The `free_roam_start` anchor's distance along the entrance road. |
+| `courses[]` | list, unique names | | Practice courses. Can be empty. |
+| `courses[].name` | text | `"balance"` | Course name, the prefix of its anchors. |
+| `courses[].points[]` | at least 2, unique names | | The course's points, in order. |
+| `…points[].name` | text | `"start"` | Point name. The anchor is `<course>_<point>`. |
+| `…points[].position` | point | `[235.0, 225.0]` | Point position. |
+| `pick_up.name` | text | `"pick_up"` | Prefix of the pick-up anchors. |
+| `pick_up.heap` | text | `"pick_up_heap"` | The spoil heap the exercise uses. It must exist and have a `long_side`. |
+| `pick_up.distance` | ≥ 0 | `6.0` | How far from the heap's centre, along the long side, the start is. |
+| `pick_up.exit_gate` | point | `[240.0, 260.0]` | Where the exit gate is. |
+| `benchmark_route.spacing` | > 0 | `20.0` | About how far apart the route's waypoints are. |
+| `benchmark_route.legs[]` | at least 1 | | The route, leg by leg. |
+
+A leg is one of two kinds:
+
+| Leg | Fields | Meaning |
+|---|---|---|
+| Path leg | `path` (text), `to` (point, optional), `direction` (optional) | Follows a road, by its name in the road network (`rim_road`, `entrance_road`, `shelf_loop`, `entrance_ramp`, `floor_ramp`, `entrance_ramp_top_link`, `entrance_ramp_foot_link`, `floor_ramp_top_link`), or the forest `trail`. It starts at the path point nearest where the route has got to (the path's start, for the first leg) and ends at the path point nearest `to`. Without `to`, it goes to the far end of an open path, or once round a closed one. `direction` picks the way round a closed road; without it, the road's own order is used. |
+| Anchors leg | `anchors` (list of texts) | Goes straight through the named anchors, in order. They can be any anchor the build makes. |
