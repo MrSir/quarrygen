@@ -1,17 +1,21 @@
 import numpy as np
 import pytest
 
+from quarrygen.constants import SHOULDER_BLEND_MAX_GRADE
 from quarrygen.services.geometry.arrays import BoolArray, FloatArray
 from quarrygen.services.layout.quarry_layout import Shoulder
 from quarrygen.services.roads.road import FixedGrade, Road
 from quarrygen.services.roads.road_carver import GridWindows, RoadCarver
 from tests.constants import (
+    CARVE_EDGE_MISMATCH,
     CARVE_GRID_SHAPE,
     CARVE_HIGH_CORNER,
+    CARVE_OFF_GRID_CENTRE_Y,
     CARVE_ROAD_END,
     CARVE_ROAD_HEIGHT,
     CARVE_ROAD_START,
     CARVE_ROAD_WIDTH,
+    CARVE_TERRAIN_GRADE,
     FLOAT_TOLERANCE,
     GRID_SPACING,
     ROAD_CROSSFALL,
@@ -23,10 +27,13 @@ ROAD_ROW = int(CARVE_ROAD_START[1])
 MIDDLE_COLUMN = int((CARVE_ROAD_START[0] + CARVE_ROAD_END[0]) / 2.0)
 HALF_WIDTH = CARVE_ROAD_WIDTH / 2.0
 SHOULDER_WIDTH, SHOULDER_SLOPE = ROAD_SHOULDER
+EDGE_HEIGHT = CARVE_ROAD_HEIGHT - ROAD_CROSSFALL * HALF_WIDTH
+BLEND_CAP = SHOULDER_WIDTH * SHOULDER_BLEND_MAX_GRADE
+SHOULDER_STEPS = np.arange(10, dtype=np.float64)
 
 
-def straight_road() -> Road:
-    centreline = np.array([CARVE_ROAD_START, CARVE_ROAD_END])
+def straight_road(centre_y: float = CARVE_ROAD_START[1]) -> Road:
+    centreline = np.array([[CARVE_ROAD_START[0], centre_y], [CARVE_ROAD_END[0], centre_y]])
     return Road(
         "track", ROAD_SURFACES[0], centreline, CARVE_ROAD_WIDTH, FixedGrade(CARVE_ROAD_HEIGHT, CARVE_ROAD_HEIGHT)
     )
@@ -45,13 +52,34 @@ def falling_ground() -> FloatArray:
     return np.repeat(column[:, np.newaxis], CARVE_GRID_SHAPE[1], axis=1)
 
 
+def level_ground(height: float) -> FloatArray:
+    ground = np.full(CARVE_GRID_SHAPE, height)
+    ground[0, 0] = 0.0
+    return ground
+
+
+def sloping_ground(rise: float, mismatch: float) -> FloatArray:
+    rows = np.arange(CARVE_GRID_SHAPE[0], dtype=np.float64)
+    edge_distances = np.maximum(np.abs(rows - ROAD_ROW) - HALF_WIDTH, 0.0)
+    column = EDGE_HEIGHT + mismatch + rise * edge_distances
+    return np.repeat(column[:, np.newaxis], CARVE_GRID_SHAPE[1], axis=1)
+
+
+def blend(steps: FloatArray) -> FloatArray:
+    return np.asarray(np.minimum(steps / SHOULDER_WIDTH, 1.0), dtype=np.float64)
+
+
 def nothing_protected() -> BoolArray:
     return np.zeros(CARVE_GRID_SHAPE, dtype=np.bool_)
 
 
-def carve(ground: FloatArray, protected: BoolArray | None = None) -> FloatArray:
+def carve(ground: FloatArray, protected: BoolArray | None = None, road: Road | None = None) -> FloatArray:
     carver = RoadCarver(ROAD_CROSSFALL, Shoulder(*ROAD_SHOULDER))
-    return carver.carve(ground, straight_road(), nothing_protected() if protected is None else protected)
+    return carver.carve(
+        ground,
+        straight_road() if road is None else road,
+        nothing_protected() if protected is None else protected,
+    )
 
 
 def cross_section(heights: FloatArray) -> FloatArray:
@@ -180,3 +208,59 @@ def test_carve_returns_new_heights_and_keeps_the_input() -> None:
 
     np.testing.assert_array_equal(low_ground(), ground)
     assert carved is not ground
+
+
+@pytest.mark.parametrize("step", [0.15, -0.15])
+def test_carve_shoulder_blends_a_step_within_the_cap_linearly_over_the_shoulder_width(step: float) -> None:
+    expected = EDGE_HEIGHT + step * blend(SHOULDER_STEPS)
+
+    np.testing.assert_allclose(expected, cross_section(carve(level_ground(EDGE_HEIGHT + step)))[2:12])
+
+
+@pytest.mark.parametrize("step", [1.0, -1.0])
+def test_carve_shoulder_clips_the_step_at_the_edge_to_the_cap_and_blends_it_linearly(step: float) -> None:
+    rise = np.sign(step) * (abs(step) - BLEND_CAP)
+    expected = EDGE_HEIGHT + np.sign(step) * np.minimum(
+        abs(rise) + BLEND_CAP * blend(SHOULDER_STEPS), SHOULDER_SLOPE * SHOULDER_STEPS
+    )
+
+    np.testing.assert_allclose(expected, cross_section(carve(level_ground(EDGE_HEIGHT + step)))[2:12])
+
+
+@pytest.mark.parametrize("step", [5.0, -5.0])
+def test_carve_shoulder_takes_a_large_step_up_with_the_batter_at_the_shoulder_slope(step: float) -> None:
+    expected = EDGE_HEIGHT + np.sign(step) * np.minimum(SHOULDER_SLOPE * SHOULDER_STEPS, abs(step))
+
+    np.testing.assert_allclose(expected, cross_section(carve(level_ground(EDGE_HEIGHT + step)))[2:12])
+
+
+@pytest.mark.parametrize("direction", [1.0, -1.0])
+def test_carve_shoulder_follows_terrain_rising_or_falling_away_from_the_edge(direction: float) -> None:
+    ground = sloping_ground(direction * CARVE_TERRAIN_GRADE, direction * CARVE_EDGE_MISMATCH)
+    expected = EDGE_HEIGHT + direction * (
+        CARVE_EDGE_MISMATCH * blend(SHOULDER_STEPS) + CARVE_TERRAIN_GRADE * SHOULDER_STEPS
+    )
+
+    np.testing.assert_allclose(expected, cross_section(carve(ground))[2:12])
+
+
+@pytest.mark.parametrize("direction", [1.0, -1.0])
+def test_carve_shoulder_follows_the_terrain_where_it_turns_back_across_the_road_level(direction: float) -> None:
+    ground = sloping_ground(direction * CARVE_TERRAIN_GRADE, -direction * CARVE_EDGE_MISMATCH)
+
+    np.testing.assert_allclose(
+        np.concatenate([[EDGE_HEIGHT], cross_section(ground)[3:12]]), cross_section(carve(ground))[2:12]
+    )
+
+
+def test_carve_shoulder_samples_the_terrain_at_the_road_edge_between_grid_vertices() -> None:
+    edge_y = CARVE_OFF_GRID_CENTRE_Y + HALF_WIDTH
+    rows = np.arange(CARVE_GRID_SHAPE[0], dtype=np.float64)
+    column = EDGE_HEIGHT + CARVE_EDGE_MISMATCH + CARVE_TERRAIN_GRADE * (rows - edge_y)
+    ground = np.repeat(column[:, np.newaxis], CARVE_GRID_SHAPE[1], axis=1)
+    steps = rows[ROAD_ROW + 3 : ROAD_ROW + 11] - edge_y
+    expected = EDGE_HEIGHT + CARVE_EDGE_MISMATCH * blend(steps) + CARVE_TERRAIN_GRADE * steps
+
+    carved = carve(ground, road=straight_road(CARVE_OFF_GRID_CENTRE_Y))
+
+    np.testing.assert_allclose(expected, cross_section(carved)[3:11])
