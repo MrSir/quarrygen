@@ -36,14 +36,29 @@ class PitHeightField:
         self._distance_noise = distance_noise
         self._face_noise = face_noise
 
+    @property
+    def pit_centre(self) -> FloatArray:
+        return self._pit_centre
+
+    @property
+    def shelf_height(self) -> float:
+        return self._terrace.floor_height + self._terrace.bench_heights[1]
+
     def evaluate(self, points: FloatArray) -> FloatArray:
+        inputs = self._profile_inputs(points)
+        profile_height = self._profile.height(*inputs)
+        face_weight = self._profile.face_weight(*inputs)
+        return self._terrace.floor_height + profile_height + face_weight * self._face_noise.evaluate(points)
+
+    def terrace_coordinate(self, points: FloatArray) -> FloatArray:
+        return self._profile.terrace_coordinate(*self._profile_inputs(points))
+
+    def _profile_inputs(self, points: FloatArray) -> tuple[FloatArray, FloatArray, FloatArray, FloatArray]:
         distance = self._distance_field.evaluate(points) + self._distance_noise.evaluate(points)
         shelf_widths = self._shelf_widths.evaluate(polar_angles(points, self._pit_centre))
         upper_bench = self._terrace.bench_heights[0] + self._hillside.rise(points)
         lower_bench = np.full_like(upper_bench, self._terrace.bench_heights[1])
-        profile_height = self._profile.height(distance, shelf_widths, upper_bench, lower_bench)
-        face_weight = self._profile.face_weight(distance, shelf_widths, upper_bench, lower_bench)
-        return self._terrace.floor_height + profile_height + face_weight * self._face_noise.evaluate(points)
+        return distance, shelf_widths, upper_bench, lower_bench
 
 
 def pit_height_field(layout: QuarryLayout) -> PitHeightField:

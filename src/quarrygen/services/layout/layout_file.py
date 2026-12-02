@@ -15,6 +15,7 @@ from quarrygen.constants import (
     LAYOUT_MIN_FORMAT_VERSION,
     LAYOUT_OUTLINE_KEY,
     LAYOUT_OUTLINE_POINTS_KEY,
+    LAYOUT_ROADS_KEY,
     LAYOUT_ROOT_NAME,
     LAYOUT_TERRACE_KEY,
     OUTLINE_MIN_POINTS,
@@ -22,7 +23,8 @@ from quarrygen.constants import (
 from quarrygen.services.layout.edge_noise_section import EdgeNoiseReader, EdgeNoiseWriter
 from quarrygen.services.layout.hillside_section import HillsideReader, HillsideWriter
 from quarrygen.services.layout.layout_fields import LayoutFields, LayoutFormatError
-from quarrygen.services.layout.quarry_layout import EdgeNoise, Hillside, MapSize, Point2, QuarryLayout, Terrace
+from quarrygen.services.layout.quarry_layout import EdgeNoise, Hillside, MapSize, Point2, QuarryLayout, Roads, Terrace
+from quarrygen.services.layout.roads_section import RoadsReader, RoadsWriter
 from quarrygen.services.layout.terrace_section import TerraceReader, TerraceWriter
 
 
@@ -32,10 +34,12 @@ class LayoutReader:
         terrace_reader: TerraceReader | None = None,
         hillside_reader: HillsideReader | None = None,
         edge_noise_reader: EdgeNoiseReader | None = None,
+        roads_reader: RoadsReader | None = None,
     ) -> None:
         self._terrace_reader = terrace_reader or TerraceReader()
         self._hillside_reader = hillside_reader or HillsideReader()
         self._edge_noise_reader = edge_noise_reader or EdgeNoiseReader()
+        self._roads_reader = roads_reader or RoadsReader()
 
     def read_file(self, path: str | os.PathLike[str]) -> QuarryLayout:
         with open(path, encoding="utf-8") as layout_file:
@@ -56,6 +60,7 @@ class LayoutReader:
             self._terrace(fields),
             self._hillside(fields),
             self._edge_noise(fields),
+            self._roads(fields),
         )
 
     def _terrace(self, fields: LayoutFields) -> Terrace | None:
@@ -72,6 +77,11 @@ class LayoutReader:
         if not fields.has(LAYOUT_EDGE_NOISE_KEY):
             return None
         return self._edge_noise_reader.read(fields.section(LAYOUT_EDGE_NOISE_KEY))
+
+    def _roads(self, fields: LayoutFields) -> Roads | None:
+        if not fields.has(LAYOUT_ROADS_KEY):
+            return None
+        return self._roads_reader.read(fields.section(LAYOUT_ROADS_KEY))
 
     @staticmethod
     def _check_version(fields: LayoutFields) -> None:
@@ -116,10 +126,12 @@ class LayoutWriter:
         terrace_writer: TerraceWriter | None = None,
         hillside_writer: HillsideWriter | None = None,
         edge_noise_writer: EdgeNoiseWriter | None = None,
+        roads_writer: RoadsWriter | None = None,
     ) -> None:
         self._terrace_writer = terrace_writer or TerraceWriter()
         self._hillside_writer = hillside_writer or HillsideWriter()
         self._edge_noise_writer = edge_noise_writer or EdgeNoiseWriter()
+        self._roads_writer = roads_writer or RoadsWriter()
 
     def write(self, layout: QuarryLayout) -> dict[str, Any]:
         return {
@@ -137,6 +149,8 @@ class LayoutWriter:
             sections[LAYOUT_HILLSIDE_KEY] = self._hillside_writer.write(layout.hillside)
         if layout.edge_noise is not None:
             sections[LAYOUT_EDGE_NOISE_KEY] = self._edge_noise_writer.write(layout.edge_noise)
+        if layout.roads is not None:
+            sections[LAYOUT_ROADS_KEY] = self._roads_writer.write(layout.roads)
         return sections
 
     def write_file(self, layout: QuarryLayout, path: str | os.PathLike[str]) -> None:

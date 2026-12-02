@@ -1,0 +1,69 @@
+from dataclasses import dataclass
+
+import numpy as np
+
+from quarrygen.constants import HEIGHT_GRID_SPACING
+from quarrygen.services.geometry.arrays import BoolArray, FloatArray
+from quarrygen.services.geometry.polyline_distance import PolylineDistance, PolylineProjection
+from quarrygen.services.layout.quarry_layout import Shoulder
+from quarrygen.services.roads.road import Road
+
+
+@dataclass(frozen=True)
+class GridWindow:
+    rows: slice
+    columns: slice
+    points: FloatArray
+
+
+class GridWindows:
+    def __init__(self, shape: tuple[int, ...], spacing: float = HEIGHT_GRID_SPACING) -> None:
+        self._shape = shape
+        self._spacing = spacing
+
+    def around(self, centreline: FloatArray, reach: float) -> GridWindow:
+        lower = np.floor((centreline.min(axis=0) - reach) / self._spacing).astype(int)
+        upper = np.ceil((centreline.max(axis=0) + reach) / self._spacing).astype(int) + 1
+        columns = slice(max(0, int(lower[0])), min(self._shape[1], int(upper[0])))
+        rows = slice(max(0, int(lower[1])), min(self._shape[0], int(upper[1])))
+        xs = np.arange(columns.start, max(columns.start, columns.stop)) * self._spacing
+        ys = np.arange(rows.start, max(rows.start, rows.stop)) * self._spacing
+        return GridWindow(rows, columns, np.stack(np.meshgrid(xs, ys), axis=-1))
+
+
+class RoadCarver:
+    def __init__(self, crossfall: float, shoulder: Shoulder, spacing: float = HEIGHT_GRID_SPACING) -> None:
+        self._crossfall = crossfall
+        self._shoulder = shoulder
+        self._spacing = spacing
+
+    def carve(self, heights: FloatArray, road: Road, protected: BoolArray) -> FloatArray:
+        reach = self._reach(heights, road)
+        window = GridWindows(heights.shape, self._spacing).around(road.centreline, reach)
+        projection = PolylineDistance(road.centreline).project(window.points, reach)
+        carved = np.array(heights, dtype=np.float64)
+        terrain = carved[window.rows, window.columns]
+        centre_heights = np.interp(projection.stations, road.stations(), road.heights())
+        shaped = self._shape(terrain, centre_heights, projection, road.width / 2.0)
+        reached = (projection.distances <= reach) & road.between_ends(window.points)
+        on_road = reached & (projection.distances <= road.width / 2.0)
+        changed = on_road | (reached & ~protected[window.rows, window.columns])
+        carved[window.rows, window.columns] = np.where(changed, shaped, terrain)
+        return carved
+
+    def _reach(self, heights: FloatArray, road: Road) -> float:
+        relief = float(np.ptp(heights))
+        return road.width / 2.0 + self._shoulder.width + relief / self._shoulder.slope
+
+    def _shape(
+        self,
+        terrain: FloatArray,
+        centre_heights: FloatArray,
+        projection: PolylineProjection,
+        half_width: float,
+    ) -> FloatArray:
+        surface = centre_heights - self._crossfall * np.minimum(projection.distances, half_width)
+        edge = np.maximum(projection.distances - half_width, 0.0)
+        blend = np.minimum(edge / self._shoulder.width, 1.0)
+        limit = self._shoulder.slope * edge
+        return np.asarray(surface + np.clip((terrain - surface) * blend, -limit, limit), dtype=np.float64)
