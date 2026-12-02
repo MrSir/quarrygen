@@ -74,7 +74,7 @@ class FeatureSetBuilder:
 
     def _climb_lanes(self, road_mask: BoolArray) -> tuple[ClimbLaneFeature, ...]:
         return tuple(
-            ClimbLaneFeature(geometry, BermGaps(geometry.lane.blend, self._distance).factor(road_mask), self._windows)
+            ClimbLaneFeature(geometry, self._distance.evaluate(road_mask, geometry.lane.blend), self._windows)
             for geometry in self._lanes
         )
 

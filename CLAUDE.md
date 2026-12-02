@@ -1,6 +1,6 @@
 # quarrygen — agent instructions
 
-quarrygen lays out an open-pit quarry map from one layout file: a closed spline outline, the signed distance to it, a terrace height profile, roads and features (berms, hollows, scree, heaps, pads), and (as it grows) surface areas, a forest mask and placement lists. It is a pure-Python core with NumPy and no engine imports.
+quarrygen lays out an open-pit quarry map from one layout file: a closed spline outline, the signed distance to it, a terrace height profile, roads, features (berms, hollows, scree, heaps, pads), climb lanes, a surface map, a forest mask with a trail and viewpoints, and named anchors with a benchmark route. `build` puts them together into one build file an engine reads. It is a pure-Python core with NumPy and no engine imports.
 
 It is a generic tool. A game uses it as a git submodule at `tools/quarrygen` and keeps its own quarry layout file in the game repo. Game data never goes in this repo, and nothing here may point at a path inside a game repo; paths always arrive as arguments.
 
@@ -10,10 +10,11 @@ Do not run any git command that changes the repository, the index, or the workin
 ## Layout
 ```
 src/quarrygen/
-  cli/app.py          Typer CLI, a thin adapter (outline)
+  cli/app.py          Typer CLI, a thin adapter (outline, build)
   constants.py        every shared generic constant, defined once
   units.py            unit conversions
-  services/<name>/    pure-Python core, grouped by domain: geometry, layout, outline, profile, roads, features
+  services/<name>/    pure-Python core, grouped by domain: geometry, layout, outline, profile, roads,
+                      features, climbs, surfaces, forest, anchors, build
 tests/
   unit/quarrygen/         mirrors src/quarrygen/
   integration/quarrygen/  mirrors src/quarrygen/
@@ -26,7 +27,12 @@ tests/
 ## Layout file
 - One JSON file describes one quarry. `services/layout/layout_file.py` reads it into a `QuarryLayout` (`load_layout`) and writes it back (`save_layout`).
 - The file carries `format_version`. Raise `LAYOUT_FORMAT_VERSION` in `constants.py` when the format changes incompatibly; a file with a newer version is rejected with a clear error.
-- Each feature adds its own section to the file and to `QuarryLayout`. Numbers that describe one quarry (outline points, bench heights, widths, grades, surface names) go in the layout file, never in `constants.py`.
+- Each feature adds its own section to the file and to `QuarryLayout`, read and written by `services/layout/<name>_section.py`. Numbers that describe one quarry (outline points, bench heights, widths, grades, surface names) go in the layout file, never in `constants.py`.
+
+## Build file
+- `services/build/quarry_build.py` `build(layout)` runs every stage and returns a `QuarryBuild`; it needs every layout section. `services/build/build_file.py` writes it (`to_json`) and reads it back (`load_build`).
+- The build file is plain JSON (nested lists), so an engine's Python reads it without NumPy. It carries `format_version`; raise `BUILD_FORMAT_VERSION` in `constants.py` when the build format changes incompatibly.
+- Surfaces are names only. The layout's `surfaces.names` is the whole list a build may use; the game decides it.
 
 ## Python versions
 - The Poetry environment is Python 3.14 (`>=3.14.10,<3.15`), managed with Poetry.

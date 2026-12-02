@@ -8,7 +8,18 @@ import pytest_mock
 
 from quarrygen.services.layout.layout_fields import LayoutFormatError
 from quarrygen.services.layout.layout_file import LayoutReader, LayoutWriter, load_layout, save_layout
-from quarrygen.services.layout.quarry_layout import EdgeNoise, Features, Hillside, QuarryLayout, Roads, Terrace
+from quarrygen.services.layout.quarry_layout import (
+    Anchors,
+    Climbs,
+    EdgeNoise,
+    Features,
+    Forest,
+    Hillside,
+    QuarryLayout,
+    Roads,
+    Surfaces,
+    Terrace,
+)
 from tests.constants import SAVED_LAYOUT_FILE
 
 LAYOUT_FILE = "quarrygen.services.layout.layout_file"
@@ -155,7 +166,7 @@ def test_save_layout(tmp_path: Path, quarry_layout: QuarryLayout, mocker: pytest
     writer_class.return_value.write_file.assert_called_once_with(quarry_layout, tmp_path)
 
 
-SECTIONS = ["terrace", "hillside", "edge_noise", "roads", "features"]
+SECTIONS = ["terrace", "hillside", "edge_noise", "roads", "features", "climbs", "surfaces", "forest", "anchors"]
 
 
 def section_readers(mocker: pytest_mock.MockerFixture) -> dict[str, Any]:
@@ -220,6 +231,14 @@ def test_read_with_every_section(
     roads: Roads,
     features_data: dict[str, Any],
     features: Features,
+    climbs_data: dict[str, Any],
+    climbs: Climbs,
+    surfaces_data: dict[str, Any],
+    surfaces: Surfaces,
+    forest_data: dict[str, Any],
+    forest: Forest,
+    anchors_data: dict[str, Any],
+    anchors: Anchors,
 ) -> None:
     layout_data.update(
         terrace=terrace_data,
@@ -227,9 +246,22 @@ def test_read_with_every_section(
         edge_noise=edge_noise_data,
         roads=roads_data,
         features=features_data,
+        climbs=climbs_data,
+        surfaces=surfaces_data,
+        forest=forest_data,
+        anchors=anchors_data,
     )
     expected = dataclasses.replace(
-        quarry_layout, terrace=terrace, hillside=hillside, edge_noise=edge_noise, roads=roads, features=features
+        quarry_layout,
+        terrace=terrace,
+        hillside=hillside,
+        edge_noise=edge_noise,
+        roads=roads,
+        features=features,
+        climbs=climbs,
+        surfaces=surfaces,
+        forest=forest,
+        anchors=anchors,
     )
 
     assert expected == LayoutReader().read(layout_data)
@@ -271,9 +303,22 @@ def test_write_then_read_with_every_section_round_trips(
     edge_noise: EdgeNoise,
     roads: Roads,
     features: Features,
+    climbs: Climbs,
+    surfaces: Surfaces,
+    forest: Forest,
+    anchors: Anchors,
 ) -> None:
     layout = dataclasses.replace(
-        quarry_layout, terrace=terrace, hillside=hillside, edge_noise=edge_noise, roads=roads, features=features
+        quarry_layout,
+        terrace=terrace,
+        hillside=hillside,
+        edge_noise=edge_noise,
+        roads=roads,
+        features=features,
+        climbs=climbs,
+        surfaces=surfaces,
+        forest=forest,
+        anchors=anchors,
     )
 
     assert layout == LayoutReader().read(LayoutWriter().write(layout))

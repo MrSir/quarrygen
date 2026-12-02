@@ -2,6 +2,7 @@ import numpy as np
 
 from quarrygen.constants import (
     CLIMB_LANE_SAMPLE_SPACING,
+    GEOMETRY_EPSILON,
     LAYOUT_CLIMBS_KEY,
     LAYOUT_ROOT_NAME,
     NORMAL_LINE_REACH,
@@ -10,6 +11,7 @@ from quarrygen.constants import (
 from quarrygen.services.climbs.climb_lane import ClimbLaneGeometry, LaneLine, LaneSection
 from quarrygen.services.features.feature import FeatureResult, replace_window, window_area
 from quarrygen.services.geometry.arrays import BoolArray, FloatArray
+from quarrygen.services.geometry.falloff import cosine_falloff
 from quarrygen.services.layout.layout_fields import LayoutFormatError
 from quarrygen.services.layout.quarry_layout import ClimbLane, Climbs, LaneFace, QuarryLayout
 from quarrygen.services.outline.outline_sampler import sample_outline
@@ -51,9 +53,9 @@ class ClimbLaneSurveyor:
 
 
 class ClimbLaneFeature:
-    def __init__(self, geometry: ClimbLaneGeometry, gaps: FloatArray, windows: GridWindows) -> None:
+    def __init__(self, geometry: ClimbLaneGeometry, road_distances: FloatArray, windows: GridWindows) -> None:
         self._geometry = geometry
-        self._gaps = gaps
+        self._road_distances = road_distances
         self._windows = windows
 
     def apply(self, heights: FloatArray) -> FeatureResult:
@@ -61,7 +63,9 @@ class ClimbLaneFeature:
         window = self._windows.around(self._geometry.centreline(lane.blend), lane.width / 2.0 + lane.blend)
         terrain = heights[window.rows, window.columns]
         profile = self._geometry.profile(window.points)
-        weights = profile.weights * self._gaps[window.rows, window.columns]
+        weights = profile.weights * self.road_factors(
+            self._road_distances[window.rows, window.columns], profile.slope_distances
+        )
         return FeatureResult(
             replace_window(heights, window, terrain + (profile.heights - terrain) * weights),
             (
@@ -70,6 +74,10 @@ class ClimbLaneFeature:
                 ),
             ),
         )
+
+    def road_factors(self, road_distances: FloatArray, slope_distances: FloatArray) -> FloatArray:
+        taper = np.maximum(np.minimum(self._geometry.lane.blend, road_distances + slope_distances), GEOMETRY_EPSILON)
+        return np.asarray(1.0 - cosine_falloff(road_distances / taper), dtype=np.float64)
 
     def gap_mask(self, shape: tuple[int, ...]) -> BoolArray:
         lane = self._geometry.lane

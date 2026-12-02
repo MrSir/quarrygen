@@ -139,6 +139,8 @@ PIT_ANGLES = (0.1, 0.2)
 
 BENT_PATH = ((0.0, 0.0), (3.0, 0.0), (3.0, 4.0))
 BENT_PATH_LENGTHS = (0.0, 3.0, 7.0)
+BENT_PATH_STATIONS = (-1.0, 0.0, 1.5, 3.0, 5.0, 7.0, 9.0)
+BENT_PATH_POINTS = ((0.0, 0.0), (0.0, 0.0), (1.5, 0.0), (3.0, 0.0), (3.0, 2.0), (3.0, 4.0), (3.0, 4.0))
 BUMP_VALUES = (0.0, 0.0, 3.0, 0.0, 0.0)
 SPIKE_VALUES = (1.0, 0.0, 4.0, 0.0, 2.0, 5.0)
 SMOOTHING_WINDOWS = (3, 5, 9, 21)
@@ -254,6 +256,7 @@ SCREE_SECTION_INDICES = (7, 8, 9, 0, 1)
 SCREE_STRAIGHT_EDGE = ((0.0, 0.0), (200.0, 0.0))
 SCREE_MIDDLE_POINT = (80.0, 3.0)
 SCREE_SLOPE_TOLERANCE = 1e-6
+SCREE_SETBACK = 4.5
 HEAP_TEST = ("test_heap", (30.0, 20.0), 4.0, 3.0, 0.8)
 HEAP_LONG_SIDE = (0.0, 40.0, 0.25)
 HEAP_WRAP_LONG_SIDE = (170.0, 40.0, 0.25)
@@ -282,3 +285,136 @@ FEATURE_STEP_LENGTH = 1.0
 FEATURE_FLATNESS_TOLERANCE = 1e-6
 FEATURE_RUN_LENGTH = 40.0
 FEATURE_OUTER_SAMPLE_SHARE = 0.25
+
+BUILD_LAYOUT_FILE = "terraced_circle_build_layout.json"
+BUILD_OUTPUT_FILE = "quarry_build.json"
+CLIMB_MAIN_LANE = ("main_climb", 40.0, 0.7, 8.0, 3.0, 6.0, 12.0, "LooseDirt")
+CLIMB_MAIN_LANE_FACES = (("upper", 0.0), ("lower", 7.0))
+CLIMB_SHORT_LANE = ("short_climb", 0.0, 0.65, 8.0, 3.0, 6.0, 12.0, "Gravel")
+CLIMB_SHORT_LANE_FACES = (("lower", 6.0),)
+SURFACE_NAMES = ("Dirt", "Stones", "LooseDirt", "Gravel", "MudShallow", "MudDeep", "HardDirt", "Rock", "Grass")
+SURFACE_ZONES = ("Grass", "Rock", "Gravel", "HardDirt")
+FOREST_ROAD_CLEARANCE = 4.0
+FOREST_TRAIL = (1.5, 1.5, ((130.0, 200.0), (110.0, 300.0), (180.0, 400.0)))
+FOREST_VIEWPOINTS = (("west_viewpoint", 150.0, 8.0, 12.0, 4.5), ("north_west_viewpoint", 120.0, 8.0, 12.0, 4.5))
+ANCHOR_START_MAX_SLOPE = 0.05
+ANCHOR_ENTRANCE = (20.0, 40.0)
+ANCHOR_COURSE = ("balance", (("start", (235.0, 225.0)), ("lane_start", (245.0, 225.0)), ("lane_end", (255.0, 232.0))))
+ANCHOR_PICK_UP = ("pick_up", "pick_up_heap", 6.0, (240.0, 260.0))
+ANCHOR_ROUTE_SPACING = 20.0
+ANCHOR_ROUTE_RIM_TARGET = (130.0, 200.0)
+ANCHOR_ROUTE_ANCHORS = ("main_climb_start", "balance_start")
+ANCHOR_ROUTE_PATHS = ("entrance_road", "rim_road", "trail")
+
+LANE_TEST = ("test_lane", 30.0, 0.5, 8.0, 4.0, 6.0, 12.0, "LooseDirt")
+LANE_SECTIONS = ((-6.0, 0.0, 10.0, 17.0, 12.0, 0.5), (14.0, 20.0, 40.0, 12.0, 2.0, 0.5))
+LANE_SECTION_STATIONS = (-8.0, -6.0, 0.0, 5.0, 10.0, 12.0)
+LANE_SECTION_HEIGHTS = (17.0, 17.0, 17.0, 14.5, 12.0, 12.0)
+LANE_SECTION_OUTSIDE = (2.0, 0.0, 0.0, 0.0, 0.0, 2.0)
+LANE_SECTION_WEIGHTS = (0.5, 1.0, 1.0, 1.0, 1.0, 0.5)
+LANE_PROFILE_STATIONS = (-6.0, 5.0, 12.0, 30.0, 42.0)
+LANE_PROFILE_HEIGHTS = (17.0, 14.5, 12.0, 7.0, 2.0)
+LANE_PROFILE_WEIGHTS = (1.0, 1.0, 0.5, 1.0, 0.5)
+LANE_LATERALS = (0.0, 4.0, 6.0, 8.0, 10.0)
+LANE_LATERAL_WEIGHTS = (1.0, 1.0, 0.5, 0.0, 0.0)
+LANE_ORIGIN = (10.0, 25.0)
+LANE_GRID_SHAPE = (51, 71)
+LANE_LINE_ORIGIN = (10.0, 20.0)
+LANE_LINE_DIRECTION = (0.0, -1.0)
+LANE_LINE_UPHILL_YAW = 90.0
+LANE_FACE_BOTTOMS = (15.0, 2.0)
+LANE_TERRAIN_TOP = 30.0
+LANE_SURVEY_SPACING = 0.5
+LANE_COORDINATE_SCALE = 10.0
+LANE_SURVEY_FACES = ((0.0, -26.0, -20.0, 10.0, 30.0, 15.0), (7.0, 15.0, 21.0, 37.0, 10.0, 2.0))
+LANE_BLENDS = (3.0, 5.0)
+LANE_SECTION_SLOPE_DISTANCES = (8.0, 6.0, 0.0, 0.0, 0.0, 2.0)
+LANE_PROFILE_SLOPE_STATIONS = (-6.0, 5.0, 12.0, 13.0, 30.0, 42.0)
+LANE_PROFILE_SLOPE_DISTANCES = (6.0, 0.0, 2.0, 7.0, 0.0, 2.0)
+LANE_RUN_OUT_ROOMS = (0.5, 1.0, 2.0, 4.0, 6.0)
+LANE_ROAD_FACTOR_SAMPLES = 41
+LANE_ROAD_EDGE_STATION = -2.0
+LANE_ROAD_EDGE_OFFSET = 1e-3
+LANE_ROAD_EDGE_FACTOR_LIMIT = 1e-4
+
+ZONE_COORDINATES = (-3.0, -0.01, 0.0, 0.5, 0.99, 1.0, 1.5, 1.99, 2.0, 2.5, 2.99, 3.0, 99.5)
+ZONE_NAMES = (
+    "outside",
+    "outside",
+    "face",
+    "face",
+    "face",
+    "shelf",
+    "shelf",
+    "shelf",
+    "face",
+    "face",
+    "face",
+    "floor",
+    "floor",
+)
+
+FOREST_TEST = (2.0, (2.0, 1.0, ((0.0, 0.0), (1.0, 1.0))), ("test_viewpoint", 0.0, 3.0, 10.0, 4.5))
+FOREST_GRID_SHAPE = (21, 41)
+FOREST_RIM_OFFSET = 2.0
+FOREST_ROAD_COLUMN = 30
+FOREST_TRAIL_X = 15.0
+FOREST_RIM_POINT = (25.0, 10.0)
+FOREST_MASK_CELLS = (
+    (0, 12, 0),
+    (0, 13, 0),
+    (0, 17, 0),
+    (0, 18, 1),
+    (0, 27, 1),
+    (0, 28, 0),
+    (0, 30, 0),
+    (0, 32, 0),
+    (0, 33, 1),
+    (10, 20, 0),
+    (12, 20, 0),
+    (13, 20, 1),
+    (7, 25, 0),
+    (6, 25, 1),
+)
+NEAREST_POINTS = (
+    ((12.0, 4.0), (3.0, 4.0)),
+    ((-3.0, -3.0), (0.0, 0.0)),
+    ((1.5, 1.0), (1.5, 0.0)),
+    ((5.0, 2.0), (3.0, 2.0)),
+)
+RIM_ROAD_SQUARE = ((0.0, 0.0), (100.0, 0.0), (100.0, 100.0), (0.0, 100.0), (0.0, 0.0))
+
+ANCHOR_GRID_SIZE = 10.0
+ANCHOR_PLANE = (2.0, 0.1, 0.2)
+ANCHOR_POSITION = (3.5, 4.25)
+ANCHOR_HEADINGS = (((2.0, 1.0), 0.0), ((1.0, 2.0), 90.0), ((0.0, 1.0), 180.0), ((1.0, 0.0), -90.0), ((2.0, 2.0), 45.0))
+
+ROUTE_END_STATIONS = ((None, 50.0, 450.0), (True, 50.0, -350.0), (False, 50.0, 450.0))
+ROUTE_UNWRAPPED_STATIONS = (
+    (None, 50.0, (0.0, 50.0), 350.0),
+    (True, 50.0, (0.0, 50.0), -50.0),
+    (None, 300.0, (50.0, 0.0), 450.0),
+    (True, 300.0, (50.0, 0.0), 50.0),
+    (False, 100.0, (100.0, 50.0), 150.0),
+)
+
+BUILD_HEIGHT_TOLERANCE = 0.2
+BUILD_RIM_TOLERANCE = 0.25
+BUILD_ANCHOR_NAMES = (
+    "main_climb_start",
+    "main_climb_start_gate",
+    "main_climb_top_gate",
+    "short_climb_start",
+    "short_climb_start_gate",
+    "short_climb_top_gate",
+    "balance_start",
+    "balance_lane_start",
+    "balance_lane_end",
+    "pick_up_start",
+    "pick_up_exit_gate",
+    "boom_gate",
+    "free_roam_start",
+    "west_viewpoint",
+    "north_west_viewpoint",
+)
+LANE_TOE_TOLERANCE = 0.05

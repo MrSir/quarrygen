@@ -9,6 +9,7 @@ from quarrygen.cli.app import app, fail
 from quarrygen.constants import ERROR_EXIT_CODE, OUTLINE_SAMPLE_SPACING
 from quarrygen.services.layout.layout_fields import LayoutFormatError
 from tests.constants import (
+    BUILD_OUTPUT_FILE,
     CLI_LOAD_PROBLEM,
     CLI_REPORT,
     CLI_SPACING,
@@ -101,6 +102,80 @@ def test_outline_requires_a_layout(runner: CliRunner, mocker: pytest_mock.Mocker
     load_layout = mocker.patch(f"{APP}.load_layout")
 
     result = runner.invoke(app, ["outline"])
+
+    assert CLI_USAGE_EXIT_CODE == result.exit_code
+    load_layout.assert_not_called()
+
+
+def test_main_help_lists_the_build_command(runner: CliRunner) -> None:
+    result = runner.invoke(app, ["--help"])
+
+    assert (0, True) == (result.exit_code, "build" in result.output)
+
+
+def test_build_builds_the_layout_and_writes_the_build_file(
+    runner: CliRunner, tmp_path: Path, mocker: pytest_mock.MockerFixture
+) -> None:
+    load_layout = mocker.patch(f"{APP}.load_layout")
+    build_quarry = mocker.patch(f"{APP}.build_quarry")
+    to_json = mocker.patch(f"{APP}.to_json")
+    output = tmp_path / BUILD_OUTPUT_FILE
+
+    result = runner.invoke(app, ["build", str(tmp_path), str(output)])
+
+    assert 0 == result.exit_code
+    assert f"wrote {output}\n" == result.stdout
+    load_layout.assert_called_once_with(tmp_path)
+    build_quarry.assert_called_once_with(load_layout.return_value)
+    to_json.assert_called_once_with(build_quarry.return_value, output)
+
+
+@pytest.mark.parametrize(
+    "error",
+    [LayoutFormatError("layout", CLI_LOAD_PROBLEM), FileNotFoundError(CLI_LOAD_PROBLEM)],
+)
+def test_build_reports_load_errors(
+    error: Exception, runner: CliRunner, tmp_path: Path, mocker: pytest_mock.MockerFixture
+) -> None:
+    load_layout = mocker.patch(f"{APP}.load_layout", side_effect=error)
+    build_quarry = mocker.patch(f"{APP}.build_quarry")
+    to_json = mocker.patch(f"{APP}.to_json")
+
+    result = runner.invoke(app, ["build", str(tmp_path / MISSING_LAYOUT_FILE), str(tmp_path / BUILD_OUTPUT_FILE)])
+
+    assert ERROR_EXIT_CODE == result.exit_code
+    assert f"error: {error}\n" == result.stderr
+    load_layout.assert_called_once_with(tmp_path / MISSING_LAYOUT_FILE)
+    build_quarry.assert_not_called()
+    to_json.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    "error",
+    [LayoutFormatError("layout.climbs", "missing"), ValueError("anchor mud_start: ground slope 0.200 is steeper")],
+)
+def test_build_reports_build_errors_without_writing(
+    error: Exception, runner: CliRunner, tmp_path: Path, mocker: pytest_mock.MockerFixture
+) -> None:
+    mocker.patch(f"{APP}.load_layout")
+    build_quarry = mocker.patch(f"{APP}.build_quarry", side_effect=error)
+    to_json = mocker.patch(f"{APP}.to_json")
+
+    result = runner.invoke(app, ["build", str(tmp_path), str(tmp_path / BUILD_OUTPUT_FILE)])
+
+    assert ERROR_EXIT_CODE == result.exit_code
+    assert f"error: {error}\n" == result.stderr
+    build_quarry.assert_called_once()
+    to_json.assert_not_called()
+
+
+@pytest.mark.parametrize("arguments", [["build"], ["build", "layout.json"]])
+def test_build_requires_a_layout_and_an_output(
+    arguments: list[str], runner: CliRunner, mocker: pytest_mock.MockerFixture
+) -> None:
+    load_layout = mocker.patch(f"{APP}.load_layout")
+
+    result = runner.invoke(app, arguments)
 
     assert CLI_USAGE_EXIT_CODE == result.exit_code
     load_layout.assert_not_called()

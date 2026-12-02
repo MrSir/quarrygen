@@ -6,7 +6,8 @@ from typer.testing import CliRunner
 
 from quarrygen.cli.app import app
 from quarrygen.constants import ERROR_EXIT_CODE, LAYOUT_FORMAT_VERSION, LAYOUT_FORMAT_VERSION_KEY
-from tests.constants import CLI_REPORT_LINE_COUNT, MISSING_LAYOUT_FILE, SAVED_LAYOUT_FILE
+from quarrygen.services.build.build_file import load_build
+from tests.constants import BUILD_OUTPUT_FILE, CLI_REPORT_LINE_COUNT, MISSING_LAYOUT_FILE, SAVED_LAYOUT_FILE
 
 
 @pytest.fixture
@@ -67,3 +68,35 @@ def test_outline_fails_for_a_newer_format_version(
 
     assert ERROR_EXIT_CODE == result.exit_code
     assert result.stderr.startswith("error: layout.format_version: format version 2 is newer")
+
+
+def test_build_writes_a_build_file_of_the_build_fixture(
+    runner: CliRunner, build_layout_path: Path, tmp_path: Path
+) -> None:
+    output = tmp_path / BUILD_OUTPUT_FILE
+
+    result = runner.invoke(app, ["build", str(build_layout_path), str(output)])
+
+    build = load_build(output)
+    assert (0, f"wrote {output}") == (result.exit_code, result.stdout.strip())
+    assert ("main_climb_start", (501, 501)) == (build.anchors[0].name, build.heights.shape)
+
+
+def test_build_fails_for_a_layout_without_climbs(runner: CliRunner, features_layout_path: Path, tmp_path: Path) -> None:
+    output = tmp_path / BUILD_OUTPUT_FILE
+
+    result = runner.invoke(app, ["build", str(features_layout_path), str(output)])
+
+    assert (ERROR_EXIT_CODE, "error: layout.climbs: missing", False) == (
+        result.exit_code,
+        result.stderr.strip(),
+        output.exists(),
+    )
+
+
+def test_build_fails_for_a_missing_layout(runner: CliRunner, tmp_path: Path) -> None:
+    output = tmp_path / BUILD_OUTPUT_FILE
+
+    result = runner.invoke(app, ["build", str(tmp_path / MISSING_LAYOUT_FILE), str(output)])
+
+    assert (ERROR_EXIT_CODE, True, False) == (result.exit_code, result.stderr.startswith("error: "), output.exists())

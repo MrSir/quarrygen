@@ -52,11 +52,15 @@ class LaneSection:
             np.maximum(np.maximum(self.run_out_start - stations, stations - self.foot), 0.0), dtype=np.float64
         )
 
+    def slope_distances(self, stations: FloatArray) -> FloatArray:
+        return np.asarray(np.maximum(np.maximum(self.top - stations, stations - self.foot), 0.0), dtype=np.float64)
+
 
 @dataclass(frozen=True, eq=False)
 class LaneProfile:
     heights: FloatArray
     weights: FloatArray
+    slope_distances: FloatArray
 
 
 @dataclass(frozen=True, eq=False)
@@ -84,10 +88,12 @@ class ClimbLaneGeometry:
         stations = self.line.stations(points)
         heights = np.stack([section.heights(stations) for section in self.sections])
         along = np.stack([section.along_weights(stations, self.lane.blend) for section in self.sections])
+        slopes = np.stack([section.slope_distances(stations) for section in self.sections])
         nearest = np.argmax(along, axis=0)[np.newaxis, ...]
         return LaneProfile(
             np.take_along_axis(heights, nearest, axis=0)[0],
             np.take_along_axis(along, nearest, axis=0)[0] * self.lateral_weights(points),
+            np.take_along_axis(slopes, nearest, axis=0)[0],
         )
 
     def lateral_weights(self, points: FloatArray) -> FloatArray:
