@@ -2,8 +2,9 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from quarrygen.constants import HEIGHT_GRID_SPACING
+from quarrygen.constants import HEIGHT_GRID_SPACING, SHOULDER_BLEND_MAX_GRADE
 from quarrygen.services.geometry.arrays import BoolArray, FloatArray
+from quarrygen.services.geometry.grid_sampler import GridSampler
 from quarrygen.services.geometry.polyline_distance import PolylineDistance, PolylineProjection
 from quarrygen.services.layout.quarry_layout import Shoulder
 from quarrygen.services.roads.road import Road
@@ -44,7 +45,9 @@ class RoadCarver:
         carved = np.array(heights, dtype=np.float64)
         terrain = carved[window.rows, window.columns]
         centre_heights = np.interp(projection.stations, road.stations(), road.heights())
-        shaped = self._shape(terrain, centre_heights, projection, road.width / 2.0)
+        edge_points = self._edge_points(window.points, projection, road)
+        edge_terrain = GridSampler(heights, self._spacing).sample(edge_points)
+        shaped = self._shape(terrain, edge_terrain, centre_heights, projection, road.width / 2.0)
         reached = (projection.distances <= reach) & road.between_ends(window.points)
         on_road = reached & (projection.distances <= road.width / 2.0)
         changed = on_road | (reached & ~protected[window.rows, window.columns])
@@ -55,15 +58,36 @@ class RoadCarver:
         relief = float(np.ptp(heights))
         return road.width / 2.0 + self._shoulder.width + relief / self._shoulder.slope
 
+    @staticmethod
+    def _edge_points(points: FloatArray, projection: PolylineProjection, road: Road) -> FloatArray:
+        half_width = road.width / 2.0
+        nearest = np.stack(
+            [np.interp(projection.stations, road.stations(), road.centreline[:, axis]) for axis in range(2)],
+            axis=-1,
+        )
+        scale = half_width / np.maximum(projection.distances, half_width)
+        return np.asarray(nearest + (points - nearest) * scale[..., np.newaxis], dtype=np.float64)
+
     def _shape(
         self,
         terrain: FloatArray,
+        edge_terrain: FloatArray,
         centre_heights: FloatArray,
         projection: PolylineProjection,
         half_width: float,
     ) -> FloatArray:
         surface = centre_heights - self._crossfall * np.minimum(projection.distances, half_width)
         edge = np.maximum(projection.distances - half_width, 0.0)
-        blend = np.minimum(edge / self._shoulder.width, 1.0)
         limit = self._shoulder.slope * edge
-        return np.asarray(surface + np.clip((terrain - surface) * blend, -limit, limit), dtype=np.float64)
+        offset = self._blend(terrain - surface, edge_terrain - surface, edge)
+        return np.asarray(surface + np.clip(offset, -limit, limit), dtype=np.float64)
+
+    def _blend(self, difference: FloatArray, edge_difference: FloatArray, edge: FloatArray) -> FloatArray:
+        cap = self._shoulder.width * SHOULDER_BLEND_MAX_GRADE
+        mismatch = np.clip(edge_difference, -cap, cap)
+        blended = mismatch * np.minimum(edge / self._shoulder.width, 1.0)
+        rise = difference - mismatch
+        return np.asarray(
+            np.clip(difference, blended + np.minimum(rise, 0.0), blended + np.maximum(rise, 0.0)),
+            dtype=np.float64,
+        )
