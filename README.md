@@ -3,7 +3,7 @@
 ![unit](https://img.shields.io/codecov/c/github/MrSir/quarrygen?flag=unit&label=unit)
 ![integration](https://img.shields.io/codecov/c/github/MrSir/quarrygen?flag=integration&label=integration)
 
-Lays out an open-pit quarry map from one layout file. The pit's top rim is a closed centripetal Catmull-Rom spline, sampled into a polyline, and every point on the map can ask its signed distance to that outline (negative inside the pit), so later levels and features are offsets of one shape. A terrace profile turns that distance into the heights of a bare pit: ground, rim face, a level shelf, a lower face and a flat floor, set into a tilted hillside, with seeded edge noise. Haul roads and ramps are then laid out along the pit and carved into those heights, and the features (safety berms, a lobe hollow, a scree collapse, spoil heaps, a start pad and an outer berm) are added on top. Pure Python with NumPy, no engine imports.
+Lays out an open-pit quarry map from one layout file. The pit's top rim is a closed centripetal Catmull-Rom spline, sampled into a polyline, and every point on the map can ask its signed distance to that outline (negative inside the pit), so later levels and features are offsets of one shape. A terrace profile turns that distance into the heights of a bare pit: ground, rim face, a level shelf, a lower face and a flat floor, set into a tilted hillside, with seeded edge noise. Haul roads and ramps are then laid out along the pit and carved into those heights, and the features (safety berms, a lobe hollow, a scree collapse, spoil heaps, a start pad, climb lanes and an outer berm) are added on top. `build` then puts it all together for an engine: the final heights, a surface name for every vertex, a forest mask, a forest trail with viewpoints, and named anchors for practice areas, the entrance and a benchmark route. Pure Python with NumPy, no engine imports.
 
 Agents: load the quarrygen skill in [`.claude/skills/quarrygen/SKILL.md`](.claude/skills/quarrygen/SKILL.md).
 
@@ -17,9 +17,11 @@ poetry install
 ## Commands
 ```
 poetry run quarrygen outline <layout.json> [--spacing <metres>]
+poetry run quarrygen build <layout.json> <build.json>
 ```
 
 - `outline` prints the map size, the outline's control point and segment counts, its length and area, its bounding box and its margins to each map edge. `--spacing` is the polyline sample spacing, 1 m by default.
+- `build` runs the whole layout at 1 m vertices and writes the result with `to_json` (see Build file below). It needs every section. It takes about a minute on a 1 km map.
 
 Errors print `error: <message>` and exit with 1: a missing file, invalid JSON, a missing or invalid field, or a layout file with a newer format version. Typer's own usage errors (a missing or unknown option) exit with 2.
 
@@ -83,13 +85,44 @@ Errors print `error: <message>` and exit with 1: a missing file, invalid JSON, a
     "outer_berm": {
       "width": <m>, "curve_length": <m>, "slope": <rise over run>, "gap_taper": <m>, "surface": "<surface name>"
     }
+  },
+  "climbs": {
+    "lanes": [{
+      "name": "<area name>", "angle_degrees": <deg>,
+      "faces": [{ "face": "upper" | "lower", "foot_offset": <m> }, ...],
+      "grade": <rise over run>, "width": <m>, "blend": <m>, "run_out": <m>, "run_in": <m>, "surface": "<surface name>"
+    }, ...]
+  },
+  "surfaces": {
+    "names": ["<surface name>", ...],
+    "zones": { "outside": "<name>", "face": "<name>", "shelf": "<name>", "floor": "<name>" }
+  },
+  "forest": {
+    "road_clearance": <m>,
+    "trail": { "width": <m>, "clearance": <m>, "points": [[<x m>, <y m>], ...] },
+    "viewpoints": [{
+      "name": "<anchor name>", "angle_degrees": <deg>, "radius": <m>, "fence_length": <m>, "fence_offset": <m>
+    }, ...]
+  },
+  "anchors": {
+    "start_max_slope": <rise over run>,
+    "entrance": { "boom_gate": <m>, "free_roam_start": <m> },
+    "courses": [{ "name": "<area name>", "points": [{ "name": "<point name>", "position": [<x m>, <y m>] }, ...] }, ...],
+    "pick_up": { "name": "<area name>", "heap": "<spoil heap name>", "distance": <m>, "exit_gate": [<x m>, <y m>] },
+    "benchmark_route": {
+      "spacing": <m>,
+      "legs": [
+        { "path": "<road name>" | "trail", "to": [<x m>, <y m>], "direction": "clockwise" | "counterclockwise" },
+        { "anchors": ["<anchor name>", ...] }
+      ]
+    }
   }
 }
 ```
 
 Coordinates are metres, origin at the map's south-west corner, x east, y north. The outline needs at least 3 points, each inside the map, with no point repeating the next one. The spline passes through every point and closes back to the first.
 
-`terrace`, `hillside`, `edge_noise`, `roads` and `features` are optional; heights need `terrace`, roads need `terrace` and `roads`, features need all three.
+`terrace`, `hillside`, `edge_noise`, `roads`, `features`, `climbs`, `surfaces`, `forest` and `anchors` are optional; heights need `terrace`, roads need `terrace` and `roads`, features need all three (climb lanes are added when `climbs` is there), and `build` needs every section.
 
 - `terrace`: the floor is level at `floor_height`; the shelf is level one lower bench above it; the rim is one upper bench above the shelf. Each face starts `face_rounding` metres inside the outline, falls at `face_slope`, and has its top and toe rounded over `face_rounding` metres either side. The rounding must be less than half the narrowest face width, and `shelf_width.min` at least twice the rounding.
 - `shelf_width`: the shelf is `min` wide and widens towards `max` at each wide spot, a bump centred on `angle_degrees` (counter-clockwise from east, round the outline's centroid) with a spread of `spread_degrees`.
@@ -108,14 +141,27 @@ Coordinates are metres, origin at the map's south-west corner, x east, y north. 
   - `spoil_heaps`: each heap has a flat top of `top_radius` and sides falling at `slope` to the ground, with the top and toe rounded over `rounding`. A `long_side` makes the side round `angle_degrees` fall at its own `slope` instead, blended over `spread_degrees` either side, so its fall line there is a straight run at that slope.
   - `start_pad`: the heights within `radius` of `centre` are set to the height at the centre, blending back to the terrain over `blend`.
   - `outer_berm`: within `width` of every map edge the ground rises towards the edge: the slope grows from 0 to `slope` over the first `curve_length` metres and then stays at `slope`. Like the safety berm it is cut away over road footprints, with a `gap_taper`, so the entrance road comes through it.
+- `climbs`: each lane is a straight strip `width` wide up the wall, along the outline's inward normal at the outline point nearest `angle_degrees` (so it is perpendicular to the wall). On each listed face it climbs at `grade` from its foot, `foot_offset` metres past the face's toe (positive: out onto the ground below, as a fill), to the face's top height, cutting into the ground behind the top edge where needed, then stays level for `run_out` metres. The sides and the ends blend into the terrain over `blend` metres. A lane over two faces leaves the shelf between them as it is. Lanes are added after the start pad and before the safety berm; the berm is cut away over each lane and `blend` beyond it, tapering back over its `gap_taper`. Road footprints are left as they are, and the lane blends back to them over `blend`. Each lane's area is the strip within `width / 2` of its line, from the start of the run-out to the foot, named after the lane.
+- `surfaces`: `names` is the full list of surface names an engine knows; every surface in the layout must be one of them, and the surface grid holds indices into this list. `zones` names the default surface by terrace zone: `outside` the pit, on the `face`s, on the `shelf` and on the `floor`. The surface map applies, in order (later wins): the zones, every feature area (lobe, scree, heaps, start pad, climb lanes, safety berm, outer berm), then every road area (roads, then ramps).
+- `forest`: the forest mask is 1 where a vertex is farther outside the outline than the rim road's `offset`, and 0 everywhere else. It is also 0 within `road_clearance` of every road footprint and both berms, within `width / 2 + clearance` of the trail and of each viewpoint's spur, and within `radius` of each viewpoint.
+  - `trail`: a polyline through `points`, with an extra point at each end on the rim road's centreline (the point nearest the first and the last point), so it leaves and rejoins the rim road.
+  - `viewpoints`: each is on the rim edge, at the middle of a `fence_length` stretch of the noisy rim centred on the outline point nearest `angle_degrees`. Its spur is a straight line from there to the nearest point of the trail. Its fence line runs `fence_length` along the rim, `fence_offset` metres back from the edge.
+- `anchors`: every anchor has a name, a position with its height from the final heights, and a yaw in degrees counter-clockwise from east (+x).
+  - Each climb lane gives `<lane>_start` (on the ground `run_in` metres past its lowest foot), `<lane>_start_gate` (at that foot) and `<lane>_top_gate` (where it reaches the top of its highest face), all facing up the lane.
+  - Each course gives `<course>_<point>` for each point, facing the next point (the last faces the same way as the one before).
+  - `pick_up` gives `<name>_start` on the named heap's long side, `distance` metres from its centre along the long side's angle and facing across the slope, and `<name>_exit_gate` facing away from the start. The heap needs a `long_side`.
+  - `entrance` gives `boom_gate` and `free_roam_start`, that many metres along the entrance road from its first point, facing along it.
+  - Each viewpoint gives an anchor of its name at its rim point, facing the pit's centroid.
+  - The climb starts and each course's first point must stand on ground no steeper than `start_max_slope`; `build` raises otherwise. The pick-up start is on a slope on purpose and is not checked.
+  - `benchmark_route` gives waypoints `benchmark_route_000`, `benchmark_route_001` and so on, about `spacing` metres apart, each facing the next. A path leg follows a road (by its name in the road network) or the `trail`, from the point nearest where the route has got to (the path's start, for the first leg) to the point nearest `to`. Without `to` it goes to the far end of an open path, or once round a closed one. `direction` picks the way round a closed road. An anchors leg goes straight through the named anchors.
 
 ## Layout
 ```
 src/quarrygen/
-  cli/app.py          Typer CLI: outline
+  cli/app.py          Typer CLI: outline, build
   constants.py        shared generic constants
   units.py            unit conversions
-  services/<name>/    pure-Python core: geometry, layout, outline, profile, roads, features
+  services/<name>/    pure-Python core: geometry, layout, outline, profile, roads, features, climbs, surfaces, forest, anchors, build
 ```
 
 Python API:
@@ -126,7 +172,32 @@ Python API:
 - `quarrygen.services.profile.pit_height_field`: `heights(layout, spacing=1.0)` returns the bare-pit heights at the map's vertices as a `(rows, columns)` array, row 0 at y = 0; `pit_height_field(layout)` returns the `PitHeightField` for any `(..., 2)` array of points.
 - `quarrygen.services.roads.road_network`: `road_network(layout)` returns the `RoadNetwork` (rim road, entrance road, shelf loop and the two ramps with their links, each a `Road` with a centreline, width, surface and height rule, plus the junctions between them); `heights_with_roads(layout, spacing=1.0)` returns the bare-pit heights with every road carved in; `road_areas(network, shape)` returns each road's footprint on the vertex grid as a `SurfaceArea` (name, surface, mask), roads first and ramps last. `RoadCarver.carve(heights, road, protected)` carves one road and leaves the cells in `protected` (earlier roads' footprints) outside its own footprint untouched.
 - `quarrygen.services.features.features`: `quarry_heights(layout, spacing=1.0)` runs the pit, the roads and the features and returns a `FeatureResult` (heights, and the road areas followed by the feature areas); `apply(heights, layout, areas=None, spacing=1.0)` adds the features to carved heights, using the given road areas for the berm gaps (or laying out the roads itself when `areas` is `None`), and returns only the feature areas.
+- `quarrygen.services.climbs.climb_lanes`: `climb_lanes(layout)` surveys every lane into a `ClimbLaneGeometry` (its line, and per face a `LaneSection` with the run-out start, top and foot stations along the line and the heights between them); `ClimbLaneFeature` applies one as a feature.
+- `quarrygen.services.surfaces.surface_map`: `surface_map(layout, terrace_coordinates, areas)` returns a `SurfaceGrid` (`names`, and `indices` into them per vertex; `name_grid()` gives the names).
+- `quarrygen.services.forest.forest_mask`: `ForestPathBuilder` lays out the trail and viewpoints (`ForestPaths`); `ForestMask.evaluate(signed_distances, blocked, paths)` returns the mask as a 0/1 `uint8` grid.
+- `quarrygen.services.anchors`: `Anchor(name, x, y, z, yaw_degrees)` in `anchor`; the area, entrance and viewpoint anchor builders in `area_anchors`; `BenchmarkRouteBuilder` in `benchmark_route`.
+- `quarrygen.services.build.quarry_build`: `build(layout, spacing=1.0) -> QuarryBuild` with `heights`, `surfaces`, `forest_mask`, `anchors`, `benchmark_route`, `trail` (x, y, z rows) and `fences` (one `FenceLine` per viewpoint). The same layout always gives the same build.
+- `quarrygen.services.build.build_file`: `to_json(build, path)` and `load_build(path)`.
 - `quarrygen.services.profile.terrace_profile`: `terrace_height(distance, shelf_widths, (upper_bench, lower_bench), face_slope, face_rounding)` maps signed distance to height above the floor; `TerraceProfile` also gives the face weight used by the face noise.
+
+## Build file
+`to_json` writes plain JSON that any Python (or other language) can read without NumPy:
+
+```
+{
+  "format_version": 1,
+  "spacing": <m between vertices>,
+  "heights": [[<m>, ...], ...],
+  "surfaces": { "names": ["<surface name>", ...], "indices": [[<index into names>, ...], ...] },
+  "forest_mask": [[0 | 1, ...], ...],
+  "anchors": [{ "name": "<name>", "position": [<x m>, <y m>, <z m>], "yaw_degrees": <deg> }, ...],
+  "benchmark_route": [<anchor>, ...],
+  "trail": [[<x m>, <y m>, <z m>], ...],
+  "fences": [{ "name": "<viewpoint name>", "points": [[<x m>, <y m>, <z m>], ...] }, ...]
+}
+```
+
+Grids are row-major, row 0 at y = 0 and column 0 at x = 0, one value per vertex. `load_build` rejects a file whose `format_version` is newer than the installed quarrygen.
 
 The Poetry environment is Python 3.14. The code stays Python 3.11 compatible because it may also run in Unreal's bundled Python.
 

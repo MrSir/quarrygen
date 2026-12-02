@@ -22,6 +22,15 @@ def truncate_polyline(points: FloatArray, length: float) -> FloatArray:
     return np.vstack([points[:keep], end[np.newaxis, :]])
 
 
+def points_at(points: FloatArray, stations: FloatArray) -> FloatArray:
+    lengths = cumulative_lengths(points)
+    return np.stack([np.interp(stations, lengths, points[:, axis]) for axis in range(points.shape[1])], axis=-1)
+
+
+def point_at(points: FloatArray, station: float) -> FloatArray:
+    return points_at(points, np.array([station]))[0]
+
+
 def polyline_between(points: FloatArray, start: float, end: float) -> FloatArray:
     lengths = cumulative_lengths(points)
     inner = lengths[(lengths > start) & (lengths < end)]

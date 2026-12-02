@@ -5,9 +5,12 @@ from typing import Any
 
 from quarrygen.constants import (
     GEOMETRY_EPSILON,
+    LAYOUT_ANCHORS_KEY,
+    LAYOUT_CLIMBS_KEY,
     LAYOUT_EDGE_NOISE_KEY,
     LAYOUT_FEATURES_KEY,
     LAYOUT_FILE_INDENT,
+    LAYOUT_FOREST_KEY,
     LAYOUT_FORMAT_VERSION,
     LAYOUT_FORMAT_VERSION_KEY,
     LAYOUT_HILLSIDE_KEY,
@@ -18,24 +21,33 @@ from quarrygen.constants import (
     LAYOUT_OUTLINE_POINTS_KEY,
     LAYOUT_ROADS_KEY,
     LAYOUT_ROOT_NAME,
+    LAYOUT_SURFACES_KEY,
     LAYOUT_TERRACE_KEY,
     OUTLINE_MIN_POINTS,
 )
+from quarrygen.services.layout.anchors_section import AnchorsReader, AnchorsWriter
+from quarrygen.services.layout.climbs_section import ClimbsReader, ClimbsWriter
 from quarrygen.services.layout.edge_noise_section import EdgeNoiseReader, EdgeNoiseWriter
 from quarrygen.services.layout.features_section import FeaturesReader, FeaturesWriter
+from quarrygen.services.layout.forest_section import ForestReader, ForestWriter
 from quarrygen.services.layout.hillside_section import HillsideReader, HillsideWriter
 from quarrygen.services.layout.layout_fields import LayoutFields, LayoutFormatError
 from quarrygen.services.layout.quarry_layout import (
+    Anchors,
+    Climbs,
     EdgeNoise,
     Features,
+    Forest,
     Hillside,
     MapSize,
     Point2,
     QuarryLayout,
     Roads,
+    Surfaces,
     Terrace,
 )
 from quarrygen.services.layout.roads_section import RoadsReader, RoadsWriter
+from quarrygen.services.layout.surfaces_section import SurfacesReader, SurfacesWriter
 from quarrygen.services.layout.terrace_section import TerraceReader, TerraceWriter
 
 
@@ -47,12 +59,20 @@ class LayoutReader:
         edge_noise_reader: EdgeNoiseReader | None = None,
         roads_reader: RoadsReader | None = None,
         features_reader: FeaturesReader | None = None,
+        climbs_reader: ClimbsReader | None = None,
+        surfaces_reader: SurfacesReader | None = None,
+        forest_reader: ForestReader | None = None,
+        anchors_reader: AnchorsReader | None = None,
     ) -> None:
         self._terrace_reader = terrace_reader or TerraceReader()
         self._hillside_reader = hillside_reader or HillsideReader()
         self._edge_noise_reader = edge_noise_reader or EdgeNoiseReader()
         self._roads_reader = roads_reader or RoadsReader()
         self._features_reader = features_reader or FeaturesReader()
+        self._climbs_reader = climbs_reader or ClimbsReader()
+        self._surfaces_reader = surfaces_reader or SurfacesReader()
+        self._forest_reader = forest_reader or ForestReader()
+        self._anchors_reader = anchors_reader or AnchorsReader()
 
     def read_file(self, path: str | os.PathLike[str]) -> QuarryLayout:
         with open(path, encoding="utf-8") as layout_file:
@@ -75,6 +95,10 @@ class LayoutReader:
             self._edge_noise(fields),
             self._roads(fields),
             self._features(fields),
+            self._climbs(fields),
+            self._surfaces(fields),
+            self._forest(fields),
+            self._anchors(fields),
         )
 
     def _terrace(self, fields: LayoutFields) -> Terrace | None:
@@ -101,6 +125,26 @@ class LayoutReader:
         if not fields.has(LAYOUT_FEATURES_KEY):
             return None
         return self._features_reader.read(fields.section(LAYOUT_FEATURES_KEY))
+
+    def _climbs(self, fields: LayoutFields) -> Climbs | None:
+        if not fields.has(LAYOUT_CLIMBS_KEY):
+            return None
+        return self._climbs_reader.read(fields.section(LAYOUT_CLIMBS_KEY))
+
+    def _surfaces(self, fields: LayoutFields) -> Surfaces | None:
+        if not fields.has(LAYOUT_SURFACES_KEY):
+            return None
+        return self._surfaces_reader.read(fields.section(LAYOUT_SURFACES_KEY))
+
+    def _forest(self, fields: LayoutFields) -> Forest | None:
+        if not fields.has(LAYOUT_FOREST_KEY):
+            return None
+        return self._forest_reader.read(fields.section(LAYOUT_FOREST_KEY))
+
+    def _anchors(self, fields: LayoutFields) -> Anchors | None:
+        if not fields.has(LAYOUT_ANCHORS_KEY):
+            return None
+        return self._anchors_reader.read(fields.section(LAYOUT_ANCHORS_KEY))
 
     @staticmethod
     def _check_version(fields: LayoutFields) -> None:
@@ -147,12 +191,20 @@ class LayoutWriter:
         edge_noise_writer: EdgeNoiseWriter | None = None,
         roads_writer: RoadsWriter | None = None,
         features_writer: FeaturesWriter | None = None,
+        climbs_writer: ClimbsWriter | None = None,
+        surfaces_writer: SurfacesWriter | None = None,
+        forest_writer: ForestWriter | None = None,
+        anchors_writer: AnchorsWriter | None = None,
     ) -> None:
         self._terrace_writer = terrace_writer or TerraceWriter()
         self._hillside_writer = hillside_writer or HillsideWriter()
         self._edge_noise_writer = edge_noise_writer or EdgeNoiseWriter()
         self._roads_writer = roads_writer or RoadsWriter()
         self._features_writer = features_writer or FeaturesWriter()
+        self._climbs_writer = climbs_writer or ClimbsWriter()
+        self._surfaces_writer = surfaces_writer or SurfacesWriter()
+        self._forest_writer = forest_writer or ForestWriter()
+        self._anchors_writer = anchors_writer or AnchorsWriter()
 
     def write(self, layout: QuarryLayout) -> dict[str, Any]:
         return {
@@ -174,6 +226,14 @@ class LayoutWriter:
             sections[LAYOUT_ROADS_KEY] = self._roads_writer.write(layout.roads)
         if layout.features is not None:
             sections[LAYOUT_FEATURES_KEY] = self._features_writer.write(layout.features)
+        if layout.climbs is not None:
+            sections[LAYOUT_CLIMBS_KEY] = self._climbs_writer.write(layout.climbs)
+        if layout.surfaces is not None:
+            sections[LAYOUT_SURFACES_KEY] = self._surfaces_writer.write(layout.surfaces)
+        if layout.forest is not None:
+            sections[LAYOUT_FOREST_KEY] = self._forest_writer.write(layout.forest)
+        if layout.anchors is not None:
+            sections[LAYOUT_ANCHORS_KEY] = self._anchors_writer.write(layout.anchors)
         return sections
 
     def write_file(self, layout: QuarryLayout, path: str | os.PathLike[str]) -> None:

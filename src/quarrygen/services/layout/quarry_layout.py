@@ -206,6 +206,120 @@ class Features:
 
 
 @dataclass(frozen=True)
+class LaneFace:
+    face: int
+    foot_offset: float
+
+
+@dataclass(frozen=True)
+class ClimbLane:
+    name: str
+    angle_degrees: float
+    faces: tuple[LaneFace, ...]
+    grade: float
+    width: float
+    blend: float
+    run_out: float
+    run_in: float
+    surface: str
+
+
+@dataclass(frozen=True)
+class Climbs:
+    lanes: tuple[ClimbLane, ...]
+
+
+@dataclass(frozen=True)
+class SurfaceZones:
+    outside: str
+    face: str
+    shelf: str
+    floor: str
+
+
+@dataclass(frozen=True)
+class Surfaces:
+    names: tuple[str, ...]
+    zones: SurfaceZones
+
+
+@dataclass(frozen=True)
+class Trail:
+    width: float
+    clearance: float
+    points: tuple[Point2, ...]
+
+
+@dataclass(frozen=True)
+class Viewpoint:
+    name: str
+    angle_degrees: float
+    radius: float
+    fence_length: float
+    fence_offset: float
+
+
+@dataclass(frozen=True)
+class Forest:
+    road_clearance: float
+    trail: Trail
+    viewpoints: tuple[Viewpoint, ...]
+
+
+@dataclass(frozen=True)
+class EntranceAnchors:
+    boom_gate: float
+    free_roam_start: float
+
+
+@dataclass(frozen=True)
+class NamedPoint:
+    name: str
+    position: Point2
+
+
+@dataclass(frozen=True)
+class Course:
+    name: str
+    points: tuple[NamedPoint, ...]
+
+
+@dataclass(frozen=True)
+class PickUp:
+    name: str
+    heap: str
+    distance: float
+    exit_gate: Point2
+
+
+@dataclass(frozen=True)
+class PathLeg:
+    path: str
+    to: Point2 | None = None
+    clockwise: bool | None = None
+
+
+@dataclass(frozen=True)
+class AnchorLeg:
+    anchors: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class BenchmarkRoute:
+    spacing: float
+    legs: tuple[PathLeg | AnchorLeg, ...]
+
+
+@dataclass(frozen=True)
+class Anchors:
+    start_max_slope: float
+    entrance: EntranceAnchors
+    courses: tuple[Course, ...]
+    pick_up: PickUp
+    benchmark_route: BenchmarkRoute
+
+
+@dataclass(frozen=True)
 class QuarryLayout:
     map_size: MapSize
     outline: tuple[Point2, ...]
@@ -214,3 +328,7 @@ class QuarryLayout:
     edge_noise: EdgeNoise | None = None
     roads: Roads | None = None
     features: Features | None = None
+    climbs: Climbs | None = None
+    surfaces: Surfaces | None = None
+    forest: Forest | None = None
+    anchors: Anchors | None = None
