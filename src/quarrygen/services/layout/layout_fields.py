@@ -67,6 +67,26 @@ class LayoutFields:
             raise LayoutFormatError(path, f"values must be greater than 0, are {list(numbers)}")
         return numbers
 
+    def text(self, key: str) -> str:
+        value = self._required(key, str, "a string")
+        if not value:
+            raise LayoutFormatError(self.child_path(key), "must not be empty")
+        return str(value)
+
+    def choice(self, key: str, options: tuple[str, ...]) -> str:
+        value = self.text(key)
+        if value not in options:
+            raise LayoutFormatError(self.child_path(key), f"must be one of {list(options)}, is {value!r}")
+        return value
+
+    def number_strictly_between(self, key: str, lowest: float, highest: float) -> float:
+        value = self.number(key)
+        if not lowest < value < highest:
+            raise LayoutFormatError(
+                self.child_path(key), f"must be greater than {lowest} and less than {highest}, is {value}"
+            )
+        return value
+
     def integer(self, key: str) -> int:
         value = self._required(key, int, "a whole number")
         if isinstance(value, bool):

@@ -1,0 +1,125 @@
+import numpy as np
+import pytest
+
+from quarrygen.services.geometry.arrays import FloatArray
+from quarrygen.services.geometry.polyline import (
+    MovingAverage,
+    cumulative_lengths,
+    resample_polyline,
+    truncate_polyline,
+)
+from tests.constants import (
+    BENT_PATH,
+    BENT_PATH_LENGTHS,
+    BUMP_VALUES,
+    FLOAT_TOLERANCE,
+    SMOOTHING_WINDOWS,
+    SPIKE_VALUES,
+)
+
+
+def bent_path() -> FloatArray:
+    return np.asarray(BENT_PATH, dtype=np.float64)
+
+
+def test_cumulative_lengths() -> None:
+    np.testing.assert_allclose(BENT_PATH_LENGTHS, cumulative_lengths(bent_path()))
+
+
+def test_cumulative_lengths_of_a_single_point() -> None:
+    np.testing.assert_allclose([0.0], cumulative_lengths(bent_path()[:1]))
+
+
+def test_resample_polyline_places_points_at_the_spacing_along_the_path() -> None:
+    expected = [[0.0, 0.0], [1.0, 0.0], [2.0, 0.0], [3.0, 0.0], [3.0, 1.0], [3.0, 2.0], [3.0, 3.0], [3.0, 4.0]]
+
+    np.testing.assert_allclose(expected, resample_polyline(bent_path(), 1.0), atol=FLOAT_TOLERANCE)
+
+
+def test_resample_polyline_rounds_the_span_count_up_and_spaces_evenly() -> None:
+    result = resample_polyline(bent_path(), 3.0)
+
+    np.testing.assert_allclose([[0.0, 0.0], [7.0 / 3.0, 0.0], [3.0, 5.0 / 3.0], [3.0, 4.0]], result)
+
+
+def test_resample_polyline_keeps_both_ends_when_the_spacing_is_longer_than_the_path() -> None:
+    np.testing.assert_allclose([[0.0, 0.0], [3.0, 4.0]], resample_polyline(bent_path(), 100.0))
+
+
+@pytest.mark.parametrize(
+    ("length", "expected"),
+    [
+        (5.0, [[0.0, 0.0], [3.0, 0.0], [3.0, 2.0]]),
+        (3.0, [[0.0, 0.0], [3.0, 0.0]]),
+        (1.5, [[0.0, 0.0], [1.5, 0.0]]),
+        (7.0, [[0.0, 0.0], [3.0, 0.0], [3.0, 4.0]]),
+    ],
+)
+def test_truncate_polyline(length: float, expected: list[list[float]]) -> None:
+    np.testing.assert_allclose(expected, truncate_polyline(bent_path(), length))
+
+
+def test_moving_average_open_averages_the_inside() -> None:
+    np.testing.assert_allclose([0.0, 1.0, 1.0, 1.0, 0.0], MovingAverage(3).open(np.asarray(BUMP_VALUES)))
+
+
+def test_moving_average_open_keeps_the_end_values() -> None:
+    result = MovingAverage(3).open(np.asarray(SPIKE_VALUES))
+
+    np.testing.assert_allclose([SPIKE_VALUES[0], SPIKE_VALUES[-1]], [result[0], result[-1]])
+
+
+@pytest.mark.parametrize("window", SMOOTHING_WINDOWS)
+def test_moving_average_open_keeps_a_straight_run(window: int) -> None:
+    values = np.linspace(-2.0, 5.0, 7)
+
+    np.testing.assert_allclose(values, MovingAverage(window).open(values), atol=FLOAT_TOLERANCE)
+
+
+def test_moving_average_open_keeps_a_straight_polyline() -> None:
+    points = np.column_stack((np.linspace(0.0, 10.0, 11), np.linspace(5.0, -5.0, 11)))
+
+    np.testing.assert_allclose(points, MovingAverage(5).open(points), atol=FLOAT_TOLERANCE)
+
+
+@pytest.mark.parametrize("window", [0, 1])
+def test_moving_average_open_without_a_window_copies(window: int) -> None:
+    values = np.asarray(SPIKE_VALUES)
+
+    result = MovingAverage(window).open(values)
+
+    np.testing.assert_array_equal(values, result)
+    assert result is not values
+
+
+def test_moving_average_open_copies_a_single_value() -> None:
+    np.testing.assert_array_equal([4.0], MovingAverage(5).open(np.array([4.0])))
+
+
+def test_moving_average_closed_averages_the_inside() -> None:
+    np.testing.assert_allclose(
+        [0.0, 1.0, 1.0, 1.0, 0.0, 0.0],
+        MovingAverage(3).closed(np.asarray([*BUMP_VALUES, BUMP_VALUES[0]])),
+    )
+
+
+def test_moving_average_closed_wraps_round_the_join() -> None:
+    np.testing.assert_allclose([1.0, 1.0, 0.0, 0.0, 1.0, 1.0], MovingAverage(3).closed(np.array([3.0, 0, 0, 0, 0, 3])))
+
+
+@pytest.mark.parametrize("window", SMOOTHING_WINDOWS)
+def test_moving_average_closed_keeps_the_ring_closed_and_its_mean(window: int) -> None:
+    values = np.asarray([*SPIKE_VALUES, SPIKE_VALUES[0]])
+
+    result = MovingAverage(window).closed(values)
+
+    assert [result[0], float(np.mean(values[:-1]))] == pytest.approx([result[-1], float(np.mean(result[:-1]))])
+
+
+def test_moving_average_closed_without_a_window_copies() -> None:
+    values = np.asarray([*SPIKE_VALUES, SPIKE_VALUES[0]])
+
+    result = MovingAverage(0).closed(values)
+
+    np.testing.assert_array_equal(values, result)
+    assert result is not values

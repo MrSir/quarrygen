@@ -13,7 +13,7 @@ src/quarrygen/
   cli/app.py          Typer CLI, a thin adapter (outline)
   constants.py        every shared generic constant, defined once
   units.py            unit conversions
-  services/<name>/    pure-Python core, grouped by domain: geometry, layout, outline, profile
+  services/<name>/    pure-Python core, grouped by domain: geometry, layout, outline, profile, roads
 tests/
   unit/quarrygen/         mirrors src/quarrygen/
   integration/quarrygen/  mirrors src/quarrygen/

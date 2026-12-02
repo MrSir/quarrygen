@@ -191,3 +191,58 @@ def test_face_weight_follows_a_taller_upper_bench_per_point() -> None:
     )
 
     np.testing.assert_allclose([0.0, 0.0], result, atol=FLOAT_TOLERANCE)
+
+
+def terrace_coordinate(depths: FloatArray, upper_benches: FloatArray | None = None) -> FloatArray:
+    distances = -np.asarray(depths, dtype=np.float64)
+    return TerraceProfile(TERRACE_FACE_SLOPE, RoundedRamp(TERRACE_FACE_ROUNDING)).terrace_coordinate(
+        distances,
+        full(distances, SHELF_MIN_WIDTH),
+        full(distances, UPPER_BENCH) if upper_benches is None else upper_benches,
+        full(distances, LOWER_BENCH),
+    )
+
+
+@pytest.mark.parametrize(
+    ("depth", "expected"),
+    [
+        (UPPER_FACE_START - TERRACE_FACE_ROUNDING, 0.0),
+        (UPPER_FACE_MIDDLE_DEPTH, 0.5),
+        (UPPER_FACE_END + TERRACE_FACE_ROUNDING, 1.0),
+        (SHELF_MIDDLE_DEPTH, 1.5),
+        (LOWER_FACE_START - TERRACE_FACE_ROUNDING, 2.0),
+        (LOWER_FACE_MIDDLE_DEPTH, 2.5),
+        (LOWER_FACE_END + TERRACE_FACE_ROUNDING, 3.0),
+    ],
+)
+def test_terrace_coordinate_at_the_rounded_face_ends_and_the_middles(depth: float, expected: float) -> None:
+    assert expected == pytest.approx(float(terrace_coordinate(np.array([depth]))[0]))
+
+
+@pytest.mark.parametrize(
+    ("depth", "expected"),
+    [
+        (-(UPPER_FACE_END + TERRACE_FACE_ROUNDING), -1.0),
+        (
+            LOWER_FACE_END + TERRACE_FACE_ROUNDING + (LOWER_FACE_END - LOWER_FACE_START + 2.0 * TERRACE_FACE_ROUNDING),
+            4.0,
+        ),
+    ],
+)
+def test_terrace_coordinate_extrapolates_past_both_ends(depth: float, expected: float) -> None:
+    assert expected == pytest.approx(float(terrace_coordinate(np.array([depth]))[0]))
+
+
+def test_terrace_coordinate_rises_inwards() -> None:
+    depths = np.arange(-FAR_OUTSIDE_DISTANCE, 2.0 * LOWER_FACE_END, PROFILE_SAMPLE_STEP)
+
+    assert bool(np.all(np.diff(terrace_coordinate(depths)) > 0.0)) is True
+
+
+def test_terrace_coordinate_follows_a_taller_upper_bench_per_point() -> None:
+    taller_upper_end = TERRACE_FACE_ROUNDING + 2.0 * UPPER_BENCH / TERRACE_FACE_SLOPE
+    depths = np.array([UPPER_FACE_END + TERRACE_FACE_ROUNDING, taller_upper_end + TERRACE_FACE_ROUNDING])
+
+    result = terrace_coordinate(depths, np.array([UPPER_BENCH, 2.0 * UPPER_BENCH]))
+
+    np.testing.assert_allclose([1.0, 1.0], result)

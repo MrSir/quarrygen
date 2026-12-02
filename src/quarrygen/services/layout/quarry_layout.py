@@ -67,9 +67,62 @@ class EdgeNoise:
 
 
 @dataclass(frozen=True)
+class RoadSurfaces:
+    road: str
+    ramp: str
+
+
+@dataclass(frozen=True)
+class Shoulder:
+    width: float
+    slope: float
+
+
+@dataclass(frozen=True)
+class RimRoad:
+    width: float
+    offset: float
+
+
+@dataclass(frozen=True)
+class EntranceRoad:
+    width: float
+    points: tuple[Point2, ...]
+
+
+@dataclass(frozen=True)
+class ShelfLoop:
+    width: float
+
+
+@dataclass(frozen=True)
+class Ramp:
+    width: float
+    grade: float
+    start_angle_degrees: float
+    clockwise: bool
+    face_offset: float
+
+
+@dataclass(frozen=True)
+class Roads:
+    surfaces: RoadSurfaces
+    crossfall: float
+    shoulder: Shoulder
+    smoothing_length: float
+    link_length: float
+    rim_road: RimRoad
+    entrance_road: EntranceRoad
+    shelf_loop: ShelfLoop
+    entrance_ramp: Ramp
+    floor_ramp: Ramp
+
+
+@dataclass(frozen=True)
 class QuarryLayout:
     map_size: MapSize
     outline: tuple[Point2, ...]
     terrace: Terrace | None = None
     hillside: Hillside | None = None
     edge_noise: EdgeNoise | None = None
+    roads: Roads | None = None

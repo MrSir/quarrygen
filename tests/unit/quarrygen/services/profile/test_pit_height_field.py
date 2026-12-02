@@ -220,3 +220,56 @@ def test_heights_defaults_to_the_landscape_vertex_spacing(
 
     grid.assert_called_once_with(*UNIT_SQUARE_MAP_SIZE, HEIGHT_GRID_SPACING)
     field_factory.assert_called_once_with(pit_layout)
+
+
+def test_pit_centre(terrace: Terrace, mocker: pytest_mock.MockerFixture) -> None:
+    centre = np.array([3.0, 4.0])
+    parts = collaborators(mocker)
+
+    result = PitHeightField(
+        terrace,
+        parts["distance_field"],
+        centre,
+        parts["shelf_widths"],
+        parts["hillside"],
+        parts["profile"],
+        parts["distance_noise"],
+        parts["face_noise"],
+    ).pit_centre
+
+    assert centre is result
+
+
+def test_shelf_height_is_the_floor_plus_the_lower_bench(terrace: Terrace, mocker: pytest_mock.MockerFixture) -> None:
+    assert TERRACE_FLOOR_HEIGHT + TERRACE_BENCH_HEIGHTS[1] == field(terrace, collaborators(mocker)).shelf_height
+
+
+def test_terrace_coordinate_is_the_profile_coordinate(terrace: Terrace, mocker: pytest_mock.MockerFixture) -> None:
+    angles = mocker.patch(f"{PIT_HEIGHT_FIELD}.polar_angles", return_value=ANGLES)
+    parts = collaborators(mocker)
+
+    result = field(terrace, parts).terrace_coordinate(np.zeros((2, 2)))
+
+    angles.assert_called_once()
+    assert parts["profile"].terrace_coordinate.return_value == result
+
+
+def test_terrace_coordinate_gives_the_profile_the_same_inputs_as_evaluate(
+    terrace: Terrace,
+    mocker: pytest_mock.MockerFixture,
+) -> None:
+    angles = mocker.patch(f"{PIT_HEIGHT_FIELD}.polar_angles", return_value=ANGLES)
+    parts = collaborators(mocker)
+
+    field(terrace, parts).terrace_coordinate(np.zeros((2, 2)))
+
+    angles.assert_called_once()
+    np.testing.assert_allclose(
+        [
+            DISTANCES + DISTANCE_NOISE_VALUES,
+            SHELF_WIDTHS,
+            TERRACE_BENCH_HEIGHTS[0] + RISES,
+            np.full(2, TERRACE_BENCH_HEIGHTS[1]),
+        ],
+        list(parts["profile"].terrace_coordinate.call_args.args),
+    )

@@ -8,10 +8,17 @@ from quarrygen.services.layout.layout_fields import LayoutFormatError
 from quarrygen.services.layout.layout_file import load_layout, save_layout
 from quarrygen.services.layout.quarry_layout import (
     EdgeNoise,
+    EntranceRoad,
     Hillside,
     MapSize,
     NoiseLayer,
+    Ramp,
+    RimRoad,
+    Roads,
+    RoadSurfaces,
+    ShelfLoop,
     ShelfWidth,
+    Shoulder,
     Terrace,
     WideSpot,
 )
@@ -19,11 +26,24 @@ from tests.constants import (
     CIRCLE_CONTROL_POINT_COUNT,
     CIRCLE_MAP_SIZE,
     DISTANCE_NOISE,
+    ENTRANCE_RAMP,
+    ENTRANCE_ROAD_POINTS,
+    ENTRANCE_ROAD_WIDTH,
     FACE_NOISE,
+    FLOOR_RAMP,
     HILLSIDE_GRADE,
     HILLSIDE_UPHILL_DIRECTION,
+    RIM_ROAD,
+    ROAD_CROSSFALL,
+    ROAD_LINK_LENGTH,
+    ROAD_SHOULDER,
+    ROAD_SMOOTHING_LENGTH,
+    ROAD_SURFACES,
+    ROADS_SHELF_MAX_WIDTH,
+    ROADS_SHELF_MIN_WIDTH,
     ROUNDED_RECTANGLE_CONTROL_POINT_COUNT,
     SAVED_LAYOUT_FILE,
+    SHELF_LOOP_WIDTH,
     SHELF_MAX_WIDTH,
     SHELF_MIN_WIDTH,
     TERRACE_BENCH_HEIGHTS,
@@ -122,3 +142,42 @@ def test_save_layout_keeps_the_terraced_circle_file_unchanged(
     assert json.loads(terraced_circle_layout_path.read_text(encoding="utf-8")) == json.loads(
         path.read_text(encoding="utf-8")
     )
+
+
+def test_load_layout_leaves_the_terraced_circle_without_roads(terraced_circle_layout_path: Path) -> None:
+    assert load_layout(terraced_circle_layout_path).roads is None
+
+
+def test_load_layout_reads_the_roads_fixture_roads(roads_layout_path: Path) -> None:
+    expected = Roads(
+        RoadSurfaces(*ROAD_SURFACES),
+        ROAD_CROSSFALL,
+        Shoulder(*ROAD_SHOULDER),
+        ROAD_SMOOTHING_LENGTH,
+        ROAD_LINK_LENGTH,
+        RimRoad(*RIM_ROAD),
+        EntranceRoad(ENTRANCE_ROAD_WIDTH, ENTRANCE_ROAD_POINTS),
+        ShelfLoop(SHELF_LOOP_WIDTH),
+        Ramp(*ENTRANCE_RAMP),
+        Ramp(*FLOOR_RAMP),
+    )
+
+    assert expected == load_layout(roads_layout_path).roads
+
+
+def test_load_layout_reads_the_roads_fixture_wider_shelf(roads_layout_path: Path) -> None:
+    terrace = load_layout(roads_layout_path).terrace
+    assert terrace is not None
+
+    assert (ROADS_SHELF_MIN_WIDTH, ROADS_SHELF_MAX_WIDTH) == (
+        terrace.shelf_width.min_width,
+        terrace.shelf_width.max_width,
+    )
+
+
+def test_save_layout_keeps_the_roads_fixture_unchanged(roads_layout_path: Path, tmp_path: Path) -> None:
+    path = tmp_path / SAVED_LAYOUT_FILE
+
+    save_layout(load_layout(roads_layout_path), path)
+
+    assert json.loads(roads_layout_path.read_text(encoding="utf-8")) == json.loads(path.read_text(encoding="utf-8"))
