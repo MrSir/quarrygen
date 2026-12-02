@@ -2,9 +2,10 @@ import numpy as np
 import pytest
 import pytest_mock
 
+from quarrygen.constants import LOWER_FACE_INDEX, UPPER_FACE_INDEX
 from quarrygen.services.geometry.arrays import FloatArray
 from quarrygen.services.profile.rounded_ramp import RoundedRamp
-from quarrygen.services.profile.terrace_profile import TerraceProfile, terrace_height
+from quarrygen.services.profile.terrace_profile import EdgeDepths, TerraceProfile, terrace_height
 from tests.constants import (
     FAR_OUTSIDE_DISTANCE,
     FLOAT_TOLERANCE,
@@ -13,6 +14,7 @@ from tests.constants import (
     LOWER_FACE_START,
     PROFILE_SAMPLE_PHASES,
     PROFILE_SAMPLE_STEP,
+    SHELF_MAX_WIDTH,
     SHELF_MIDDLE_DEPTH,
     SHELF_MIN_WIDTH,
     TERRACE_BENCH_HEIGHTS,
@@ -246,3 +248,28 @@ def test_terrace_coordinate_follows_a_taller_upper_bench_per_point() -> None:
     result = terrace_coordinate(depths, np.array([UPPER_BENCH, 2.0 * UPPER_BENCH]))
 
     np.testing.assert_allclose([1.0, 1.0], result)
+
+
+def edge_depths(depths: FloatArray, shelf_width: float) -> EdgeDepths:
+    distances = -np.asarray(depths, dtype=np.float64)
+    return TerraceProfile(TERRACE_FACE_SLOPE, RoundedRamp(TERRACE_FACE_ROUNDING)).edge_depths(
+        distances,
+        full(distances, shelf_width),
+        full(distances, UPPER_BENCH),
+        full(distances, LOWER_BENCH),
+    )
+
+
+@pytest.mark.parametrize("shelf_width", [SHELF_MIN_WIDTH, SHELF_MAX_WIDTH])
+def test_edge_depths_measure_from_the_top_of_each_rounded_face(shelf_width: float) -> None:
+    depths = np.array([-5.0, 0.0, 10.0, 22.0, 30.0])
+    lower_top = UPPER_FACE_END + shelf_width - TERRACE_FACE_ROUNDING
+
+    result = edge_depths(depths, shelf_width)
+
+    np.testing.assert_allclose([depths, depths - lower_top], [result.upper, result.lower])
+
+
+@pytest.mark.parametrize(("face", "expected"), [(UPPER_FACE_INDEX, 1.0), (LOWER_FACE_INDEX, 2.0)])
+def test_edge_depths_face_picks_the_upper_or_lower_depths(face: int, expected: float) -> None:
+    assert expected == EdgeDepths(np.array([1.0]), np.array([2.0])).face(face)[0]

@@ -1,6 +1,6 @@
 # quarrygen — agent instructions
 
-quarrygen lays out an open-pit quarry map from one layout file: a closed spline outline, the signed distance to it, and (as it grows) a terrace height profile, roads, features, surface areas, a forest mask and placement lists. It is a pure-Python core with NumPy and no engine imports.
+quarrygen lays out an open-pit quarry map from one layout file: a closed spline outline, the signed distance to it, a terrace height profile, roads and features (berms, hollows, scree, heaps, pads), and (as it grows) surface areas, a forest mask and placement lists. It is a pure-Python core with NumPy and no engine imports.
 
 It is a generic tool. A game uses it as a git submodule at `tools/quarrygen` and keeps its own quarry layout file in the game repo. Game data never goes in this repo, and nothing here may point at a path inside a game repo; paths always arrive as arguments.
 
@@ -13,7 +13,7 @@ src/quarrygen/
   cli/app.py          Typer CLI, a thin adapter (outline)
   constants.py        every shared generic constant, defined once
   units.py            unit conversions
-  services/<name>/    pure-Python core, grouped by domain: geometry, layout, outline, profile, roads
+  services/<name>/    pure-Python core, grouped by domain: geometry, layout, outline, profile, roads, features
 tests/
   unit/quarrygen/         mirrors src/quarrygen/
   integration/quarrygen/  mirrors src/quarrygen/

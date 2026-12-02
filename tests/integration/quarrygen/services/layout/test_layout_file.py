@@ -9,6 +9,7 @@ from quarrygen.services.layout.layout_file import load_layout, save_layout
 from quarrygen.services.layout.quarry_layout import (
     EdgeNoise,
     EntranceRoad,
+    Features,
     Hillside,
     MapSize,
     NoiseLayer,
@@ -181,3 +182,28 @@ def test_save_layout_keeps_the_roads_fixture_unchanged(roads_layout_path: Path, 
     save_layout(load_layout(roads_layout_path), path)
 
     assert json.loads(roads_layout_path.read_text(encoding="utf-8")) == json.loads(path.read_text(encoding="utf-8"))
+
+
+def test_load_layout_leaves_the_roads_fixture_without_features(roads_layout_path: Path) -> None:
+    assert load_layout(roads_layout_path).features is None
+
+
+def test_load_layout_reads_the_features_fixture_features(features_layout_path: Path, features: Features) -> None:
+    assert features == load_layout(features_layout_path).features
+
+
+def test_load_layout_reads_the_features_fixture_roads_and_terrace(
+    features_layout_path: Path, roads_layout_path: Path
+) -> None:
+    with_features = load_layout(features_layout_path)
+    with_roads = load_layout(roads_layout_path)
+
+    assert (with_roads.terrace, with_roads.roads) == (with_features.terrace, with_features.roads)
+
+
+def test_save_layout_keeps_the_features_fixture_unchanged(features_layout_path: Path, tmp_path: Path) -> None:
+    path = tmp_path / SAVED_LAYOUT_FILE
+
+    save_layout(load_layout(features_layout_path), path)
+
+    assert json.loads(features_layout_path.read_text(encoding="utf-8")) == json.loads(path.read_text(encoding="utf-8"))

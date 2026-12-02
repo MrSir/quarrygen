@@ -5,6 +5,7 @@ from quarrygen.services.geometry.arrays import FloatArray
 from quarrygen.services.geometry.polyline import (
     MovingAverage,
     cumulative_lengths,
+    polyline_between,
     resample_polyline,
     truncate_polyline,
 )
@@ -13,6 +14,8 @@ from tests.constants import (
     BENT_PATH_LENGTHS,
     BUMP_VALUES,
     FLOAT_TOLERANCE,
+    POLYLINE_BETWEEN_PATHS,
+    POLYLINE_BETWEEN_STATIONS,
     SMOOTHING_WINDOWS,
     SPIKE_VALUES,
 )
@@ -123,3 +126,12 @@ def test_moving_average_closed_without_a_window_copies() -> None:
 
     np.testing.assert_array_equal(values, result)
     assert result is not values
+
+
+@pytest.mark.parametrize(
+    ("stations", "expected"), list(zip(POLYLINE_BETWEEN_STATIONS, POLYLINE_BETWEEN_PATHS, strict=True))
+)
+def test_polyline_between_keeps_the_part_between_two_arc_lengths(
+    stations: tuple[float, float], expected: tuple[tuple[float, float], ...]
+) -> None:
+    np.testing.assert_allclose(expected, polyline_between(bent_path(), *stations), atol=FLOAT_TOLERANCE)

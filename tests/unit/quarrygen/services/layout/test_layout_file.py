@@ -8,7 +8,7 @@ import pytest_mock
 
 from quarrygen.services.layout.layout_fields import LayoutFormatError
 from quarrygen.services.layout.layout_file import LayoutReader, LayoutWriter, load_layout, save_layout
-from quarrygen.services.layout.quarry_layout import EdgeNoise, Hillside, QuarryLayout, Roads, Terrace
+from quarrygen.services.layout.quarry_layout import EdgeNoise, Features, Hillside, QuarryLayout, Roads, Terrace
 from tests.constants import SAVED_LAYOUT_FILE
 
 LAYOUT_FILE = "quarrygen.services.layout.layout_file"
@@ -155,7 +155,7 @@ def test_save_layout(tmp_path: Path, quarry_layout: QuarryLayout, mocker: pytest
     writer_class.return_value.write_file.assert_called_once_with(quarry_layout, tmp_path)
 
 
-SECTIONS = ["terrace", "hillside", "edge_noise", "roads"]
+SECTIONS = ["terrace", "hillside", "edge_noise", "roads", "features"]
 
 
 def section_readers(mocker: pytest_mock.MockerFixture) -> dict[str, Any]:
@@ -218,10 +218,18 @@ def test_read_with_every_section(
     edge_noise: EdgeNoise,
     roads_data: dict[str, Any],
     roads: Roads,
+    features_data: dict[str, Any],
+    features: Features,
 ) -> None:
-    layout_data.update(terrace=terrace_data, hillside=hillside_data, edge_noise=edge_noise_data, roads=roads_data)
+    layout_data.update(
+        terrace=terrace_data,
+        hillside=hillside_data,
+        edge_noise=edge_noise_data,
+        roads=roads_data,
+        features=features_data,
+    )
     expected = dataclasses.replace(
-        quarry_layout, terrace=terrace, hillside=hillside, edge_noise=edge_noise, roads=roads
+        quarry_layout, terrace=terrace, hillside=hillside, edge_noise=edge_noise, roads=roads, features=features
     )
 
     assert expected == LayoutReader().read(layout_data)
@@ -262,7 +270,10 @@ def test_write_then_read_with_every_section_round_trips(
     hillside: Hillside,
     edge_noise: EdgeNoise,
     roads: Roads,
+    features: Features,
 ) -> None:
-    layout = dataclasses.replace(quarry_layout, terrace=terrace, hillside=hillside, edge_noise=edge_noise, roads=roads)
+    layout = dataclasses.replace(
+        quarry_layout, terrace=terrace, hillside=hillside, edge_noise=edge_noise, roads=roads, features=features
+    )
 
     assert layout == LayoutReader().read(LayoutWriter().write(layout))

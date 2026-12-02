@@ -5,7 +5,7 @@ import numpy as np
 import pytest
 import pytest_mock
 
-from quarrygen.constants import HEIGHT_GRID_SPACING
+from quarrygen.constants import HEIGHT_GRID_SPACING, LOWER_FACE_INDEX, UPPER_FACE_INDEX
 from quarrygen.services.layout.layout_fields import LayoutFormatError
 from quarrygen.services.layout.quarry_layout import (
     EdgeNoise,
@@ -272,4 +272,52 @@ def test_terrace_coordinate_gives_the_profile_the_same_inputs_as_evaluate(
             np.full(2, TERRACE_BENCH_HEIGHTS[1]),
         ],
         list(parts["profile"].terrace_coordinate.call_args.args),
+    )
+
+
+def test_floor_height_is_the_terrace_floor(terrace: Terrace, mocker: pytest_mock.MockerFixture) -> None:
+    assert TERRACE_FLOOR_HEIGHT == field(terrace, collaborators(mocker)).floor_height
+
+
+@pytest.mark.parametrize(
+    ("face", "expected"),
+    [
+        (UPPER_FACE_INDEX, TERRACE_FLOOR_HEIGHT + TERRACE_BENCH_HEIGHTS[1]),
+        (LOWER_FACE_INDEX, TERRACE_FLOOR_HEIGHT),
+    ],
+)
+def test_face_bottom_is_the_shelf_for_the_upper_face_and_the_floor_for_the_lower(
+    face: int, expected: float, terrace: Terrace, mocker: pytest_mock.MockerFixture
+) -> None:
+    assert expected == field(terrace, collaborators(mocker)).face_bottom(face)
+
+
+def test_edge_depths_are_the_profile_edge_depths(terrace: Terrace, mocker: pytest_mock.MockerFixture) -> None:
+    angles = mocker.patch(f"{PIT_HEIGHT_FIELD}.polar_angles", return_value=ANGLES)
+    parts = collaborators(mocker)
+
+    result = field(terrace, parts).edge_depths(np.zeros((2, 2)))
+
+    angles.assert_called_once()
+    assert parts["profile"].edge_depths.return_value == result
+
+
+def test_edge_depths_give_the_profile_the_same_inputs_as_evaluate(
+    terrace: Terrace,
+    mocker: pytest_mock.MockerFixture,
+) -> None:
+    angles = mocker.patch(f"{PIT_HEIGHT_FIELD}.polar_angles", return_value=ANGLES)
+    parts = collaborators(mocker)
+
+    field(terrace, parts).edge_depths(np.zeros((2, 2)))
+
+    angles.assert_called_once()
+    np.testing.assert_allclose(
+        [
+            DISTANCES + DISTANCE_NOISE_VALUES,
+            SHELF_WIDTHS,
+            TERRACE_BENCH_HEIGHTS[0] + RISES,
+            np.full(2, TERRACE_BENCH_HEIGHTS[1]),
+        ],
+        list(parts["profile"].edge_depths.call_args.args),
     )
