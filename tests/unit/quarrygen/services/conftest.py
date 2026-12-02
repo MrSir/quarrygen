@@ -6,19 +6,37 @@ import pytest
 from quarrygen.services.geometry.arrays import FloatArray
 from quarrygen.services.layout.quarry_layout import (
     EdgeNoise,
+    EntranceRoad,
     Hillside,
     MapSize,
     NoiseLayer,
     QuarryLayout,
+    Ramp,
+    RimRoad,
+    Roads,
+    RoadSurfaces,
+    ShelfLoop,
     ShelfWidth,
+    Shoulder,
     Terrace,
     WideSpot,
 )
 from tests.constants import (
     DISTANCE_NOISE,
+    ENTRANCE_RAMP,
+    ENTRANCE_ROAD_POINTS,
+    ENTRANCE_ROAD_WIDTH,
     FACE_NOISE,
+    FLOOR_RAMP,
     HILLSIDE_GRADE,
     HILLSIDE_UPHILL_DIRECTION,
+    RIM_ROAD,
+    ROAD_CROSSFALL,
+    ROAD_LINK_LENGTH,
+    ROAD_SHOULDER,
+    ROAD_SMOOTHING_LENGTH,
+    ROAD_SURFACES,
+    SHELF_LOOP_WIDTH,
     SHELF_MAX_WIDTH,
     SHELF_MIN_WIDTH,
     TERRACE_BENCH_HEIGHTS,
@@ -106,4 +124,47 @@ def quarry_layout() -> QuarryLayout:
     return QuarryLayout(
         MapSize(*UNIT_SQUARE_MAP_SIZE),
         ((100.0, 100.0), (900.0, 100.0), (900.0, 900.0), (100.0, 900.0)),
+    )
+
+
+def ramp_data(ramp: tuple[float, float, float, bool, float]) -> dict[str, Any]:
+    width, grade, start_angle_degrees, clockwise, face_offset = ramp
+    return {
+        "width": width,
+        "grade": grade,
+        "start_angle_degrees": start_angle_degrees,
+        "direction": "clockwise" if clockwise else "counterclockwise",
+        "face_offset": face_offset,
+    }
+
+
+@pytest.fixture
+def roads_data() -> dict[str, Any]:
+    return {
+        "surfaces": {"road": ROAD_SURFACES[0], "ramp": ROAD_SURFACES[1]},
+        "crossfall": ROAD_CROSSFALL,
+        "shoulder": {"width": ROAD_SHOULDER[0], "slope": ROAD_SHOULDER[1]},
+        "smoothing_length": ROAD_SMOOTHING_LENGTH,
+        "link_length": ROAD_LINK_LENGTH,
+        "rim_road": {"width": RIM_ROAD[0], "offset": RIM_ROAD[1]},
+        "entrance_road": {"width": ENTRANCE_ROAD_WIDTH, "points": [list(point) for point in ENTRANCE_ROAD_POINTS]},
+        "shelf_loop": {"width": SHELF_LOOP_WIDTH},
+        "entrance_ramp": ramp_data(ENTRANCE_RAMP),
+        "floor_ramp": ramp_data(FLOOR_RAMP),
+    }
+
+
+@pytest.fixture
+def roads() -> Roads:
+    return Roads(
+        RoadSurfaces(*ROAD_SURFACES),
+        ROAD_CROSSFALL,
+        Shoulder(*ROAD_SHOULDER),
+        ROAD_SMOOTHING_LENGTH,
+        ROAD_LINK_LENGTH,
+        RimRoad(*RIM_ROAD),
+        EntranceRoad(ENTRANCE_ROAD_WIDTH, ENTRANCE_ROAD_POINTS),
+        ShelfLoop(SHELF_LOOP_WIDTH),
+        Ramp(*ENTRANCE_RAMP),
+        Ramp(*FLOOR_RAMP),
     )

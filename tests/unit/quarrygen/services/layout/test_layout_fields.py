@@ -241,3 +241,66 @@ def test_positive_numbers_errors(value: Any, field_path: str, problem: str) -> N
         LayoutFields({"benches": value}, LAYOUT_ROOT_NAME).positive_numbers("benches", 2)
 
     assert f"{field_path}: {problem}" == str(error_info.value)
+
+
+def test_text() -> None:
+    assert "Gravel" == LayoutFields({"surface": "Gravel"}, LAYOUT_ROOT_NAME).text("surface")
+
+
+@pytest.mark.parametrize(
+    ("value", "problem"),
+    [
+        ({}, "missing"),
+        ({"surface": ""}, "must not be empty"),
+        ({"surface": 3}, "must be a string"),
+        ({"surface": ["Gravel"]}, "must be a string"),
+    ],
+)
+def test_text_errors(value: Any, problem: str) -> None:
+    with pytest.raises(LayoutFormatError) as error_info:
+        LayoutFields(value, LAYOUT_ROOT_NAME).text("surface")
+
+    assert f"layout.surface: {problem}" == str(error_info.value)
+
+
+@pytest.mark.parametrize("value", ["up", "down"])
+def test_choice(value: str) -> None:
+    assert value == LayoutFields({"way": value}, LAYOUT_ROOT_NAME).choice("way", ("up", "down"))
+
+
+@pytest.mark.parametrize(
+    ("value", "problem"),
+    [
+        ({"way": "left"}, "must be one of ['up', 'down'], is 'left'"),
+        ({"way": "Up"}, "must be one of ['up', 'down'], is 'Up'"),
+        ({"way": ""}, "must not be empty"),
+        ({"way": 1}, "must be a string"),
+        ({}, "missing"),
+    ],
+)
+def test_choice_errors(value: Any, problem: str) -> None:
+    with pytest.raises(LayoutFormatError) as error_info:
+        LayoutFields(value, LAYOUT_ROOT_NAME).choice("way", ("up", "down"))
+
+    assert f"layout.way: {problem}" == str(error_info.value)
+
+
+@pytest.mark.parametrize("value", [0.01, 0.5, 0.99])
+def test_number_strictly_between(value: float) -> None:
+    assert value == LayoutFields({"grade": value}, LAYOUT_ROOT_NAME).number_strictly_between("grade", 0.0, 1.0)
+
+
+@pytest.mark.parametrize(
+    ("value", "problem"),
+    [
+        (0, "must be greater than 0.0 and less than 1.0, is 0.0"),
+        (1, "must be greater than 0.0 and less than 1.0, is 1.0"),
+        (-0.5, "must be greater than 0.0 and less than 1.0, is -0.5"),
+        ("0.5", "must be a number"),
+    ],
+)
+def test_number_strictly_between_errors(value: Any, problem: str) -> None:
+    with pytest.raises(LayoutFormatError) as error_info:
+        LayoutFields({"grade": value}, LAYOUT_ROOT_NAME).number_strictly_between("grade", 0.0, 1.0)
+
+    assert f"layout.grade: {problem}" == str(error_info.value)

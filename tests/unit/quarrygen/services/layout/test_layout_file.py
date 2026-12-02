@@ -8,7 +8,7 @@ import pytest_mock
 
 from quarrygen.services.layout.layout_fields import LayoutFormatError
 from quarrygen.services.layout.layout_file import LayoutReader, LayoutWriter, load_layout, save_layout
-from quarrygen.services.layout.quarry_layout import EdgeNoise, Hillside, QuarryLayout, Terrace
+from quarrygen.services.layout.quarry_layout import EdgeNoise, Hillside, QuarryLayout, Roads, Terrace
 from tests.constants import SAVED_LAYOUT_FILE
 
 LAYOUT_FILE = "quarrygen.services.layout.layout_file"
@@ -155,7 +155,7 @@ def test_save_layout(tmp_path: Path, quarry_layout: QuarryLayout, mocker: pytest
     writer_class.return_value.write_file.assert_called_once_with(quarry_layout, tmp_path)
 
 
-SECTIONS = ["terrace", "hillside", "edge_noise"]
+SECTIONS = ["terrace", "hillside", "edge_noise", "roads"]
 
 
 def section_readers(mocker: pytest_mock.MockerFixture) -> dict[str, Any]:
@@ -216,9 +216,13 @@ def test_read_with_every_section(
     hillside: Hillside,
     edge_noise_data: dict[str, Any],
     edge_noise: EdgeNoise,
+    roads_data: dict[str, Any],
+    roads: Roads,
 ) -> None:
-    layout_data.update(terrace=terrace_data, hillside=hillside_data, edge_noise=edge_noise_data)
-    expected = dataclasses.replace(quarry_layout, terrace=terrace, hillside=hillside, edge_noise=edge_noise)
+    layout_data.update(terrace=terrace_data, hillside=hillside_data, edge_noise=edge_noise_data, roads=roads_data)
+    expected = dataclasses.replace(
+        quarry_layout, terrace=terrace, hillside=hillside, edge_noise=edge_noise, roads=roads
+    )
 
     assert expected == LayoutReader().read(layout_data)
 
@@ -257,7 +261,8 @@ def test_write_then_read_with_every_section_round_trips(
     terrace: Terrace,
     hillside: Hillside,
     edge_noise: EdgeNoise,
+    roads: Roads,
 ) -> None:
-    layout = dataclasses.replace(quarry_layout, terrace=terrace, hillside=hillside, edge_noise=edge_noise)
+    layout = dataclasses.replace(quarry_layout, terrace=terrace, hillside=hillside, edge_noise=edge_noise, roads=roads)
 
     assert layout == LayoutReader().read(LayoutWriter().write(layout))

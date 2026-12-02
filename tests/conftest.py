@@ -10,6 +10,7 @@ from tests.constants import (
     CIRCLE_RADIUS,
     DENSE_CIRCLE_VERTEX_COUNT,
     FIXTURES_FOLDER,
+    ROADS_LAYOUT_FILE,
     ROUNDED_RECTANGLE_LAYOUT_FILE,
     TERRACED_CIRCLE_LAYOUT_FILE,
 )
@@ -33,6 +34,11 @@ def rounded_rectangle_layout_path(fixtures_folder: Path) -> Path:
 @pytest.fixture(scope="session")
 def terraced_circle_layout_path(fixtures_folder: Path) -> Path:
     return fixtures_folder / TERRACED_CIRCLE_LAYOUT_FILE
+
+
+@pytest.fixture(scope="session")
+def roads_layout_path(fixtures_folder: Path) -> Path:
+    return fixtures_folder / ROADS_LAYOUT_FILE
 
 
 @pytest.fixture(scope="session")

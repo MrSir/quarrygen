@@ -1,0 +1,166 @@
+{
+  "format_version": 1,
+  "map": {
+    "size": [
+      500.0,
+      500.0
+    ]
+  },
+  "outline": {
+    "points": [
+      [
+        350.0,
+        250.0
+      ],
+      [
+        342.387953,
+        288.268343
+      ],
+      [
+        320.710678,
+        320.710678
+      ],
+      [
+        288.268343,
+        342.387953
+      ],
+      [
+        250.0,
+        350.0
+      ],
+      [
+        211.731657,
+        342.387953
+      ],
+      [
+        179.289322,
+        320.710678
+      ],
+      [
+        157.612047,
+        288.268343
+      ],
+      [
+        150.0,
+        250.0
+      ],
+      [
+        157.612047,
+        211.731657
+      ],
+      [
+        179.289322,
+        179.289322
+      ],
+      [
+        211.731657,
+        157.612047
+      ],
+      [
+        250.0,
+        150.0
+      ],
+      [
+        288.268343,
+        157.612047
+      ],
+      [
+        320.710678,
+        179.289322
+      ],
+      [
+        342.387953,
+        211.731657
+      ]
+    ]
+  },
+  "terrace": {
+    "floor_height": 2.0,
+    "bench_heights": [
+      15.0,
+      12.0
+    ],
+    "face_slope": 1.5,
+    "face_rounding": 3.0,
+    "shelf_width": {
+      "min": 18.0,
+      "max": 21.0,
+      "wide_spots": [
+        {
+          "angle_degrees": -90.0,
+          "spread_degrees": 25.0
+        },
+        {
+          "angle_degrees": 150.0,
+          "spread_degrees": 20.0
+        }
+      ]
+    }
+  },
+  "hillside": {
+    "grade": 0.04,
+    "uphill_direction": [
+      0.0,
+      1.0
+    ]
+  },
+  "edge_noise": {
+    "distance": {
+      "seed": 7,
+      "amplitude": 3.0,
+      "wavelength": 80.0
+    },
+    "face": {
+      "seed": 11,
+      "amplitude": 0.4,
+      "wavelength": 10.0
+    }
+  },
+  "roads": {
+    "surfaces": {
+      "road": "Dirt",
+      "ramp": "Stones"
+    },
+    "crossfall": 0.02,
+    "shoulder": {
+      "width": 4.0,
+      "slope": 1.5
+    },
+    "smoothing_length": 30.0,
+    "link_length": 30.0,
+    "rim_road": {
+      "width": 8.0,
+      "offset": 18.0
+    },
+    "entrance_road": {
+      "width": 8.0,
+      "points": [
+        [
+          250.0,
+          0.0
+        ],
+        [
+          252.0,
+          60.0
+        ]
+      ]
+    },
+    "shelf_loop": {
+      "width": 8.0
+    },
+    "entrance_ramp": {
+      "width": 10.0,
+      "grade": 0.09,
+      "start_angle_degrees": -80.0,
+      "direction": "clockwise",
+      "face_offset": 5.0
+    },
+    "floor_ramp": {
+      "width": 10.0,
+      "grade": 0.09,
+      "start_angle_degrees": 75.0,
+      "direction": "counterclockwise",
+      "face_offset": -5.0
+    }
+  }
+}
