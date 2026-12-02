@@ -46,12 +46,16 @@ def test_edge_noise_silent_has_two_silent_layers() -> None:
 def test_quarry_layout_sections_default_to_none() -> None:
     layout = QuarryLayout(MapSize(*UNIT_SQUARE_MAP_SIZE), ((0.0, 0.0), (1.0, 0.0), (0.0, 1.0)))
 
-    assert (None, None, None, None, None) == (
+    assert (None, None, None, None, None, None, None, None, None) == (
         layout.terrace,
         layout.hillside,
         layout.edge_noise,
         layout.roads,
         layout.features,
+        layout.climbs,
+        layout.surfaces,
+        layout.forest,
+        layout.anchors,
     )
 
 

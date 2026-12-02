@@ -263,6 +263,40 @@ def test_text_errors(value: Any, problem: str) -> None:
     assert f"layout.surface: {problem}" == str(error_info.value)
 
 
+def test_texts() -> None:
+    assert ("Grass", "Rock") == LayoutFields({"names": ["Grass", "Rock"]}, LAYOUT_ROOT_NAME).texts("names")
+
+
+@pytest.mark.parametrize(
+    ("value", "field_path", "problem"),
+    [
+        ({}, "layout.names", "missing"),
+        ({"names": []}, "layout.names", "must not be empty"),
+        ({"names": "Grass"}, "layout.names", "must be a list"),
+        ({"names": ["Grass", ""]}, "layout.names[1]", "must be a non-empty string"),
+        ({"names": [3]}, "layout.names[0]", "must be a non-empty string"),
+        ({"names": ["Grass", None]}, "layout.names[1]", "must be a non-empty string"),
+    ],
+)
+def test_texts_errors(value: Any, field_path: str, problem: str) -> None:
+    with pytest.raises(LayoutFormatError) as error_info:
+        LayoutFields(value, LAYOUT_ROOT_NAME).texts("names")
+
+    assert f"{field_path}: {problem}" == str(error_info.value)
+
+
+@pytest.mark.parametrize("names", [(), ("a",), ("a", "b", "c")])
+def test_check_unique_accepts_distinct_names(names: tuple[str, ...]) -> None:
+    LayoutFields({}, LAYOUT_ROOT_NAME).check_unique("lanes", names)
+
+
+def test_check_unique_rejects_a_repeated_name() -> None:
+    with pytest.raises(LayoutFormatError) as error_info:
+        LayoutFields({}, LAYOUT_ROOT_NAME).check_unique("lanes", ("a", "b", "a"))
+
+    assert "layout.lanes: names must be unique, are ['a', 'b', 'a']" == str(error_info.value)
+
+
 @pytest.mark.parametrize("value", ["up", "down"])
 def test_choice(value: str) -> None:
     assert value == LayoutFields({"way": value}, LAYOUT_ROOT_NAME).choice("way", ("up", "down"))

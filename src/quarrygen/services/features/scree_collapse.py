@@ -1,4 +1,5 @@
 import math
+from collections.abc import Callable
 from dataclasses import dataclass
 
 import numpy as np
@@ -15,7 +16,7 @@ from quarrygen.services.features.safety_berm import EdgeDepthSource
 from quarrygen.services.geometry.arrays import BoolArray, FloatArray
 from quarrygen.services.geometry.falloff import cosine_falloff
 from quarrygen.services.geometry.grid_sampler import GridSampler
-from quarrygen.services.geometry.polyline import cumulative_lengths, polyline_between
+from quarrygen.services.geometry.polyline import cumulative_lengths, point_at, polyline_between
 from quarrygen.services.geometry.polyline_distance import PolylineDistance
 from quarrygen.services.layout.quarry_layout import ScreeCollapse
 from quarrygen.services.roads.normal_lines import NormalLines, NormalLineSearch
@@ -31,6 +32,9 @@ class EdgeSection:
 
     def polyline(self) -> FloatArray:
         return polyline_between(self.edge, self.start, self.end)
+
+    def middle(self) -> FloatArray:
+        return point_at(self.edge, (self.start + self.end) / 2.0)
 
     def lateral_excess(self, stations: FloatArray) -> FloatArray:
         return np.maximum(np.maximum(self.start - stations, stations - self.end), 0.0)
@@ -57,11 +61,17 @@ class FaceTopEdge:
         self._spacing = spacing
 
     def section(self, angle_degrees: float, face: int, length: float) -> EdgeSection:
+        return self._section(angle_degrees, length, lambda points: self._edges.edge_depths(points).face(face))
+
+    def section_behind(self, angle_degrees: float, face: int, length: float, setback: float) -> EdgeSection:
+        return self._section(angle_degrees, length, lambda points: self._edges.edge_depths(points).face(face) + setback)
+
+    def _section(self, angle_degrees: float, length: float, depths: Callable[[FloatArray], FloatArray]) -> EdgeSection:
         half_count = math.ceil(NORMAL_LINE_REACH / self._spacing)
         centre = self._lines.index_at_angle(angle_degrees, self._pit_centre)
         indices = np.mod(centre + np.arange(-half_count, half_count + 1), self._lines.count).astype(np.intp)
         offsets = self._search.solve(
-            lambda points: self._edges.edge_depths(points).face(face),
+            depths,
             indices,
             np.full(len(indices), -NORMAL_LINE_REACH),
             np.full(len(indices), NORMAL_LINE_REACH),

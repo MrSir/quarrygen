@@ -5,6 +5,8 @@ from quarrygen.services.geometry.arrays import FloatArray
 from quarrygen.services.geometry.polyline import (
     MovingAverage,
     cumulative_lengths,
+    point_at,
+    points_at,
     polyline_between,
     resample_polyline,
     truncate_polyline,
@@ -12,6 +14,8 @@ from quarrygen.services.geometry.polyline import (
 from tests.constants import (
     BENT_PATH,
     BENT_PATH_LENGTHS,
+    BENT_PATH_POINTS,
+    BENT_PATH_STATIONS,
     BUMP_VALUES,
     FLOAT_TOLERANCE,
     POLYLINE_BETWEEN_PATHS,
@@ -135,3 +139,12 @@ def test_polyline_between_keeps_the_part_between_two_arc_lengths(
     stations: tuple[float, float], expected: tuple[tuple[float, float], ...]
 ) -> None:
     np.testing.assert_allclose(expected, polyline_between(bent_path(), *stations), atol=FLOAT_TOLERANCE)
+
+
+def test_points_at_interpolates_along_the_path_and_clamps_past_its_ends() -> None:
+    np.testing.assert_allclose(BENT_PATH_POINTS, points_at(bent_path(), np.asarray(BENT_PATH_STATIONS)))
+
+
+@pytest.mark.parametrize(("station", "expected"), list(zip(BENT_PATH_STATIONS, BENT_PATH_POINTS, strict=True)))
+def test_point_at_is_the_one_point_at_the_station(station: float, expected: tuple[float, float]) -> None:
+    np.testing.assert_allclose(expected, point_at(bent_path(), station))

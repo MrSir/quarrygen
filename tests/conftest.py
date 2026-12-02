@@ -4,22 +4,52 @@ from typing import Any
 import numpy as np
 import pytest
 
+from quarrygen.constants import LAYOUT_FACE_NAMES
 from quarrygen.services.geometry.arrays import FloatArray
 from quarrygen.services.layout.quarry_layout import (
+    AnchorLeg,
+    Anchors,
+    BenchmarkRoute,
+    ClimbLane,
+    Climbs,
+    Course,
+    EntranceAnchors,
     Features,
+    Forest,
+    LaneFace,
     LobeHollow,
     LongSide,
+    NamedPoint,
     OuterBerm,
+    PathLeg,
+    PickUp,
     SafetyBerm,
     ScreeCollapse,
     SpoilHeap,
     SpoilHeaps,
     StartPad,
+    Surfaces,
+    SurfaceZones,
+    Trail,
+    Viewpoint,
 )
 from tests.constants import (
+    ANCHOR_COURSE,
+    ANCHOR_ENTRANCE,
+    ANCHOR_PICK_UP,
+    ANCHOR_ROUTE_ANCHORS,
+    ANCHOR_ROUTE_PATHS,
+    ANCHOR_ROUTE_RIM_TARGET,
+    ANCHOR_ROUTE_SPACING,
+    ANCHOR_START_MAX_SLOPE,
+    BUILD_LAYOUT_FILE,
     CIRCLE_CENTRE,
     CIRCLE_LAYOUT_FILE,
     CIRCLE_RADIUS,
+    CLIMB_MAIN_LANE,
+    CLIMB_MAIN_LANE_FACES,
+    CLIMB_SHORT_LANE,
+    CLIMB_SHORT_LANE_FACES,
     DENSE_CIRCLE_VERTEX_COUNT,
     FEATURE_LOBE_HOLLOW,
     FEATURE_LONG_SIDE,
@@ -34,8 +64,13 @@ from tests.constants import (
     FEATURE_START_PAD,
     FEATURES_LAYOUT_FILE,
     FIXTURES_FOLDER,
+    FOREST_ROAD_CLEARANCE,
+    FOREST_TRAIL,
+    FOREST_VIEWPOINTS,
     ROADS_LAYOUT_FILE,
     ROUNDED_RECTANGLE_LAYOUT_FILE,
+    SURFACE_NAMES,
+    SURFACE_ZONES,
     TERRACED_CIRCLE_LAYOUT_FILE,
 )
 
@@ -68,6 +103,11 @@ def roads_layout_path(fixtures_folder: Path) -> Path:
 @pytest.fixture(scope="session")
 def features_layout_path(fixtures_folder: Path) -> Path:
     return fixtures_folder / FEATURES_LAYOUT_FILE
+
+
+@pytest.fixture(scope="session")
+def build_layout_path(fixtures_folder: Path) -> Path:
+    return fixtures_folder / BUILD_LAYOUT_FILE
 
 
 @pytest.fixture(scope="session")
@@ -149,5 +189,129 @@ def features_data() -> dict[str, Any]:
             "slope": outer_slope,
             "gap_taper": outer_taper,
             "surface": outer_surface,
+        },
+    }
+
+
+def climb_lane(
+    lane: tuple[str, float, float, float, float, float, float, str], faces: tuple[tuple[str, float], ...]
+) -> ClimbLane:
+    name, angle, grade, width, blend, run_out, run_in, surface = lane
+    lane_faces = tuple(LaneFace(LAYOUT_FACE_NAMES[face], offset) for face, offset in faces)
+    return ClimbLane(name, angle, lane_faces, grade, width, blend, run_out, run_in, surface)
+
+
+def climb_lane_data(
+    lane: tuple[str, float, float, float, float, float, float, str], faces: tuple[tuple[str, float], ...]
+) -> dict[str, Any]:
+    name, angle, grade, width, blend, run_out, run_in, surface = lane
+    return {
+        "name": name,
+        "angle_degrees": angle,
+        "faces": [{"face": face, "foot_offset": offset} for face, offset in faces],
+        "grade": grade,
+        "width": width,
+        "blend": blend,
+        "run_out": run_out,
+        "run_in": run_in,
+        "surface": surface,
+    }
+
+
+@pytest.fixture
+def climbs() -> Climbs:
+    return Climbs((
+        climb_lane(CLIMB_MAIN_LANE, CLIMB_MAIN_LANE_FACES),
+        climb_lane(CLIMB_SHORT_LANE, CLIMB_SHORT_LANE_FACES),
+    ))
+
+
+@pytest.fixture
+def climbs_data() -> dict[str, Any]:
+    return {
+        "lanes": [
+            climb_lane_data(CLIMB_MAIN_LANE, CLIMB_MAIN_LANE_FACES),
+            climb_lane_data(CLIMB_SHORT_LANE, CLIMB_SHORT_LANE_FACES),
+        ]
+    }
+
+
+@pytest.fixture
+def surfaces() -> Surfaces:
+    return Surfaces(SURFACE_NAMES, SurfaceZones(*SURFACE_ZONES))
+
+
+@pytest.fixture
+def surfaces_data() -> dict[str, Any]:
+    return {
+        "names": list(SURFACE_NAMES),
+        "zones": dict(zip(("outside", "face", "shelf", "floor"), SURFACE_ZONES, strict=True)),
+    }
+
+
+@pytest.fixture
+def forest() -> Forest:
+    return Forest(FOREST_ROAD_CLEARANCE, Trail(*FOREST_TRAIL), tuple(Viewpoint(*view) for view in FOREST_VIEWPOINTS))
+
+
+@pytest.fixture
+def forest_data() -> dict[str, Any]:
+    width, clearance, points = FOREST_TRAIL
+    return {
+        "road_clearance": FOREST_ROAD_CLEARANCE,
+        "trail": {"width": width, "clearance": clearance, "points": [list(point) for point in points]},
+        "viewpoints": [
+            dict(zip(("name", "angle_degrees", "radius", "fence_length", "fence_offset"), view, strict=True))
+            for view in FOREST_VIEWPOINTS
+        ],
+    }
+
+
+@pytest.fixture
+def anchors() -> Anchors:
+    course_name, points = ANCHOR_COURSE
+    pick_up_name, heap, distance, exit_gate = ANCHOR_PICK_UP
+    entrance_road, rim_road, trail = ANCHOR_ROUTE_PATHS
+    return Anchors(
+        ANCHOR_START_MAX_SLOPE,
+        EntranceAnchors(*ANCHOR_ENTRANCE),
+        (Course(course_name, tuple(NamedPoint(name, position) for name, position in points)),),
+        PickUp(pick_up_name, heap, distance, exit_gate),
+        BenchmarkRoute(
+            ANCHOR_ROUTE_SPACING,
+            (
+                PathLeg(entrance_road),
+                PathLeg(rim_road, ANCHOR_ROUTE_RIM_TARGET, True),
+                PathLeg(trail),
+                AnchorLeg(ANCHOR_ROUTE_ANCHORS),
+            ),
+        ),
+    )
+
+
+@pytest.fixture
+def anchors_data() -> dict[str, Any]:
+    course_name, points = ANCHOR_COURSE
+    pick_up_name, heap, distance, exit_gate = ANCHOR_PICK_UP
+    entrance_road, rim_road, trail = ANCHOR_ROUTE_PATHS
+    boom_gate, free_roam_start = ANCHOR_ENTRANCE
+    return {
+        "start_max_slope": ANCHOR_START_MAX_SLOPE,
+        "entrance": {"boom_gate": boom_gate, "free_roam_start": free_roam_start},
+        "courses": [
+            {
+                "name": course_name,
+                "points": [{"name": name, "position": list(position)} for name, position in points],
+            }
+        ],
+        "pick_up": {"name": pick_up_name, "heap": heap, "distance": distance, "exit_gate": list(exit_gate)},
+        "benchmark_route": {
+            "spacing": ANCHOR_ROUTE_SPACING,
+            "legs": [
+                {"path": entrance_road},
+                {"path": rim_road, "to": list(ANCHOR_ROUTE_RIM_TARGET), "direction": "clockwise"},
+                {"path": trail},
+                {"anchors": list(ANCHOR_ROUTE_ANCHORS)},
+            ],
         },
     }

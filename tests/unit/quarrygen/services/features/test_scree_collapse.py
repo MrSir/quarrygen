@@ -27,6 +27,7 @@ from tests.constants import (
     SCREE_SECTION,
     SCREE_SECTION_INDICES,
     SCREE_SECTION_SPACING,
+    SCREE_SETBACK,
     SCREE_SIDE_COLUMNS,
     SCREE_SLOPE_TOLERANCE,
     SCREE_STATIONS,
@@ -113,6 +114,46 @@ def test_edge_section_near_marks_points_within_reach_of_the_section() -> None:
     result = section().near(points, 3.0)
 
     np.testing.assert_array_equal([True, False, False, True], result)
+
+
+def test_edge_section_middle_is_the_edge_point_halfway_between_its_stations() -> None:
+    np.testing.assert_allclose([sum(SCREE_SECTION) / 2.0, SCREE_EDGE_Y], section().middle())
+
+
+def test_face_top_edge_section_behind_searches_for_the_line_the_setback_behind_the_top(
+    mocker: pytest_mock.MockerFixture,
+) -> None:
+    edge, parts = top_edge(mocker)
+    points = np.ones((3, 2))
+    parts["edges"].edge_depths.return_value.face.return_value = np.array([1.0, 2.0, 3.0])
+
+    edge.section_behind(SCREE_ANGLE, LOWER_FACE_INDEX, SCREE.top_width, SCREE_SETBACK)
+    found = parts["search"].solve.call_args.args[0](points)
+
+    parts["edges"].edge_depths.assert_called_once_with(points)
+    parts["edges"].edge_depths.return_value.face.assert_called_once_with(LOWER_FACE_INDEX)
+    np.testing.assert_allclose(np.array([1.0, 2.0, 3.0]) + SCREE_SETBACK, found)
+
+
+def test_face_top_edge_section_behind_centres_the_length_on_the_found_line(mocker: pytest_mock.MockerFixture) -> None:
+    edge, parts = top_edge(mocker)
+
+    result = edge.section_behind(SCREE_ANGLE, LOWER_FACE_INDEX, SCREE.top_width, SCREE_SETBACK)
+
+    _, indices, lowest, highest = parts["search"].solve.call_args.args
+    np.testing.assert_array_equal(SCREE_SECTION_INDICES, indices)
+    np.testing.assert_allclose(
+        [
+            np.full(len(SCREE_SECTION_INDICES), -NORMAL_LINE_REACH),
+            np.full(len(SCREE_SECTION_INDICES), NORMAL_LINE_REACH),
+        ],
+        [lowest, highest],
+    )
+    np.testing.assert_allclose(SCREE_STRAIGHT_EDGE, result.edge)
+    np.testing.assert_allclose(
+        [SCREE_MIDDLE_POINT[0] - SCREE.top_width / 2.0, SCREE_MIDDLE_POINT[0] + SCREE.top_width / 2.0],
+        [result.start, result.end],
+    )
 
 
 def test_face_top_edge_section_centres_the_length_on_the_edge_point_nearest_the_angle(

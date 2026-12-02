@@ -1,0 +1,207 @@
+from dataclasses import dataclass
+from typing import TypeVar
+
+import numpy as np
+
+from quarrygen.constants import (
+    ANCHOR_NAME_SEPARATOR,
+    ANCHOR_START_SUFFIX,
+    HEIGHT_GRID_SPACING,
+    LAYOUT_ANCHORS_KEY,
+    LAYOUT_FOREST_KEY,
+    LAYOUT_OUTER_BERM_KEY,
+    LAYOUT_ROADS_KEY,
+    LAYOUT_ROOT_NAME,
+    LAYOUT_SAFETY_BERM_KEY,
+    TRAIL_PATH_NAME,
+)
+from quarrygen.services.anchors.anchor import Anchor, AnchorPlacer
+from quarrygen.services.anchors.area_anchors import (
+    ClimbAnchors,
+    CourseAnchors,
+    EntranceAnchorBuilder,
+    PickUpAnchors,
+    StartSlopeCheck,
+    ViewpointAnchors,
+)
+from quarrygen.services.anchors.benchmark_route import BenchmarkRouteBuilder, RoutePath
+from quarrygen.services.climbs.climb_lane import ClimbLaneGeometry
+from quarrygen.services.climbs.climb_lanes import climb_lanes
+from quarrygen.services.features.feature import FeatureResult
+from quarrygen.services.features.features import feature_set
+from quarrygen.services.features.scree_collapse import FaceTopEdge
+from quarrygen.services.forest.forest_mask import (
+    ForestMask,
+    ForestPathBuilder,
+    ForestPaths,
+    TrailBuilder,
+    ViewpointBuilder,
+)
+from quarrygen.services.geometry.arrays import BoolArray, FloatArray, UInt8Array
+from quarrygen.services.geometry.grid import vertex_grid
+from quarrygen.services.geometry.grid_sampler import GridSampler
+from quarrygen.services.geometry.mask_distance import MaskDistance
+from quarrygen.services.layout.layout_fields import LayoutFormatError
+from quarrygen.services.layout.quarry_layout import Anchors, Forest, QuarryLayout, Roads
+from quarrygen.services.outline.outline_sampler import sample_outline
+from quarrygen.services.outline.signed_distance import SignedDistanceField
+from quarrygen.services.profile.pit_height_field import PitHeightField, pit_height_field
+from quarrygen.services.roads.normal_lines import NormalLines, NormalLineSearch
+from quarrygen.services.roads.road_carver import GridWindows
+from quarrygen.services.roads.road_footprint import SurfaceArea
+from quarrygen.services.roads.road_network import RoadNetwork, heights_with_roads, road_areas, road_network
+from quarrygen.services.roads.road_paths import RoadPaths
+from quarrygen.services.surfaces.surface_map import SurfaceGrid, surface_map
+
+SectionT = TypeVar("SectionT")
+
+
+@dataclass(frozen=True, eq=False)
+class FenceLine:
+    name: str
+    points: FloatArray
+
+
+@dataclass(frozen=True, eq=False)
+class QuarryBuild:
+    spacing: float
+    heights: FloatArray
+    surfaces: SurfaceGrid
+    forest_mask: UInt8Array
+    anchors: tuple[Anchor, ...]
+    benchmark_route: tuple[Anchor, ...]
+    trail: FloatArray
+    fences: tuple[FenceLine, ...]
+
+
+@dataclass(frozen=True, eq=False)
+class TerrainResult:
+    network: RoadNetwork
+    roads: tuple[SurfaceArea, ...]
+    lanes: tuple[ClimbLaneGeometry, ...]
+    featured: FeatureResult
+
+
+class QuarryBuilder:
+    def __init__(
+        self,
+        layout: QuarryLayout,
+        terrain: PitHeightField,
+        top_edge: FaceTopEdge,
+        spacing: float = HEIGHT_GRID_SPACING,
+    ) -> None:
+        self._layout = layout
+        self._terrain = terrain
+        self._top_edge = top_edge
+        self._spacing = spacing
+
+    def build(self) -> QuarryBuild:
+        result = self.terrain()
+        heights = result.featured.heights
+        grid = vertex_grid(self._layout.map_size.width, self._layout.map_size.depth, self._spacing)
+        paths = self.forest_paths(result.network)
+        placer = AnchorPlacer(heights, self._spacing)
+        anchors = self.anchors(result, paths, placer)
+        sampler = GridSampler(heights, self._spacing)
+        return QuarryBuild(
+            self._spacing,
+            heights,
+            surface_map(self._layout, self._terrain.terrace_coordinate(grid), result.featured.areas + result.roads),
+            self.forest_mask(grid, result, paths),
+            anchors,
+            self.benchmark_route(result.network, paths, anchors, placer),
+            self.lifted(sampler, paths.trail),
+            tuple(
+                FenceLine(viewpoint.viewpoint.name, self.lifted(sampler, viewpoint.fence))
+                for viewpoint in paths.viewpoints
+            ),
+        )
+
+    def terrain(self) -> TerrainResult:
+        network = road_network(self._layout)
+        carved = heights_with_roads(self._layout, self._spacing, network)
+        roads = road_areas(network, carved.shape, self._spacing)
+        lanes = climb_lanes(self._layout)
+        featured = feature_set(self._layout, roads, carved.shape, self._spacing, lanes).apply(carved)
+        return TerrainResult(network, roads, lanes, featured)
+
+    def forest_paths(self, network: RoadNetwork) -> ForestPaths:
+        return ForestPathBuilder(TrailBuilder(network.rim_road.centreline), ViewpointBuilder(self._top_edge)).build(
+            self._forest()
+        )
+
+    def forest_mask(self, grid: FloatArray, result: TerrainResult, paths: ForestPaths) -> UInt8Array:
+        shape = result.featured.heights.shape
+        mask = ForestMask(
+            self._forest(),
+            self._roads().rim_road.offset,
+            MaskDistance(self._spacing),
+            GridWindows(shape, self._spacing),
+        )
+        distances = SignedDistanceField(sample_outline(self._layout.outline)).evaluate(grid)
+        return mask.evaluate(distances, self.blocked(result), paths)
+
+    @staticmethod
+    def blocked(result: TerrainResult) -> BoolArray:
+        mask = np.zeros(result.featured.heights.shape, dtype=np.bool_)
+        berms = (LAYOUT_SAFETY_BERM_KEY, LAYOUT_OUTER_BERM_KEY)
+        for area in result.roads + tuple(area for area in result.featured.areas if area.name in berms):
+            mask |= area.mask
+        return mask
+
+    def anchors(self, result: TerrainResult, paths: ForestPaths, placer: AnchorPlacer) -> tuple[Anchor, ...]:
+        anchors = self._anchors()
+        features = self._layout.features
+        heaps = () if features is None else features.spoil_heaps.heaps
+        climbs = tuple(anchor for lane in result.lanes for anchor in ClimbAnchors(placer).build(lane))
+        courses = tuple(anchor for course in anchors.courses for anchor in CourseAnchors(placer).build(course))
+        StartSlopeCheck(placer, anchors.start_max_slope).check(self.starts(result.lanes, anchors, climbs + courses))
+        return (
+            *climbs,
+            *courses,
+            *PickUpAnchors(placer, heaps).build(anchors.pick_up),
+            *EntranceAnchorBuilder(placer, result.network.entrance_road).build(anchors.entrance),
+            *(ViewpointAnchors(placer, self._terrain.pit_centre).build(viewpoint) for viewpoint in paths.viewpoints),
+        )
+
+    @staticmethod
+    def starts(
+        lanes: tuple[ClimbLaneGeometry, ...], anchors: Anchors, placed: tuple[Anchor, ...]
+    ) -> tuple[Anchor, ...]:
+        names = {lane.lane.name + ANCHOR_START_SUFFIX for lane in lanes} | {
+            course.name + ANCHOR_NAME_SEPARATOR + course.points[0].name for course in anchors.courses
+        }
+        return tuple(anchor for anchor in placed if anchor.name in names)
+
+    def benchmark_route(
+        self, network: RoadNetwork, paths: ForestPaths, anchors: tuple[Anchor, ...], placer: AnchorPlacer
+    ) -> tuple[Anchor, ...]:
+        routes = {road.name: RoutePath(road.centreline, road.is_closed()) for road in network.carve_order()}
+        routes[TRAIL_PATH_NAME] = RoutePath(paths.trail, False)
+        return BenchmarkRouteBuilder(routes, anchors, placer).build(self._anchors().benchmark_route)
+
+    @staticmethod
+    def lifted(sampler: GridSampler, points: FloatArray) -> FloatArray:
+        return np.column_stack([points, sampler.sample(points)])
+
+    def _forest(self) -> Forest:
+        return _required(self._layout.forest, LAYOUT_FOREST_KEY)
+
+    def _anchors(self) -> Anchors:
+        return _required(self._layout.anchors, LAYOUT_ANCHORS_KEY)
+
+    def _roads(self) -> Roads:
+        return _required(self._layout.roads, LAYOUT_ROADS_KEY)
+
+
+def _required(section: SectionT | None, key: str) -> SectionT:
+    if section is None:
+        raise LayoutFormatError(f"{LAYOUT_ROOT_NAME}.{key}", "missing")
+    return section
+
+
+def build(layout: QuarryLayout, spacing: float = HEIGHT_GRID_SPACING) -> QuarryBuild:
+    terrain = pit_height_field(layout)
+    lines = NormalLines(sample_outline(layout.outline))
+    top_edge = FaceTopEdge(terrain, terrain.pit_centre, lines, NormalLineSearch(lines), RoadPaths(lines))
+    return QuarryBuilder(layout, terrain, top_edge, spacing).build()

@@ -79,6 +79,23 @@ class LayoutFields:
             raise LayoutFormatError(self.child_path(key), f"must be one of {list(options)}, is {value!r}")
         return value
 
+    def texts(self, key: str) -> tuple[str, ...]:
+        path = self.child_path(key)
+        values = self._required(key, list, "a list")
+        if not values:
+            raise LayoutFormatError(path, "must not be empty")
+        return tuple(self._text(value, f"{path}[{index}]") for index, value in enumerate(values))
+
+    def check_unique(self, key: str, names: tuple[str, ...]) -> None:
+        if len(set(names)) != len(names):
+            raise LayoutFormatError(self.child_path(key), f"names must be unique, are {list(names)}")
+
+    @staticmethod
+    def _text(value: Any, path: str) -> str:
+        if not isinstance(value, str) or not value:
+            raise LayoutFormatError(path, "must be a non-empty string")
+        return value
+
     def number_strictly_between(self, key: str, lowest: float, highest: float) -> float:
         value = self.number(key)
         if not lowest < value < highest:

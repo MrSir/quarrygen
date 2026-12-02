@@ -7,9 +7,12 @@ from quarrygen.constants import LAYOUT_FORMAT_VERSION, LAYOUT_FORMAT_VERSION_KEY
 from quarrygen.services.layout.layout_fields import LayoutFormatError
 from quarrygen.services.layout.layout_file import load_layout, save_layout
 from quarrygen.services.layout.quarry_layout import (
+    Anchors,
+    Climbs,
     EdgeNoise,
     EntranceRoad,
     Features,
+    Forest,
     Hillside,
     MapSize,
     NoiseLayer,
@@ -20,6 +23,7 @@ from quarrygen.services.layout.quarry_layout import (
     ShelfLoop,
     ShelfWidth,
     Shoulder,
+    Surfaces,
     Terrace,
     WideSpot,
 )
@@ -207,3 +211,35 @@ def test_save_layout_keeps_the_features_fixture_unchanged(features_layout_path: 
     save_layout(load_layout(features_layout_path), path)
 
     assert json.loads(features_layout_path.read_text(encoding="utf-8")) == json.loads(path.read_text(encoding="utf-8"))
+
+
+def test_load_layout_leaves_the_features_fixture_without_build_sections(features_layout_path: Path) -> None:
+    layout = load_layout(features_layout_path)
+
+    assert (None, None, None, None) == (layout.climbs, layout.surfaces, layout.forest, layout.anchors)
+
+
+def test_load_layout_reads_the_build_fixture_sections(
+    build_layout_path: Path, climbs: Climbs, surfaces: Surfaces, forest: Forest, anchors: Anchors
+) -> None:
+    layout = load_layout(build_layout_path)
+
+    assert (climbs, surfaces, forest, anchors) == (layout.climbs, layout.surfaces, layout.forest, layout.anchors)
+
+
+def test_load_layout_reads_the_build_fixture_on_the_features_fixture(
+    build_layout_path: Path, features_layout_path: Path
+) -> None:
+    with_build = load_layout(build_layout_path)
+    with_features = load_layout(features_layout_path)
+
+    assert with_features.features == with_build.features
+    assert with_features.roads == with_build.roads
+
+
+def test_save_layout_keeps_the_build_fixture_unchanged(build_layout_path: Path, tmp_path: Path) -> None:
+    path = tmp_path / SAVED_LAYOUT_FILE
+
+    save_layout(load_layout(build_layout_path), path)
+
+    assert json.loads(build_layout_path.read_text(encoding="utf-8")) == json.loads(path.read_text(encoding="utf-8"))
