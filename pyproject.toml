@@ -1,6 +1,6 @@
 [tool.poetry]
 name = "quarrygen"
-version = "0.4.0"
+version = "0.5.0"
 description = ""
 authors = [
     "Mitko Toshev <mr.sir88@gmail.com>"
