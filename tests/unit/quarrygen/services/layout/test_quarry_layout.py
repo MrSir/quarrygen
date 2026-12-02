@@ -1,7 +1,17 @@
 import pytest
 
-from quarrygen.services.layout.quarry_layout import EdgeNoise, Hillside, MapSize, NoiseLayer, Point2, QuarryLayout
-from tests.constants import UNIT_SQUARE_MAP_SIZE
+from quarrygen.constants import LOWER_FACE_INDEX, UPPER_FACE_INDEX
+from quarrygen.services.layout.quarry_layout import (
+    EdgeNoise,
+    Hillside,
+    MapSize,
+    NoiseLayer,
+    Point2,
+    QuarryLayout,
+    SafetyBerm,
+    SpoilHeap,
+)
+from tests.constants import FEATURE_PICK_UP_HEAP, FEATURE_SAFETY_BERM, UNIT_SQUARE_MAP_SIZE
 
 
 @pytest.mark.parametrize(
@@ -36,4 +46,24 @@ def test_edge_noise_silent_has_two_silent_layers() -> None:
 def test_quarry_layout_sections_default_to_none() -> None:
     layout = QuarryLayout(MapSize(*UNIT_SQUARE_MAP_SIZE), ((0.0, 0.0), (1.0, 0.0), (0.0, 1.0)))
 
-    assert (None, None, None, None) == (layout.terrace, layout.hillside, layout.edge_noise, layout.roads)
+    assert (None, None, None, None, None) == (
+        layout.terrace,
+        layout.hillside,
+        layout.edge_noise,
+        layout.roads,
+        layout.features,
+    )
+
+
+@pytest.mark.parametrize(
+    ("face", "expected"),
+    [(UPPER_FACE_INDEX, FEATURE_SAFETY_BERM[3]), (LOWER_FACE_INDEX, FEATURE_SAFETY_BERM[4])],
+)
+def test_safety_berm_edge_offset_is_the_rim_offset_for_the_upper_face_and_the_lip_offset_for_the_lower(
+    face: int, expected: float
+) -> None:
+    assert expected == SafetyBerm(*FEATURE_SAFETY_BERM).edge_offset(face)
+
+
+def test_spoil_heap_long_side_defaults_to_none() -> None:
+    assert SpoilHeap(*FEATURE_PICK_UP_HEAP).long_side is None
