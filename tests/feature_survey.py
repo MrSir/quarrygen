@@ -4,6 +4,7 @@ import numpy as np
 
 from quarrygen.services.geometry.arrays import BoolArray, FloatArray
 from quarrygen.services.geometry.grid_sampler import GridSampler
+from quarrygen.services.layout.quarry_layout import PlayableBounds
 
 
 class RayFace:
@@ -58,18 +59,29 @@ class SlopeRun:
         return best
 
 
-class MapEdgeProfiles:
-    def __init__(self, heights: FloatArray, share: float) -> None:
+class BoundsEdgeProfiles:
+    def __init__(self, heights: FloatArray, bounds: PlayableBounds, spacing: float, share: float) -> None:
         self._heights = heights
-        self._share = share
+        self._west = round(bounds.x_min / spacing)
+        self._east = round(bounds.x_max / spacing)
+        self._south = round(bounds.y_min / spacing)
+        self._north = round(bounds.y_max / spacing)
+        rows, columns = heights.shape
+        self._row = round((rows - 1) * share)
+        self._column = round((columns - 1) * share)
+
+    def outward(self, length: int) -> FloatArray:
+        return np.stack([
+            self._heights[self._row, self._west - length + 1 : self._west + 1][::-1],
+            self._heights[self._row, self._east : self._east + length],
+            self._heights[self._south - length + 1 : self._south + 1, self._column][::-1],
+            self._heights[self._north : self._north + length, self._column],
+        ])
 
     def inward(self, length: int) -> FloatArray:
-        rows, columns = self._heights.shape
-        row = round((rows - 1) * self._share)
-        column = round((columns - 1) * self._share)
         return np.stack([
-            self._heights[:length, column],
-            self._heights[::-1, column][:length],
-            self._heights[row, :length],
-            self._heights[row, ::-1][:length],
+            self._heights[self._row, self._west : self._west + length],
+            self._heights[self._row, self._east - length + 1 : self._east + 1][::-1],
+            self._heights[self._south : self._south + length, self._column],
+            self._heights[self._north - length + 1 : self._north + 1, self._column][::-1],
         ])

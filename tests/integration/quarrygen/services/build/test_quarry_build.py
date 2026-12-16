@@ -174,6 +174,48 @@ def test_build_forest_mask_plants_the_belt_round_the_pit(quarry_build: QuarryBui
     assert {0, 1} == set(np.unique(quarry_build.forest_mask).tolist())
 
 
+def test_build_forest_mask_plants_only_within_the_band_of_the_rim_road_the_trail_and_the_entrance_road(
+    quarry_build: QuarryBuild, build_layout: QuarryLayout, build_network: RoadNetwork
+) -> None:
+    forest = layout_forest(build_layout)
+    paths = (
+        (quarry_build.trail[:, :2], forest.trail.width),
+        (build_network.rim_road.centreline, build_network.rim_road.width),
+        (build_network.entrance_road.centreline, build_network.entrance_road.width),
+    )
+    planted = np.argwhere(quarry_build.forest_mask == 1)[:, ::-1].astype(np.float64) * quarry_build.spacing
+    reached = np.zeros(len(planted), dtype=np.bool_)
+    for polyline, width in paths:
+        reach = width / 2.0 + forest.band_width
+        reached |= PolylineDistance(polyline).project(planted, reach).distances <= reach
+
+    assert (True, True) == (len(planted) > 0, bool(np.all(reached)))
+
+
+def test_build_forest_mask_leaves_the_land_beyond_the_band_of_the_roads_and_the_trail_bare(
+    quarry_build: QuarryBuild, build_layout: QuarryLayout, build_network: RoadNetwork
+) -> None:
+    forest = layout_forest(build_layout)
+    belt = np.argwhere(quarry_build.forest_mask == 0)[:, ::-1].astype(np.float64) * quarry_build.spacing
+    reach = max(build_network.rim_road.width, build_network.entrance_road.width, forest.trail.width) / 2.0
+    reach += forest.band_width
+    near_any = np.zeros(len(belt), dtype=np.bool_)
+    for polyline in (
+        quarry_build.trail[:, :2],
+        build_network.rim_road.centreline,
+        build_network.entrance_road.centreline,
+    ):
+        near_any |= PolylineDistance(polyline).project(belt, reach).distances <= reach
+
+    far = belt[~near_any].astype(np.intp)
+
+    assert 0 == int(np.max(quarry_build.forest_mask[far[:, 1], far[:, 0]]))
+
+
+def test_build_carries_the_playable_bounds_of_the_layout(quarry_build: QuarryBuild, build_layout: QuarryLayout) -> None:
+    assert build_layout.playable_bounds == quarry_build.playable_bounds
+
+
 def test_build_trail_joins_the_rim_road_at_both_ends(
     quarry_build: QuarryBuild, build_network: RoadNetwork, build_layout: QuarryLayout
 ) -> None:
@@ -283,8 +325,9 @@ def test_build_to_json_then_load_build_gives_back_the_same_build(quarry_build: Q
     np.testing.assert_array_equal(quarry_build.surfaces.indices, result.surfaces.indices)
     np.testing.assert_array_equal(quarry_build.forest_mask, result.forest_mask)
     np.testing.assert_array_equal(quarry_build.trail, result.trail)
-    assert (quarry_build.surfaces.names, quarry_build.anchors, quarry_build.benchmark_route) == (
-        result.surfaces.names,
-        result.anchors,
-        result.benchmark_route,
-    )
+    assert (
+        quarry_build.surfaces.names,
+        quarry_build.anchors,
+        quarry_build.benchmark_route,
+        quarry_build.playable_bounds,
+    ) == (result.surfaces.names, result.anchors, result.benchmark_route, result.playable_bounds)

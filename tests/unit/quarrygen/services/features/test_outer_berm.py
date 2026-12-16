@@ -3,14 +3,20 @@ import numpy as np
 from quarrygen.services.features.outer_berm import OuterBermFeature
 from quarrygen.services.geometry.arrays import FloatArray
 from quarrygen.services.geometry.grid import vertex_grid
-from quarrygen.services.layout.quarry_layout import MapSize, OuterBerm
+from quarrygen.services.layout.quarry_layout import MapSize, OuterBerm, PlayableBounds
 from tests.constants import (
     FEATURE_FLOOR_HEIGHT,
     FLOAT_TOLERANCE,
+    OUTER_BOUNDS,
     OUTER_CLIMBS,
     OUTER_EDGE_DISTANCES,
     OUTER_EDGE_POINTS,
     OUTER_MAP_SIZE,
+    OUTER_MIDDLE_COLUMN,
+    OUTER_MIDDLE_ROW,
+    OUTER_PROFILE_STEPS,
+    OUTER_RIDGE_COLUMNS,
+    OUTER_RIDGE_ROWS,
     OUTER_RISES,
     OUTER_SLOPE_TOLERANCE,
     OUTER_TEST,
@@ -18,6 +24,7 @@ from tests.constants import (
 
 BERM = OuterBerm(*OUTER_TEST)
 MAP_SIZE = MapSize(*OUTER_MAP_SIZE)
+BOUNDS = PlayableBounds(*OUTER_BOUNDS)
 FULL_RISE = BERM.slope * (BERM.width - BERM.curve_length / 2.0)
 
 
@@ -27,17 +34,17 @@ def grid() -> FloatArray:
 
 def feature(gaps: FloatArray | None = None) -> OuterBermFeature:
     points = grid()
-    return OuterBermFeature(BERM, MAP_SIZE, points, np.ones(points.shape[:-1]) if gaps is None else gaps)
+    return OuterBermFeature(BERM, BOUNDS, points, np.ones(points.shape[:-1]) if gaps is None else gaps)
 
 
 def ground() -> FloatArray:
     return np.full(grid().shape[:-1], FEATURE_FLOOR_HEIGHT)
 
 
-def test_edge_distances_are_the_distance_to_the_nearest_map_edge() -> None:
+def test_edge_distances_are_the_distance_to_the_nearest_bounds_edge_from_either_side() -> None:
     points = np.asarray(OUTER_EDGE_POINTS)
 
-    result = OuterBermFeature(BERM, MAP_SIZE, points, np.ones(len(points))).edge_distances()
+    result = OuterBermFeature(BERM, BOUNDS, points, np.ones(len(points))).edge_distances()
 
     np.testing.assert_allclose(OUTER_EDGE_DISTANCES, result)
 
@@ -55,35 +62,52 @@ def test_rise_gradient_reaches_the_slope_and_never_passes_it() -> None:
     np.testing.assert_allclose(BERM.slope, gradients[climbs[1:] > BERM.curve_length + 1.0])
 
 
-def test_apply_raises_the_berm_on_all_four_map_edges() -> None:
+def test_apply_raises_the_berm_crest_on_all_four_bounds_edges() -> None:
     heights = feature().apply(ground()).heights
-    middle_row = heights.shape[0] // 2
-    middle_column = heights.shape[1] // 2
+    west, east = OUTER_RIDGE_COLUMNS
+    south, north = OUTER_RIDGE_ROWS
 
     np.testing.assert_allclose(
         [FEATURE_FLOOR_HEIGHT + FULL_RISE] * 4,
-        [heights[0, middle_column], heights[-1, middle_column], heights[middle_row, 0], heights[middle_row, -1]],
+        [
+            heights[OUTER_MIDDLE_ROW, west],
+            heights[OUTER_MIDDLE_ROW, east],
+            heights[south, OUTER_MIDDLE_COLUMN],
+            heights[north, OUTER_MIDDLE_COLUMN],
+        ],
         atol=FLOAT_TOLERANCE,
     )
 
 
-def test_apply_profile_into_the_map_follows_the_rise() -> None:
+def test_apply_profile_inside_and_outside_the_bounds_follows_the_rise() -> None:
     heights = feature().apply(ground()).heights
-    middle_row = heights.shape[0] // 2
-    inset = np.arange(BERM.width + 1.0)
+    inset = np.arange(OUTER_PROFILE_STEPS + 1.0)
+    steps = inset.astype(int)
+    west = OUTER_RIDGE_COLUMNS[0]
 
     np.testing.assert_allclose(
-        FEATURE_FLOOR_HEIGHT + feature().rise(BERM.width - inset),
-        heights[middle_row, : len(inset)],
+        [FEATURE_FLOOR_HEIGHT + feature().rise(BERM.width - inset)] * 2,
+        [heights[OUTER_MIDDLE_ROW, west + steps], heights[OUTER_MIDDLE_ROW, west - steps]],
         atol=FLOAT_TOLERANCE,
     )
 
 
-def test_apply_leaves_the_ground_inside_the_berm_unchanged() -> None:
+def test_apply_leaves_the_ground_beyond_the_berm_width_of_the_bounds_unchanged() -> None:
     result = feature().apply(ground())
-    inside = feature().edge_distances() >= BERM.width
+    beyond = feature().edge_distances() >= BERM.width
 
-    np.testing.assert_allclose(FEATURE_FLOOR_HEIGHT, result.heights[inside], atol=FLOAT_TOLERANCE)
+    assert bool(np.any(beyond)) is True
+    np.testing.assert_allclose(FEATURE_FLOOR_HEIGHT, result.heights[beyond], atol=FLOAT_TOLERANCE)
+
+
+def test_apply_leaves_the_map_edge_flat() -> None:
+    heights = feature().apply(ground()).heights
+
+    np.testing.assert_allclose(
+        FEATURE_FLOOR_HEIGHT,
+        np.concatenate([heights[0], heights[-1], heights[:, 0], heights[:, -1]]),
+        atol=FLOAT_TOLERANCE,
+    )
 
 
 def test_apply_leaves_no_berm_where_the_gap_factor_is_zero() -> None:

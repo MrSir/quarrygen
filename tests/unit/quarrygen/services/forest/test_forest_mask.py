@@ -1,3 +1,5 @@
+from typing import cast
+
 import numpy as np
 import pytest
 import pytest_mock
@@ -15,11 +17,17 @@ from quarrygen.services.forest.forest_mask import (
 from quarrygen.services.geometry.arrays import BoolArray, FloatArray
 from quarrygen.services.geometry.mask_distance import MaskDistance
 from quarrygen.services.layout.quarry_layout import Forest, Trail, Viewpoint
+from quarrygen.services.roads.road import Road
 from quarrygen.services.roads.road_carver import GridWindows
 from tests.constants import (
     BENT_PATH,
+    FOREST_BAND_ROAD_COLUMNS,
+    FOREST_BAND_ROAD_WIDTH,
+    FOREST_BAND_ROW,
+    FOREST_BAND_TRAIL_COLUMNS,
     FOREST_GRID_SHAPE,
     FOREST_MASK_CELLS,
+    FOREST_NARROW_BAND,
     FOREST_RIM_OFFSET,
     FOREST_RIM_POINT,
     FOREST_ROAD_COLUMN,
@@ -29,8 +37,9 @@ from tests.constants import (
     RIM_ROAD_SQUARE,
 )
 
-VIEWPOINT = Viewpoint(*FOREST_TEST[2])
-FOREST = Forest(FOREST_TEST[0], Trail(*FOREST_TEST[1]), (VIEWPOINT,))
+VIEWPOINT = Viewpoint(*FOREST_TEST[3])
+FOREST = Forest(FOREST_TEST[0], FOREST_TEST[1], Trail(*FOREST_TEST[2]), (VIEWPOINT,))
+NARROW_FOREST = Forest(FOREST.road_clearance, FOREST_NARROW_BAND, FOREST.trail, FOREST.viewpoints)
 
 
 def trail() -> FloatArray:
@@ -45,8 +54,15 @@ def paths() -> ForestPaths:
     )
 
 
-def forest_mask() -> ForestMask:
-    return ForestMask(FOREST, FOREST_RIM_OFFSET, MaskDistance(), GridWindows(FOREST_GRID_SHAPE))
+def forest_mask(forest: Forest = FOREST, roads: tuple[Road, ...] = ()) -> ForestMask:
+    return ForestMask(forest, FOREST_RIM_OFFSET, MaskDistance(), GridWindows(FOREST_GRID_SHAPE), roads)
+
+
+def band_road(mocker: pytest_mock.MockerFixture) -> Road:
+    road = mocker.MagicMock()
+    road.centreline = np.array([[float(FOREST_ROAD_COLUMN), 0.0], [float(FOREST_ROAD_COLUMN), 20.0]])
+    road.width = FOREST_BAND_ROAD_WIDTH
+    return cast(Road, road)
 
 
 def signed_distances() -> FloatArray:
@@ -119,7 +135,9 @@ def test_forest_path_builder_builds_the_trail_then_each_viewpoint_on_it(mocker: 
     trails = mocker.MagicMock()
     viewpoints = mocker.MagicMock()
     viewpoints.build.side_effect = lambda viewpoint, _: ("viewpoint", viewpoint.name)
-    forest = Forest(FOREST.road_clearance, FOREST.trail, (VIEWPOINT, Viewpoint("other", 10.0, 3.0, 10.0, 4.5)))
+    forest = Forest(
+        FOREST.road_clearance, FOREST.band_width, FOREST.trail, (VIEWPOINT, Viewpoint("other", 10.0, 3.0, 10.0, 4.5))
+    )
 
     result = ForestPathBuilder(trails, viewpoints).build(forest)
 
@@ -146,6 +164,48 @@ def test_forest_mask_evaluate_is_zero_everywhere_at_or_inside_the_rim_offset() -
     result = forest_mask().evaluate(distances, road(), paths())
 
     assert 0 == int(np.max(result[distances <= FOREST_RIM_OFFSET]))
+
+
+def test_forest_mask_evaluate_plants_only_within_the_band_of_the_trail_and_the_roads(
+    mocker: pytest_mock.MockerFixture,
+) -> None:
+    mask = forest_mask(NARROW_FOREST, (band_road(mocker),))
+
+    result = mask.evaluate(signed_distances(), road(), paths())
+
+    planted = [int(column) for column in np.flatnonzero(result[FOREST_BAND_ROW])]
+    assert [*FOREST_BAND_TRAIL_COLUMNS, *FOREST_BAND_ROAD_COLUMNS] == planted
+
+
+def test_forest_mask_evaluate_plants_nothing_when_the_band_has_no_trail_or_road_in_reach() -> None:
+    far_trail = ForestPaths(np.array([[0.0, 0.0], [0.0, 1.0]]), ())
+    mask = forest_mask(NARROW_FOREST)
+
+    result = mask.evaluate(signed_distances(), road(), far_trail)
+
+    assert 0 == int(np.max(result))
+
+
+def test_forest_mask_band_reaches_the_trail_half_width_plus_the_band_width() -> None:
+    result = forest_mask(NARROW_FOREST).band(FOREST_GRID_SHAPE, paths())
+
+    reach = NARROW_FOREST.trail.width / 2.0 + FOREST_NARROW_BAND
+    columns = np.flatnonzero(result[FOREST_BAND_ROW])
+    assert (FOREST_TRAIL_X - reach, FOREST_TRAIL_X + reach) == (float(np.min(columns)), float(np.max(columns)))
+
+
+def test_forest_mask_band_reaches_each_road_half_width_plus_the_band_width(mocker: pytest_mock.MockerFixture) -> None:
+    result = forest_mask(NARROW_FOREST, (band_road(mocker),)).band(FOREST_GRID_SHAPE, paths())
+
+    reach = FOREST_BAND_ROAD_WIDTH / 2.0 + FOREST_NARROW_BAND
+    columns = np.flatnonzero(result[FOREST_BAND_ROW, FOREST_ROAD_COLUMN - 10 :]) + FOREST_ROAD_COLUMN - 10
+    assert (FOREST_ROAD_COLUMN - reach, FOREST_ROAD_COLUMN + reach) == (float(np.min(columns)), float(np.max(columns)))
+
+
+def test_forest_mask_band_covers_the_whole_grid_when_the_band_is_wider_than_the_grid() -> None:
+    result = forest_mask(FOREST).band(FOREST_GRID_SHAPE, paths())
+
+    assert bool(np.all(result)) is True
 
 
 def test_forest_mask_corridor_covers_the_trail_the_spurs_and_the_clearings() -> None:

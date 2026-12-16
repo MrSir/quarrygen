@@ -36,7 +36,7 @@ from tests.constants import (
     FLOAT_TOLERANCE,
     HEIGHT_TOLERANCE,
 )
-from tests.feature_survey import MapEdgeProfiles, RayFace, SlopeRun
+from tests.feature_survey import BoundsEdgeProfiles, RayFace, SlopeRun
 
 LOWER_FACE_SPAN = TERRACE_FACE_COORDINATES[LOWER_FACE_INDEX]
 
@@ -211,20 +211,27 @@ def test_quarry_heights_start_pad_is_flat(featured: FeatureResult, area_masks: d
     assert float(np.ptp(featured.heights[area_masks["start_pad"]])) <= FEATURE_FLATNESS_TOLERANCE
 
 
-def test_quarry_heights_outer_berm_stands_on_all_four_map_edges(change: FloatArray, layout_features: Features) -> None:
+def bounds_profiles(change: FloatArray, features_layout: QuarryLayout) -> BoundsEdgeProfiles:
+    assert features_layout.playable_bounds is not None
+    return BoundsEdgeProfiles(change, features_layout.playable_bounds, HEIGHT_GRID_SPACING, FEATURE_OUTER_SAMPLE_SHARE)
+
+
+def test_quarry_heights_outer_berm_crests_on_all_four_bounds_edges(
+    change: FloatArray, features_layout: QuarryLayout, layout_features: Features
+) -> None:
     berm = layout_features.outer_berm
-    profiles = MapEdgeProfiles(change, FEATURE_OUTER_SAMPLE_SHARE).inward(int(berm.width) + 1)
+    profiles = bounds_profiles(change, features_layout).outward(int(berm.width) + 1)
 
     np.testing.assert_allclose(
         np.full(4, berm.slope * (berm.width - berm.curve_length / 2.0)), profiles[:, 0], atol=FLOAT_TOLERANCE
     )
 
 
-def test_quarry_heights_outer_berm_profile_follows_its_curve_and_slope(
-    change: FloatArray, layout_features: Features
+def test_quarry_heights_outer_berm_profile_follows_its_curve_and_slope_away_from_the_bounds(
+    change: FloatArray, features_layout: QuarryLayout, layout_features: Features
 ) -> None:
     berm = layout_features.outer_berm
-    profiles = MapEdgeProfiles(change, FEATURE_OUTER_SAMPLE_SHARE).inward(int(berm.width) + 1)
+    profiles = bounds_profiles(change, features_layout).outward(int(berm.width) + 1)
     curve_start = int(berm.width - berm.curve_length)
 
     steps = -np.diff(profiles, axis=1) / HEIGHT_GRID_SPACING
@@ -234,6 +241,21 @@ def test_quarry_heights_outer_berm_profile_follows_its_curve_and_slope(
         bool(np.allclose(steps[:, :curve_start], berm.slope)),
         bool(np.allclose(profiles[:, -1], 0.0, atol=FLOAT_TOLERANCE)),
     ]
+
+
+def test_quarry_heights_outer_berm_is_the_same_on_both_sides_of_the_bounds(
+    change: FloatArray, features_layout: QuarryLayout, layout_features: Features
+) -> None:
+    length = int(layout_features.outer_berm.width) + 1
+    profiles = bounds_profiles(change, features_layout)
+
+    np.testing.assert_allclose(profiles.outward(length), profiles.inward(length), atol=FLOAT_TOLERANCE)
+
+
+def test_quarry_heights_outer_berm_leaves_the_map_edge_flat(change: FloatArray) -> None:
+    edges = np.concatenate([change[0], change[-1], change[:, 0], change[:, -1]])
+
+    np.testing.assert_allclose(0.0, edges, atol=FLOAT_TOLERANCE)
 
 
 def test_apply_on_the_carved_heights_lays_out_the_roads_and_gives_the_quarry_heights(

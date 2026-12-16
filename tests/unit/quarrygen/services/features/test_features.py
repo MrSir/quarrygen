@@ -9,7 +9,15 @@ from quarrygen.constants import HEIGHT_GRID_SPACING
 from quarrygen.services.features.feature import FeatureResult
 from quarrygen.services.features.features import FeatureSet, FeatureSetBuilder, apply, feature_set, quarry_heights
 from quarrygen.services.layout.layout_fields import LayoutFormatError
-from quarrygen.services.layout.quarry_layout import Climbs, EdgeNoise, Features, QuarryLayout, Roads, Terrace
+from quarrygen.services.layout.quarry_layout import (
+    Climbs,
+    EdgeNoise,
+    Features,
+    PlayableBounds,
+    QuarryLayout,
+    Roads,
+    Terrace,
+)
 from quarrygen.services.roads.road_carver import GridWindow
 from quarrygen.services.roads.road_footprint import SurfaceArea
 from tests.constants import COARSE_HEIGHT_SPACING, LANE_BLENDS, ROAD_SURFACES, SAFETY_BERM_NOISE_AMPLITUDE
@@ -32,8 +40,12 @@ FEATURE_CLASSES = (
 
 
 @pytest.fixture
-def features_layout(quarry_layout: QuarryLayout, terrace: Terrace, roads: Roads, features: Features) -> QuarryLayout:
-    return dataclasses.replace(quarry_layout, terrace=terrace, roads=roads, features=features)
+def features_layout(
+    quarry_layout: QuarryLayout, terrace: Terrace, roads: Roads, features: Features, playable_bounds: PlayableBounds
+) -> QuarryLayout:
+    return dataclasses.replace(
+        quarry_layout, terrace=terrace, roads=roads, features=features, playable_bounds=playable_bounds
+    )
 
 
 def road_mask() -> Any:
@@ -233,8 +245,21 @@ def test_build_gaps_the_outer_berm_over_the_roads_only(
     np.testing.assert_array_equal(road_mask(), patched["gaps"][1].factor.call_args.args[0])
     patched["vertex_grid"].assert_called_once_with(map_size.width, map_size.depth, COARSE_HEIGHT_SPACING)
     patched["OuterBermFeature"].assert_called_once_with(
-        outer, map_size, patched["vertex_grid"].return_value, patched["gaps"][1].factor.return_value
+        outer,
+        features_layout.playable_bounds,
+        patched["vertex_grid"].return_value,
+        patched["gaps"][1].factor.return_value,
     )
+
+
+def test_build_needs_the_playable_bounds_for_the_outer_berm(
+    features_layout: QuarryLayout, mocker: pytest_mock.MockerFixture
+) -> None:
+    patched_classes(mocker)
+    layout = dataclasses.replace(features_layout, playable_bounds=None)
+
+    with pytest.raises(LayoutFormatError, match=r"^layout\.map\.playable_bounds: missing$"):
+        builder(layout, collaborators(mocker), COARSE_HEIGHT_SPACING).build(road_mask())
 
 
 def lane_geometries(mocker: pytest_mock.MockerFixture) -> tuple[Any, ...]:

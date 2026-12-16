@@ -15,12 +15,13 @@ from quarrygen.services.layout.quarry_layout import (
     Features,
     Forest,
     Hillside,
+    PlayableBounds,
     QuarryLayout,
     Roads,
     Surfaces,
     Terrace,
 )
-from tests.constants import SAVED_LAYOUT_FILE
+from tests.constants import SAVED_LAYOUT_FILE, UNIT_SQUARE_BOUNDS
 
 LAYOUT_FILE = "quarrygen.services.layout.layout_file"
 
@@ -70,6 +71,53 @@ def test_read_rejects_bad_map_size(layout_data: dict[str, Any]) -> None:
         LayoutReader().read(layout_data)
 
     assert "layout.map.size" == error_info.value.field_path
+
+
+def test_read_leaves_the_playable_bounds_empty_when_the_map_has_none(layout_data: dict[str, Any]) -> None:
+    assert LayoutReader().read(layout_data).playable_bounds is None
+
+
+def test_read_reads_the_playable_bounds_from_the_map(
+    layout_data: dict[str, Any], playable_bounds: PlayableBounds
+) -> None:
+    layout_data["map"]["playable_bounds"] = list(UNIT_SQUARE_BOUNDS)
+
+    assert playable_bounds == LayoutReader().read(layout_data).playable_bounds
+
+
+@pytest.mark.parametrize(
+    ("value", "message"),
+    [
+        ([1.0, 2.0, 3.0], "must hold 4 numbers, holds 3"),
+        ([1.0, 2.0, 3.0, 4.0, 5.0], "must hold 4 numbers, holds 5"),
+        ("bounds", "must be a list"),
+        ([1.0, 2.0, "x", 4.0], "[2]: must be a number"),
+        ([1.0, 2.0, float("nan"), 4.0], "[2]: must be finite"),
+        ([1.0, 2.0, float("inf"), 4.0], "[2]: must be finite"),
+        ([100.0, 2.0, 100.0, 4.0], "must be ordered [x_min, y_min, x_max, y_max], is [100.0, 2.0, 100.0, 4.0]"),
+        ([200.0, 2.0, 100.0, 4.0], "must be ordered [x_min, y_min, x_max, y_max], is [200.0, 2.0, 100.0, 4.0]"),
+        ([1.0, 40.0, 100.0, 4.0], "must be ordered [x_min, y_min, x_max, y_max], is [1.0, 40.0, 100.0, 4.0]"),
+        ([-1.0, 2.0, 100.0, 400.0], "must lie inside the map"),
+        ([1.0, -2.0, 100.0, 400.0], "must lie inside the map"),
+        ([1.0, 2.0, 1000.5, 400.0], "must lie inside the map"),
+        ([1.0, 2.0, 100.0, 1000.5], "must lie inside the map"),
+    ],
+)
+def test_read_rejects_bad_playable_bounds(value: Any, message: str, layout_data: dict[str, Any]) -> None:
+    layout_data["map"]["playable_bounds"] = value
+
+    with pytest.raises(LayoutFormatError) as error_info:
+        LayoutReader().read(layout_data)
+
+    assert "layout.map.playable_bounds" in str(error_info.value)
+    assert message in str(error_info.value)
+
+
+@pytest.mark.parametrize("value", [[0.0, 0.0, 1000.0, 1000.0], [1, 2, 3, 4]])
+def test_read_accepts_bounds_on_the_map_edge_and_whole_numbers(value: list[float], layout_data: dict[str, Any]) -> None:
+    layout_data["map"]["playable_bounds"] = value
+
+    assert PlayableBounds(*value) == LayoutReader().read(layout_data).playable_bounds
 
 
 def test_read_rejects_too_few_outline_points(layout_data: dict[str, Any]) -> None:
@@ -137,6 +185,23 @@ def test_read_file_raises_for_a_missing_file(tmp_path: Path) -> None:
 
 def test_write(layout_data: dict[str, Any], quarry_layout: QuarryLayout) -> None:
     assert layout_data == LayoutWriter().write(quarry_layout)
+
+
+def test_write_puts_the_playable_bounds_in_the_map_section(
+    layout_data: dict[str, Any], quarry_layout: QuarryLayout, playable_bounds: PlayableBounds
+) -> None:
+    layout_data["map"]["playable_bounds"] = list(UNIT_SQUARE_BOUNDS)
+    layout = dataclasses.replace(quarry_layout, playable_bounds=playable_bounds)
+
+    assert layout_data == LayoutWriter().write(layout)
+
+
+def test_write_then_read_round_trips_the_playable_bounds(
+    quarry_layout: QuarryLayout, playable_bounds: PlayableBounds
+) -> None:
+    layout = dataclasses.replace(quarry_layout, playable_bounds=playable_bounds)
+
+    assert layout == LayoutReader().read(LayoutWriter().write(layout))
 
 
 def test_write_file(tmp_path: Path, quarry_layout: QuarryLayout, mocker: pytest_mock.MockerFixture) -> None:
