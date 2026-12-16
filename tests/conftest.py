@@ -64,6 +64,7 @@ from tests.constants import (
     FEATURE_START_PAD,
     FEATURES_LAYOUT_FILE,
     FIXTURES_FOLDER,
+    FOREST_BAND_WIDTH,
     FOREST_ROAD_CLEARANCE,
     FOREST_TRAIL,
     FOREST_VIEWPOINTS,
@@ -251,7 +252,12 @@ def surfaces_data() -> dict[str, Any]:
 
 @pytest.fixture
 def forest() -> Forest:
-    return Forest(FOREST_ROAD_CLEARANCE, Trail(*FOREST_TRAIL), tuple(Viewpoint(*view) for view in FOREST_VIEWPOINTS))
+    return Forest(
+        FOREST_ROAD_CLEARANCE,
+        FOREST_BAND_WIDTH,
+        Trail(*FOREST_TRAIL),
+        tuple(Viewpoint(*view) for view in FOREST_VIEWPOINTS),
+    )
 
 
 @pytest.fixture
@@ -259,6 +265,7 @@ def forest_data() -> dict[str, Any]:
     width, clearance, points = FOREST_TRAIL
     return {
         "road_clearance": FOREST_ROAD_CLEARANCE,
+        "band_width": FOREST_BAND_WIDTH,
         "trail": {"width": width, "clearance": clearance, "points": [list(point) for point in points]},
         "viewpoints": [
             dict(zip(("name", "angle_degrees", "radius", "fence_length", "fence_offset"), view, strict=True))

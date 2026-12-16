@@ -10,6 +10,7 @@ from quarrygen.services.geometry.mask_distance import MaskDistance
 from quarrygen.services.geometry.polyline import point_at
 from quarrygen.services.geometry.polyline_distance import PolylineDistance
 from quarrygen.services.layout.quarry_layout import Forest, Trail, Viewpoint
+from quarrygen.services.roads.road import Road
 from quarrygen.services.roads.road_carver import GridWindows
 
 
@@ -70,16 +71,31 @@ class ForestPathBuilder:
 
 
 class ForestMask:
-    def __init__(self, forest: Forest, rim_offset: float, distance: MaskDistance, windows: GridWindows) -> None:
+    def __init__(
+        self,
+        forest: Forest,
+        rim_offset: float,
+        distance: MaskDistance,
+        windows: GridWindows,
+        roads: tuple[Road, ...],
+    ) -> None:
         self._forest = forest
+        self._roads = roads
         self._rim_offset = rim_offset
         self._distance = distance
         self._windows = windows
 
     def evaluate(self, signed_distances: FloatArray, blocked: BoolArray, paths: ForestPaths) -> UInt8Array:
-        belt = signed_distances > self._rim_offset
+        belt = (signed_distances > self._rim_offset) & self.band(blocked.shape, paths)
         cleared = np.isfinite(self._distance.evaluate(blocked, self._forest.road_clearance))
         return np.asarray(belt & ~cleared & ~self.corridor(blocked.shape, paths), dtype=np.uint8)
+
+    def band(self, shape: tuple[int, ...], paths: ForestPaths) -> BoolArray:
+        width = self._forest.band_width
+        mask = self.near(shape, paths.trail, self._forest.trail.width / 2.0 + width)
+        for road in self._roads:
+            mask |= self.near(shape, road.centreline, road.width / 2.0 + width)
+        return mask
 
     def corridor(self, shape: tuple[int, ...], paths: ForestPaths) -> BoolArray:
         reach = self._forest.trail.width / 2.0 + self._forest.trail.clearance

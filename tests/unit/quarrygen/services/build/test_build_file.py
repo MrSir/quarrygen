@@ -10,8 +10,9 @@ from quarrygen.constants import BUILD_FORMAT_VERSION
 from quarrygen.services.anchors.anchor import Anchor
 from quarrygen.services.build.build_file import BuildReader, BuildWriter, load_build, to_json
 from quarrygen.services.build.quarry_build import FenceLine, QuarryBuild
+from quarrygen.services.layout.quarry_layout import PlayableBounds
 from quarrygen.services.surfaces.surface_map import SurfaceGrid
-from tests.constants import BUILD_OUTPUT_FILE, COARSE_HEIGHT_SPACING
+from tests.constants import BUILD_OUTPUT_FILE, BUILD_PLAYABLE_BOUNDS, COARSE_HEIGHT_SPACING
 
 BUILD_FILE = "quarrygen.services.build.build_file"
 
@@ -22,6 +23,7 @@ def quarry_build() -> QuarryBuild:
         np.array([[1.0, 2.5], [3.0, 4.25]]),
         SurfaceGrid(("Grass", "Rock"), np.array([[0, 1], [1, 0]], dtype=np.uint8)),
         np.array([[1, 0], [0, 0]], dtype=np.uint8),
+        PlayableBounds(*BUILD_PLAYABLE_BOUNDS),
         (Anchor("start", 1.0, 2.0, 3.0, 45.0),),
         (Anchor("benchmark_route_000", 4.0, 5.0, 6.0, -90.0), Anchor("benchmark_route_001", 7.0, 8.0, 9.0, 0.0)),
         np.array([[0.0, 1.0, 2.0], [3.0, 4.0, 5.0]]),
@@ -36,6 +38,7 @@ def build_data() -> dict[str, Any]:
         "heights": [[1.0, 2.5], [3.0, 4.25]],
         "surfaces": {"names": ["Grass", "Rock"], "indices": [[0, 1], [1, 0]]},
         "forest_mask": [[1, 0], [0, 0]],
+        "playable_bounds": list(BUILD_PLAYABLE_BOUNDS),
         "anchors": [{"name": "start", "position": [1.0, 2.0, 3.0], "yaw_degrees": 45.0}],
         "benchmark_route": [
             {"name": "benchmark_route_000", "position": [4.0, 5.0, 6.0], "yaw_degrees": -90.0},
@@ -56,6 +59,7 @@ def assert_same_build(expected: QuarryBuild, actual: QuarryBuild) -> None:
     np.testing.assert_array_equal(expected.heights, actual.heights)
     np.testing.assert_array_equal(expected.surfaces.indices, actual.surfaces.indices)
     np.testing.assert_array_equal(expected.forest_mask, actual.forest_mask)
+    assert expected.playable_bounds == actual.playable_bounds
     np.testing.assert_array_equal(expected.trail, actual.trail)
     assert [fence.name for fence in expected.fences] == [fence.name for fence in actual.fences]
     for expected_fence, actual_fence in zip(expected.fences, actual.fences, strict=True):
@@ -87,6 +91,21 @@ def test_writer_write_file_writes_the_json_with_a_trailing_newline(tmp_path: Pat
 
 def test_reader_read_gives_back_the_build() -> None:
     assert_same_build(quarry_build(), BuildReader().read(build_data()))
+
+
+def test_writer_write_carries_the_format_version_with_the_playable_bounds() -> None:
+    data = BuildWriter().write(quarry_build())
+
+    assert (2, list(BUILD_PLAYABLE_BOUNDS)) == (data["format_version"], data["playable_bounds"])
+
+
+def test_reader_read_gives_whole_number_bounds_as_floats() -> None:
+    data = build_data()
+    data["playable_bounds"] = [1, 2, 3, 4]
+
+    result = BuildReader().read(data).playable_bounds
+
+    assert (PlayableBounds(1.0, 2.0, 3.0, 4.0), float) == (result, type(result.x_min))
 
 
 def test_reader_read_gives_numpy_arrays_of_the_build_types() -> None:

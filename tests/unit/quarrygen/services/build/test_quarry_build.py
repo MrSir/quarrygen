@@ -16,6 +16,7 @@ from quarrygen.services.layout.quarry_layout import (
     Climbs,
     Features,
     Forest,
+    PlayableBounds,
     QuarryLayout,
     Roads,
     Surfaces,
@@ -38,6 +39,7 @@ def build_layout(
     surfaces: Surfaces,
     forest: Forest,
     anchors: Anchors,
+    playable_bounds: PlayableBounds,
 ) -> QuarryLayout:
     return dataclasses.replace(
         quarry_layout,
@@ -48,6 +50,7 @@ def build_layout(
         surfaces=surfaces,
         forest=forest,
         anchors=anchors,
+        playable_bounds=playable_bounds,
     )
 
 
@@ -185,7 +188,11 @@ def test_forest_mask_plants_outside_the_rim_road_offset_and_clears_the_blocked_c
     patched["MaskDistance"].assert_called_once_with(COARSE_HEIGHT_SPACING)
     patched["GridWindows"].assert_called_once_with(SHAPE, COARSE_HEIGHT_SPACING)
     patched["ForestMask"].assert_called_once_with(
-        forest, roads.rim_road.offset, patched["MaskDistance"].return_value, patched["GridWindows"].return_value
+        forest,
+        roads.rim_road.offset,
+        patched["MaskDistance"].return_value,
+        patched["GridWindows"].return_value,
+        (result_terrain.network.rim_road, result_terrain.network.entrance_road),
     )
     patched["sample_outline"].assert_called_once_with(build_layout.outline)
     patched["SignedDistanceField"].assert_called_once_with(patched["sample_outline"].return_value)
@@ -206,6 +213,21 @@ def test_forest_mask_needs_a_roads_section(build_layout: QuarryLayout, mocker: p
 
     assert "layout.roads: missing" == str(error_info.value)
     patched.assert_not_called()
+
+
+def test_build_needs_the_playable_bounds(build_layout: QuarryLayout, mocker: pytest_mock.MockerFixture) -> None:
+    for name in ("terrain", "forest_paths", "anchors", "forest_mask", "benchmark_route", "lifted"):
+        mocker.patch(f"{QUARRY_BUILD}.QuarryBuilder.{name}")
+    mocker.patch(f"{QUARRY_BUILD}.vertex_grid")
+    mocker.patch(f"{QUARRY_BUILD}.surface_map")
+    mocker.patch(f"{QUARRY_BUILD}.AnchorPlacer")
+    mocker.patch(f"{QUARRY_BUILD}.GridSampler")
+    builder, _ = quarry_builder(dataclasses.replace(build_layout, playable_bounds=None), mocker)
+
+    with pytest.raises(LayoutFormatError) as error_info:
+        builder.build()
+
+    assert "layout.map.playable_bounds: missing" == str(error_info.value)
 
 
 def test_blocked_is_every_road_and_both_berms_but_no_other_feature(mocker: pytest_mock.MockerFixture) -> None:
@@ -385,6 +407,7 @@ def test_build_puts_together_heights_surfaces_forest_anchors_route_trail_and_fen
         result_terrain.featured.heights,
         patched["surface_map"].return_value,
         methods["forest_mask"].return_value,
+        build_layout.playable_bounds,
         methods["anchors"].return_value,
         methods["benchmark_route"].return_value,
         ("lifted", paths.trail),
@@ -393,6 +416,7 @@ def test_build_puts_together_heights_surfaces_forest_anchors_route_trail_and_fen
         result.heights,
         result.surfaces,
         result.forest_mask,
+        result.playable_bounds,
         result.anchors,
         result.benchmark_route,
         result.trail,

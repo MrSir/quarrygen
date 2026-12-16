@@ -1,6 +1,7 @@
 import json
 import math
 import os
+from dataclasses import astuple
 from typing import Any
 
 from quarrygen.constants import (
@@ -19,11 +20,13 @@ from quarrygen.constants import (
     LAYOUT_MIN_FORMAT_VERSION,
     LAYOUT_OUTLINE_KEY,
     LAYOUT_OUTLINE_POINTS_KEY,
+    LAYOUT_PLAYABLE_BOUNDS_KEY,
     LAYOUT_ROADS_KEY,
     LAYOUT_ROOT_NAME,
     LAYOUT_SURFACES_KEY,
     LAYOUT_TERRACE_KEY,
     OUTLINE_MIN_POINTS,
+    PLAYABLE_BOUNDS_VALUE_COUNT,
 )
 from quarrygen.services.layout.anchors_section import AnchorsReader, AnchorsWriter
 from quarrygen.services.layout.climbs_section import ClimbsReader, ClimbsWriter
@@ -40,6 +43,7 @@ from quarrygen.services.layout.quarry_layout import (
     Forest,
     Hillside,
     MapSize,
+    PlayableBounds,
     Point2,
     QuarryLayout,
     Roads,
@@ -85,7 +89,8 @@ class LayoutReader:
     def read(self, data: Any) -> QuarryLayout:
         fields = LayoutFields(data, LAYOUT_ROOT_NAME)
         self._check_version(fields)
-        width, depth = fields.section(LAYOUT_MAP_KEY).positive_pair(LAYOUT_MAP_SIZE_KEY)
+        map_fields = fields.section(LAYOUT_MAP_KEY)
+        width, depth = map_fields.positive_pair(LAYOUT_MAP_SIZE_KEY)
         map_size = MapSize(width, depth)
         return QuarryLayout(
             map_size,
@@ -99,7 +104,20 @@ class LayoutReader:
             self._surfaces(fields),
             self._forest(fields),
             self._anchors(fields),
+            self._playable_bounds(map_fields, map_size),
         )
+
+    @staticmethod
+    def _playable_bounds(fields: LayoutFields, map_size: MapSize) -> PlayableBounds | None:
+        if not fields.has(LAYOUT_PLAYABLE_BOUNDS_KEY):
+            return None
+        path = fields.child_path(LAYOUT_PLAYABLE_BOUNDS_KEY)
+        bounds = PlayableBounds(*fields.numbers(LAYOUT_PLAYABLE_BOUNDS_KEY, PLAYABLE_BOUNDS_VALUE_COUNT))
+        if not (bounds.x_min < bounds.x_max and bounds.y_min < bounds.y_max):
+            raise LayoutFormatError(path, f"must be ordered [x_min, y_min, x_max, y_max], is {list(astuple(bounds))}")
+        if not (map_size.contains((bounds.x_min, bounds.y_min)) and map_size.contains((bounds.x_max, bounds.y_max))):
+            raise LayoutFormatError(path, "must lie inside the map")
+        return bounds
 
     def _terrace(self, fields: LayoutFields) -> Terrace | None:
         if not fields.has(LAYOUT_TERRACE_KEY):
@@ -209,10 +227,17 @@ class LayoutWriter:
     def write(self, layout: QuarryLayout) -> dict[str, Any]:
         return {
             LAYOUT_FORMAT_VERSION_KEY: LAYOUT_FORMAT_VERSION,
-            LAYOUT_MAP_KEY: {LAYOUT_MAP_SIZE_KEY: [layout.map_size.width, layout.map_size.depth]},
+            LAYOUT_MAP_KEY: self._map(layout),
             LAYOUT_OUTLINE_KEY: {LAYOUT_OUTLINE_POINTS_KEY: [list(point) for point in layout.outline]},
             **self._optional_sections(layout),
         }
+
+    @staticmethod
+    def _map(layout: QuarryLayout) -> dict[str, Any]:
+        section: dict[str, Any] = {LAYOUT_MAP_SIZE_KEY: [layout.map_size.width, layout.map_size.depth]}
+        if layout.playable_bounds is not None:
+            section[LAYOUT_PLAYABLE_BOUNDS_KEY] = list(astuple(layout.playable_bounds))
+        return section
 
     def _optional_sections(self, layout: QuarryLayout) -> dict[str, Any]:
         sections: dict[str, Any] = {}

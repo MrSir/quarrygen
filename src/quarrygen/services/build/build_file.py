@@ -1,5 +1,6 @@
 import json
 import os
+from dataclasses import astuple
 from typing import Any
 
 import numpy as np
@@ -13,6 +14,7 @@ from quarrygen.constants import (
     BUILD_FORMAT_VERSION_KEY,
     BUILD_HEIGHTS_KEY,
     BUILD_NAME_KEY,
+    BUILD_PLAYABLE_BOUNDS_KEY,
     BUILD_POINTS_KEY,
     BUILD_POSITION_KEY,
     BUILD_SPACING_KEY,
@@ -24,6 +26,7 @@ from quarrygen.constants import (
 )
 from quarrygen.services.anchors.anchor import Anchor
 from quarrygen.services.build.quarry_build import FenceLine, QuarryBuild
+from quarrygen.services.layout.quarry_layout import PlayableBounds
 from quarrygen.services.surfaces.surface_map import SurfaceGrid
 
 
@@ -38,6 +41,7 @@ class BuildWriter:
                 BUILD_SURFACE_INDICES_KEY: build.surfaces.indices.tolist(),
             },
             BUILD_FOREST_MASK_KEY: build.forest_mask.tolist(),
+            BUILD_PLAYABLE_BOUNDS_KEY: list(astuple(build.playable_bounds)),
             BUILD_ANCHORS_KEY: [self.anchor(anchor) for anchor in build.anchors],
             BUILD_BENCHMARK_ROUTE_KEY: [self.anchor(anchor) for anchor in build.benchmark_route],
             BUILD_TRAIL_KEY: build.trail.tolist(),
@@ -72,6 +76,7 @@ class BuildReader:
                 np.array(surfaces[BUILD_SURFACE_INDICES_KEY], dtype=np.uint8),
             ),
             np.array(data[BUILD_FOREST_MASK_KEY], dtype=np.uint8),
+            PlayableBounds(*(float(value) for value in data[BUILD_PLAYABLE_BOUNDS_KEY])),
             tuple(self.anchor(anchor) for anchor in data[BUILD_ANCHORS_KEY]),
             tuple(self.anchor(anchor) for anchor in data[BUILD_BENCHMARK_ROUTE_KEY]),
             np.array(data[BUILD_TRAIL_KEY], dtype=np.float64),

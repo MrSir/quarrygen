@@ -10,6 +10,7 @@ from quarrygen.services.layout.quarry_layout import (
     Hillside,
     MapSize,
     NoiseLayer,
+    PlayableBounds,
     QuarryLayout,
     Ramp,
     RimRoad,
@@ -43,6 +44,7 @@ from tests.constants import (
     TERRACE_FACE_ROUNDING,
     TERRACE_FACE_SLOPE,
     TERRACE_FLOOR_HEIGHT,
+    UNIT_SQUARE_BOUNDS,
     UNIT_SQUARE_MAP_SIZE,
     UNIT_SQUARE_ORIGIN,
     UNIT_SQUARE_SIDE,
@@ -117,6 +119,11 @@ def layout_data() -> dict[str, Any]:
         "map": {"size": list(UNIT_SQUARE_MAP_SIZE)},
         "outline": {"points": [[100.0, 100.0], [900.0, 100.0], [900.0, 900.0], [100.0, 900.0]]},
     }
+
+
+@pytest.fixture
+def playable_bounds() -> PlayableBounds:
+    return PlayableBounds(*UNIT_SQUARE_BOUNDS)
 
 
 @pytest.fixture

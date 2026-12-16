@@ -51,6 +51,11 @@ def test_read_accepts_edge_values(path: tuple[str | int, ...], value: float, for
     ("path", "value", "message"),
     [
         (("road_clearance",), -1.0, "road_clearance: must be at least 0, is -1.0"),
+        (("band_width",), 0.0, "band_width: must be greater than 0, is 0.0"),
+        (("band_width",), -5.0, "band_width: must be greater than 0, is -5.0"),
+        (("band_width",), float("nan"), "band_width: must be finite"),
+        (("band_width",), float("inf"), "band_width: must be finite"),
+        (("band_width",), "wide", "band_width: must be a number"),
         (("trail", "width"), 0.0, "trail.width: must be greater than 0, is 0.0"),
         (("trail", "clearance"), -0.5, "trail.clearance: must be at least 0, is -0.5"),
         (("trail", "points"), [[1.0, 2.0]], "trail.points: needs at least 2 points, has 1"),

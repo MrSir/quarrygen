@@ -3,14 +3,14 @@ import numpy as np
 from quarrygen.constants import GEOMETRY_EPSILON, LAYOUT_OUTER_BERM_KEY
 from quarrygen.services.features.feature import FeatureResult
 from quarrygen.services.geometry.arrays import FloatArray
-from quarrygen.services.layout.quarry_layout import MapSize, OuterBerm
+from quarrygen.services.layout.quarry_layout import OuterBerm, PlayableBounds
 from quarrygen.services.roads.road_footprint import SurfaceArea
 
 
 class OuterBermFeature:
-    def __init__(self, berm: OuterBerm, map_size: MapSize, points: FloatArray, gaps: FloatArray) -> None:
+    def __init__(self, berm: OuterBerm, bounds: PlayableBounds, points: FloatArray, gaps: FloatArray) -> None:
         self._berm = berm
-        self._map_size = map_size
+        self._bounds = bounds
         self._points = points
         self._gaps = gaps
 
@@ -24,10 +24,15 @@ class OuterBermFeature:
     def edge_distances(self) -> FloatArray:
         x = self._points[..., 0]
         y = self._points[..., 1]
-        return np.asarray(
-            np.minimum(np.minimum(x, self._map_size.width - x), np.minimum(y, self._map_size.depth - y)),
-            dtype=np.float64,
+        bounds = self._bounds
+        inside = np.minimum(
+            np.minimum(x - bounds.x_min, bounds.x_max - x), np.minimum(y - bounds.y_min, bounds.y_max - y)
         )
+        outside = np.hypot(
+            np.maximum(np.maximum(bounds.x_min - x, x - bounds.x_max), 0.0),
+            np.maximum(np.maximum(bounds.y_min - y, y - bounds.y_max), 0.0),
+        )
+        return np.asarray(np.where(inside >= 0.0, inside, outside), dtype=np.float64)
 
     def rise(self, climbs: FloatArray) -> FloatArray:
         curve = self._berm.curve_length

@@ -24,6 +24,7 @@ SPACING_MIN_SHARE = 0.5
 UNIT_SQUARE_SIDE = 10.0
 UNIT_SQUARE_ORIGIN = (100.0, 200.0)
 UNIT_SQUARE_MAP_SIZE = (1000.0, 1000.0)
+UNIT_SQUARE_BOUNDS = (50.0, 60.0, 950.0, 940.0)
 UNEVEN_SPACING = 3.0
 UNEVEN_SPACING_SPAN_COUNT = 4
 TALL_TILE_SIZE = 1000.0
@@ -268,10 +269,27 @@ PAD_PLANE_GRADE = (0.1, 0.05)
 PAD_FLATNESS_TOLERANCE = 1e-9
 OUTER_TEST = (20.0, 5.0, 1.2, 10.0, "Rock")
 OUTER_MAP_SIZE = (100.0, 80.0)
+OUTER_BOUNDS = (25.0, 25.0, 75.0, 55.0)
+OUTER_MIDDLE_ROW = 40
+OUTER_RIDGE_COLUMNS = (25, 75)
+OUTER_RIDGE_ROWS = (25, 55)
+OUTER_MIDDLE_COLUMN = 50
+OUTER_PROFILE_STEPS = 15
 OUTER_CLIMBS = (0.0, 2.5, 5.0, 10.0, 20.0)
 OUTER_RISES = (0.0, 0.75, 3.0, 9.0, 21.0)
-OUTER_EDGE_POINTS = ((0.0, 40.0), (100.0, 40.0), (50.0, 0.0), (50.0, 80.0), (25.0, 30.0), (90.0, 75.0))
-OUTER_EDGE_DISTANCES = (0.0, 0.0, 0.0, 0.0, 25.0, 5.0)
+OUTER_EDGE_POINTS = (
+    (25.0, 40.0),
+    (75.0, 40.0),
+    (50.0, 25.0),
+    (50.0, 55.0),
+    (40.0, 40.0),
+    (70.0, 50.0),
+    (20.0, 40.0),
+    (80.0, 40.0),
+    (50.0, 20.0),
+    (22.0, 21.0),
+)
+OUTER_EDGE_DISTANCES = (0.0, 0.0, 0.0, 0.0, 15.0, 5.0, 5.0, 5.0, 5.0, 5.0)
 OUTER_SLOPE_TOLERANCE = 1e-6
 SAFETY_BERM_NOISE_AMPLITUDE = 3.0
 
@@ -288,6 +306,7 @@ FEATURE_OUTER_SAMPLE_SHARE = 0.25
 
 BUILD_LAYOUT_FILE = "terraced_circle_build_layout.json"
 BUILD_OUTPUT_FILE = "quarry_build.json"
+BUILD_PLAYABLE_BOUNDS = (0.5, 0.25, 1.5, 1.75)
 CLIMB_MAIN_LANE = ("main_climb", 40.0, 0.7, 8.0, 3.0, 6.0, 12.0, "LooseDirt")
 CLIMB_MAIN_LANE_FACES = (("upper", 0.0), ("lower", 7.0))
 CLIMB_SHORT_LANE = ("short_climb", 0.0, 0.65, 8.0, 3.0, 6.0, 12.0, "Gravel")
@@ -295,6 +314,7 @@ CLIMB_SHORT_LANE_FACES = (("lower", 6.0),)
 SURFACE_NAMES = ("Dirt", "Stones", "LooseDirt", "Gravel", "MudShallow", "MudDeep", "HardDirt", "Rock", "Grass")
 SURFACE_ZONES = ("Grass", "Rock", "Gravel", "HardDirt")
 FOREST_ROAD_CLEARANCE = 4.0
+FOREST_BAND_WIDTH = 30.0
 FOREST_TRAIL = (1.5, 1.5, ((130.0, 200.0), (110.0, 300.0), (180.0, 400.0)))
 FOREST_VIEWPOINTS = (("west_viewpoint", 150.0, 8.0, 12.0, 4.5), ("north_west_viewpoint", 120.0, 8.0, 12.0, 4.5))
 ANCHOR_START_MAX_SLOPE = 0.05
@@ -354,7 +374,18 @@ ZONE_NAMES = (
     "floor",
 )
 
-FOREST_TEST = (2.0, (2.0, 1.0, ((0.0, 0.0), (1.0, 1.0))), ("test_viewpoint", 0.0, 3.0, 10.0, 4.5))
+FOREST_WIDE_BAND = 1000.0
+FOREST_NARROW_BAND = 3.0
+FOREST_TEST = (
+    2.0,
+    FOREST_WIDE_BAND,
+    (2.0, 1.0, ((0.0, 0.0), (1.0, 1.0))),
+    ("test_viewpoint", 0.0, 3.0, 10.0, 4.5),
+)
+FOREST_BAND_ROAD_WIDTH = 2.0
+FOREST_BAND_ROW = 0
+FOREST_BAND_TRAIL_COLUMNS = (18, 19)
+FOREST_BAND_ROAD_COLUMNS = (26, 27, 33, 34)
 FOREST_GRID_SHAPE = (21, 41)
 FOREST_RIM_OFFSET = 2.0
 FOREST_ROAD_COLUMN = 30
