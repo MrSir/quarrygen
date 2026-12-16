@@ -2,6 +2,7 @@ from typing import Any
 
 from quarrygen.constants import (
     LAYOUT_ANGLE_DEGREES_KEY,
+    LAYOUT_BAND_WIDTH_KEY,
     LAYOUT_CLEARANCE_KEY,
     LAYOUT_FENCE_LENGTH_KEY,
     LAYOUT_FENCE_OFFSET_KEY,
@@ -22,6 +23,7 @@ class ForestReader:
     def read(self, fields: LayoutFields) -> Forest:
         return Forest(
             fields.non_negative_number(LAYOUT_ROAD_CLEARANCE_KEY),
+            fields.positive_number(LAYOUT_BAND_WIDTH_KEY),
             self._trail(fields.section(LAYOUT_TRAIL_KEY)),
             self._viewpoints(fields),
         )
@@ -54,6 +56,7 @@ class ForestWriter:
     def write(self, forest: Forest) -> dict[str, Any]:
         return {
             LAYOUT_ROAD_CLEARANCE_KEY: forest.road_clearance,
+            LAYOUT_BAND_WIDTH_KEY: forest.band_width,
             LAYOUT_TRAIL_KEY: {
                 LAYOUT_WIDTH_KEY: forest.trail.width,
                 LAYOUT_CLEARANCE_KEY: forest.trail.clearance,

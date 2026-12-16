@@ -9,7 +9,9 @@ from quarrygen.constants import (
     HEIGHT_GRID_SPACING,
     LAYOUT_ANCHORS_KEY,
     LAYOUT_FOREST_KEY,
+    LAYOUT_MAP_KEY,
     LAYOUT_OUTER_BERM_KEY,
+    LAYOUT_PLAYABLE_BOUNDS_KEY,
     LAYOUT_ROADS_KEY,
     LAYOUT_ROOT_NAME,
     LAYOUT_SAFETY_BERM_KEY,
@@ -42,7 +44,7 @@ from quarrygen.services.geometry.grid import vertex_grid
 from quarrygen.services.geometry.grid_sampler import GridSampler
 from quarrygen.services.geometry.mask_distance import MaskDistance
 from quarrygen.services.layout.layout_fields import LayoutFormatError
-from quarrygen.services.layout.quarry_layout import Anchors, Forest, QuarryLayout, Roads
+from quarrygen.services.layout.quarry_layout import Anchors, Forest, PlayableBounds, QuarryLayout, Roads
 from quarrygen.services.outline.outline_sampler import sample_outline
 from quarrygen.services.outline.signed_distance import SignedDistanceField
 from quarrygen.services.profile.pit_height_field import PitHeightField, pit_height_field
@@ -68,6 +70,7 @@ class QuarryBuild:
     heights: FloatArray
     surfaces: SurfaceGrid
     forest_mask: UInt8Array
+    playable_bounds: PlayableBounds
     anchors: tuple[Anchor, ...]
     benchmark_route: tuple[Anchor, ...]
     trail: FloatArray
@@ -108,6 +111,7 @@ class QuarryBuilder:
             heights,
             surface_map(self._layout, self._terrain.terrace_coordinate(grid), result.featured.areas + result.roads),
             self.forest_mask(grid, result, paths),
+            self._bounds(),
             anchors,
             self.benchmark_route(result.network, paths, anchors, placer),
             self.lifted(sampler, paths.trail),
@@ -137,6 +141,7 @@ class QuarryBuilder:
             self._roads().rim_road.offset,
             MaskDistance(self._spacing),
             GridWindows(shape, self._spacing),
+            (result.network.rim_road, result.network.entrance_road),
         )
         distances = SignedDistanceField(sample_outline(self._layout.outline)).evaluate(grid)
         return mask.evaluate(distances, self.blocked(result), paths)
@@ -186,6 +191,9 @@ class QuarryBuilder:
 
     def _forest(self) -> Forest:
         return _required(self._layout.forest, LAYOUT_FOREST_KEY)
+
+    def _bounds(self) -> PlayableBounds:
+        return _required(self._layout.playable_bounds, f"{LAYOUT_MAP_KEY}.{LAYOUT_PLAYABLE_BOUNDS_KEY}")
 
     def _anchors(self) -> Anchors:
         return _required(self._layout.anchors, LAYOUT_ANCHORS_KEY)

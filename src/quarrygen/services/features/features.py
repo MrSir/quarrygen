@@ -1,6 +1,12 @@
 import numpy as np
 
-from quarrygen.constants import HEIGHT_GRID_SPACING, LAYOUT_FEATURES_KEY, LAYOUT_ROOT_NAME
+from quarrygen.constants import (
+    HEIGHT_GRID_SPACING,
+    LAYOUT_FEATURES_KEY,
+    LAYOUT_MAP_KEY,
+    LAYOUT_PLAYABLE_BOUNDS_KEY,
+    LAYOUT_ROOT_NAME,
+)
 from quarrygen.services.climbs.climb_lane import ClimbLaneGeometry
 from quarrygen.services.climbs.climb_lanes import ClimbLaneFeature, climb_lanes
 from quarrygen.services.features.feature import Feature, FeatureResult
@@ -14,7 +20,7 @@ from quarrygen.services.geometry.arrays import BoolArray, FloatArray
 from quarrygen.services.geometry.grid import vertex_grid
 from quarrygen.services.geometry.mask_distance import MaskDistance
 from quarrygen.services.layout.layout_fields import LayoutFormatError
-from quarrygen.services.layout.quarry_layout import EdgeNoise, Features, QuarryLayout
+from quarrygen.services.layout.quarry_layout import EdgeNoise, Features, PlayableBounds, QuarryLayout
 from quarrygen.services.outline.outline_sampler import sample_outline
 from quarrygen.services.profile.pit_height_field import PitHeightField, pit_height_field
 from quarrygen.services.profile.rounded_ramp import RoundedRamp
@@ -101,10 +107,15 @@ class FeatureSetBuilder:
         berm = self._features.outer_berm
         return OuterBermFeature(
             berm,
-            self._layout.map_size,
+            self._bounds(),
             vertex_grid(self._layout.map_size.width, self._layout.map_size.depth, self._spacing),
             BermGaps(berm.gap_taper, self._distance).factor(road_mask),
         )
+
+    def _bounds(self) -> PlayableBounds:
+        if self._layout.playable_bounds is None:
+            raise LayoutFormatError(f"{LAYOUT_ROOT_NAME}.{LAYOUT_MAP_KEY}.{LAYOUT_PLAYABLE_BOUNDS_KEY}", "missing")
+        return self._layout.playable_bounds
 
     def _scree_collapse(self, section: EdgeSection) -> ScreeCollapseFeature:
         scree = self._features.scree_collapse

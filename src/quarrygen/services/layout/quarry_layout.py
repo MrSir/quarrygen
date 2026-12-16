@@ -14,6 +14,14 @@ class MapSize:
 
 
 @dataclass(frozen=True)
+class PlayableBounds:
+    x_min: float
+    y_min: float
+    x_max: float
+    y_max: float
+
+
+@dataclass(frozen=True)
 class WideSpot:
     angle_degrees: float
     spread_degrees: float
@@ -262,6 +270,7 @@ class Viewpoint:
 @dataclass(frozen=True)
 class Forest:
     road_clearance: float
+    band_width: float
     trail: Trail
     viewpoints: tuple[Viewpoint, ...]
 
@@ -332,3 +341,4 @@ class QuarryLayout:
     surfaces: Surfaces | None = None
     forest: Forest | None = None
     anchors: Anchors | None = None
+    playable_bounds: PlayableBounds | None = None

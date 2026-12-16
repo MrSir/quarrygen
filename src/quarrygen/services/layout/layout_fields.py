@@ -1,3 +1,4 @@
+import math
 from typing import Any
 
 from quarrygen.constants import POINT_DIMENSIONS
@@ -67,6 +68,14 @@ class LayoutFields:
             raise LayoutFormatError(path, f"values must be greater than 0, are {list(numbers)}")
         return numbers
 
+    def numbers(self, key: str, count: int) -> tuple[float, ...]:
+        path = self.child_path(key)
+        values = self._required(key, list, "a list")
+        if len(values) != count:
+            raise LayoutFormatError(path, f"must hold {count} numbers, holds {len(values)}")
+        numbers = tuple(self._number(value, f"{path}[{index}]") for index, value in enumerate(values))
+        return numbers
+
     def text(self, key: str) -> str:
         value = self._required(key, str, "a string")
         if not value:
@@ -133,6 +142,8 @@ class LayoutFields:
     def _number(value: Any, path: str) -> float:
         if isinstance(value, bool) or not isinstance(value, (int, float)):
             raise LayoutFormatError(path, "must be a number")
+        if not math.isfinite(value):
+            raise LayoutFormatError(path, "must be finite")
         return float(value)
 
     def _required(self, key: str, expected_type: type, description: str) -> Any:
