@@ -12,7 +12,9 @@ def with_cut_faces(layout: QuarryLayout) -> QuarryLayout:
     return dataclasses.replace(layout, cut_faces=CutFaces(**CUT_FACE_VALUES))
 
 
-def test_build_places_pieces_off_every_ramp_scree_and_climb(build_layout: QuarryLayout, mocker: pytest_mock.MockerFixture) -> None:
+def test_build_places_pieces_off_every_ramp_scree_and_climb(
+    build_layout: QuarryLayout, mocker: pytest_mock.MockerFixture
+) -> None:
     open_ground = mocker.spy(QuarryBuilder, "open_ground")
 
     result = build(with_cut_faces(build_layout))

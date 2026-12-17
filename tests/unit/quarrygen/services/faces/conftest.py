@@ -32,9 +32,7 @@ def circle_face_line(toe_radius: float, lip_radius: float, rise: float) -> FaceL
 
 def circle_radii() -> FloatArray:
     rows, columns = np.mgrid[0:CUT_FACE_CIRCLE_GRID_SIZE, 0:CUT_FACE_CIRCLE_GRID_SIZE]
-    return np.asarray(
-        np.hypot(columns - CUT_FACE_CIRCLE_CENTRE[0], rows - CUT_FACE_CIRCLE_CENTRE[1]), dtype=np.float64
-    )
+    return np.asarray(np.hypot(columns - CUT_FACE_CIRCLE_CENTRE[0], rows - CUT_FACE_CIRCLE_CENTRE[1]), dtype=np.float64)
 
 
 @pytest.fixture
