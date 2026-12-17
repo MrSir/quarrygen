@@ -112,16 +112,11 @@ class FacePiecePlacer:
         base -= uphill * self._faces.sink
         span = length - self._faces.tuck + self._faces.sink
         stack = max(1, round(span / self._faces.piece_height))
+        outward = np.array([*(slot.inward * slot.rise), run]) / length
+        step = uphill * span / stack - outward * self._faces.stack_setback
         pitch = math.degrees(math.atan2(run, slot.rise))
         return tuple(
-            self.placement(
-                slot,
-                base + uphill * level * span / stack,
-                span / stack + (self._faces.overlap if level < stack - 1 else 0.0),
-                pitch,
-                generator,
-            )
-            for level in range(stack)
+            self.placement(slot, base + step * level, span / stack, pitch, generator) for level in range(stack)
         )
 
     def placement(

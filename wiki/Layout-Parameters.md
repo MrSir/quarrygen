@@ -234,7 +234,8 @@ Rock-face pieces laid over both faces.
 | `seed` | Seeds the variant choice and the jitter |
 | `straight_pieces`, `in_corner_piece`, `out_corner_piece` | Mesh names |
 | `piece_width`, `piece_height` | Size of the unscaled mesh in metres |
-| `overlap` | Metres neighbouring and stacked pieces overlap; less than `piece_width` |
+| `overlap` | Metres neighbouring pieces overlap; less than `piece_width` |
+| `stack_setback` | Metres each stacked level sits behind the one below |
 | `toe_standoff` | Metres the back plane stands in front of the Landscape face at the toe |
 | `lip_standoff` | The same at the lip; negative sits behind the face |
 | `sink`, `tuck` | Metres the piece reaches below the toe and stops short of the lip |
