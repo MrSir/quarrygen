@@ -264,7 +264,8 @@ class CutFaces:
     lip_standoff: float
     sink: float
     tuck: float
-    stack_setback: float
+    bottom_setback: float
+    max_hover: float
     clearance: float
     corner_threshold_degrees: float
     yaw_jitter_degrees: float

@@ -235,7 +235,8 @@ Rock-face pieces laid over both faces.
 | `straight_pieces`, `in_corner_piece`, `out_corner_piece` | Mesh names |
 | `piece_width`, `piece_height` | Size of the unscaled mesh in metres |
 | `overlap` | Metres neighbouring pieces overlap; less than `piece_width` |
-| `stack_setback` | Metres each stacked level sits behind the one below |
+| `bottom_setback` | Metres a raised bottom edge (an upper stack level, or a span above a ramp) is tucked behind the back plane |
+| `max_hover` | Metres a piece's back plane may stand above the Landscape; a wider overhang is trimmed off its side |
 | `toe_standoff` | Metres the back plane stands in front of the Landscape face at the toe |
 | `lip_standoff` | The same at the lip; negative sits behind the face |
 | `sink`, `tuck` | Metres the piece reaches below the toe and stops short of the lip |

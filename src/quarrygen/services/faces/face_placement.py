@@ -36,6 +36,7 @@ class FaceSlot:
     rise: float
     run: float
     turn_degrees: float
+    standoff: float
 
 
 class BlockedGround:
@@ -86,6 +87,7 @@ class FacePiecePlacer:
             float(line.at(line.lip_heights, station)) - bottom,
             max(float(np.dot(centre - line.at(line.lip, station), inward)), 0.0),
             self.turn_degrees(line.at(line.inward, station - half), line.at(line.inward, station + half), end - start),
+            self._faces.toe_standoff,
         )
 
     @staticmethod
@@ -103,24 +105,52 @@ class FacePiecePlacer:
         return straight
 
     def pieces(self, slot: FaceSlot, generator: random.Random) -> tuple[FacePlacement, ...]:
-        run = slot.run + self._faces.toe_standoff - self._faces.lip_standoff
+        run = slot.run + slot.standoff - self._faces.lip_standoff
         length = math.hypot(run, slot.rise)
         if length <= GEOMETRY_EPSILON:
             return ()
         uphill = np.array([*(-slot.inward * run), slot.rise]) / length
-        base = np.array([*(slot.centre + slot.inward * self._faces.toe_standoff), slot.bottom])
+        base = np.array([*(slot.centre + slot.inward * slot.standoff), slot.bottom])
         base -= uphill * self._faces.sink
         span = length - self._faces.tuck + self._faces.sink
         stack = max(1, round(span / self._faces.piece_height))
+        shift, share = self.support(slot, base, uphill, span)
+        if share < FACE_MIN_SPAN_RATIO:
+            return ()
+        base = base + np.array([*(slot.along * shift), 0.0])
         outward = np.array([*(slot.inward * slot.rise), run]) / length
-        step = uphill * span / stack - outward * self._faces.stack_setback
+        height = span / stack
         pitch = math.degrees(math.atan2(run, slot.rise))
-        return tuple(
-            self.placement(slot, base + step * level, span / stack, pitch, generator) for level in range(stack)
+        tucked = outward * self._faces.bottom_setback
+        tucked_pitch = pitch - math.degrees(math.atan2(self._faces.bottom_setback, height))
+        tucked_height = math.hypot(height, self._faces.bottom_setback)
+        first = self.placement(slot, base, height, share, pitch, generator)
+        return (
+            first,
+            *(
+                self.placement(
+                    slot, base + uphill * height * level - tucked, tucked_height, share, tucked_pitch, generator
+                )
+                for level in range(1, stack)
+            ),
         )
 
+    def support(self, slot: FaceSlot, base: FloatArray, uphill: FloatArray, span: float) -> tuple[float, float]:
+        half = self._faces.piece_width / 2.0
+        across = np.linspace(-half, half, math.ceil(2.0 * half / FACE_FOOTPRINT_SAMPLE_SPACING) + 1)
+        reaches = np.linspace(0.0, span, math.ceil(span / FACE_FOOTPRINT_SAMPLE_SPACING) + 1)
+        along = np.array([*slot.along, 0.0])
+        points = base + across[:, np.newaxis, np.newaxis] * along + reaches[:, np.newaxis] * uphill
+        held = np.max(points[..., 2] - self._ground.sample(points[..., :2]), axis=1) <= self._faces.max_hover
+        edges = np.flatnonzero(np.diff(np.concatenate(([False], held, [False])).astype(np.int8)))
+        if not len(edges):
+            return 0.0, 0.0
+        first, past = max(zip(edges[::2], edges[1::2], strict=True), key=lambda run: run[1] - run[0])
+        low, high = float(across[first]), float(across[past - 1])
+        return (low + high) / 2.0, (high - low) / self._faces.piece_width
+
     def placement(
-        self, slot: FaceSlot, base: FloatArray, height: float, pitch: float, generator: random.Random
+        self, slot: FaceSlot, base: FloatArray, height: float, share: float, pitch: float, generator: random.Random
     ) -> FacePlacement:
         jitter = self._faces.scale_jitter
         return FacePlacement(
@@ -132,7 +162,7 @@ class FacePiecePlacer:
             + generator.uniform(-self._faces.yaw_jitter_degrees, self._faces.yaw_jitter_degrees),
             pitch + generator.uniform(-self._faces.lean_jitter_degrees, self._faces.lean_jitter_degrees),
             (
-                1.0 + generator.uniform(-jitter, jitter),
+                share * (1.0 + generator.uniform(-jitter, jitter)),
                 1.0 + generator.uniform(-jitter, jitter),
                 height / self._faces.piece_height,
             ),
@@ -161,6 +191,7 @@ class FacePiecePlacer:
             bottom=bottom,
             rise=self.height(slot, high) - bottom,
             run=high - low,
+            standoff=slot.standoff if low < FACE_FOOTPRINT_SAMPLE_SPACING else -self._faces.bottom_setback,
         )
 
     def height(self, slot: FaceSlot, depth: float) -> float:
