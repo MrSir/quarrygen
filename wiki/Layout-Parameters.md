@@ -225,6 +225,23 @@ See [Surfaces, Forest and Anchors](Surfaces-Forest-and-Anchors#forest-mask).
 | `viewpoints[].fence_length` | > 0 | `12.0` | Length of its fence line along the rim. The viewpoint sits at the fence's middle. |
 | `viewpoints[].fence_offset` | number | `4.5` | How far back from the rim edge the fence line runs. |
 
+## `cut_faces` (optional)
+
+Rock-face pieces laid over both faces.
+
+| Field | Meaning |
+|---|---|
+| `seed` | Seeds the variant choice and the jitter |
+| `straight_pieces`, `in_corner_piece`, `out_corner_piece` | Mesh names |
+| `piece_width`, `piece_height` | Size of the unscaled mesh in metres |
+| `overlap` | Metres neighbouring and stacked pieces overlap; less than `piece_width` |
+| `toe_standoff` | Metres the back plane stands in front of the Landscape face at the toe |
+| `lip_standoff` | The same at the lip; negative sits behind the face |
+| `sink`, `tuck` | Metres the piece reaches below the toe and stops short of the lip |
+| `clearance` | Metres a piece keeps from ramps, the scree and climb lanes |
+| `corner_threshold_degrees` | Turn within one piece from which a corner piece is used |
+| `yaw_jitter_degrees`, `lean_jitter_degrees`, `scale_jitter` | Random variation; `scale_jitter` is a fraction below 1 |
+
 ## `anchors`
 
 See [Surfaces, Forest and Anchors](Surfaces-Forest-and-Anchors#anchors).

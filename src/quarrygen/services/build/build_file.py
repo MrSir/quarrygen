@@ -8,15 +8,19 @@ import numpy as np
 from quarrygen.constants import (
     BUILD_ANCHORS_KEY,
     BUILD_BENCHMARK_ROUTE_KEY,
+    BUILD_CUT_FACES_KEY,
     BUILD_FENCES_KEY,
     BUILD_FOREST_MASK_KEY,
     BUILD_FORMAT_VERSION,
     BUILD_FORMAT_VERSION_KEY,
     BUILD_HEIGHTS_KEY,
     BUILD_NAME_KEY,
+    BUILD_PIECE_KEY,
+    BUILD_PITCH_DEGREES_KEY,
     BUILD_PLAYABLE_BOUNDS_KEY,
     BUILD_POINTS_KEY,
     BUILD_POSITION_KEY,
+    BUILD_SCALE_KEY,
     BUILD_SPACING_KEY,
     BUILD_SURFACE_INDICES_KEY,
     BUILD_SURFACE_NAMES_KEY,
@@ -26,6 +30,7 @@ from quarrygen.constants import (
 )
 from quarrygen.services.anchors.anchor import Anchor
 from quarrygen.services.build.quarry_build import FenceLine, QuarryBuild
+from quarrygen.services.faces.face_placement import FacePlacement
 from quarrygen.services.layout.quarry_layout import PlayableBounds
 from quarrygen.services.surfaces.surface_map import SurfaceGrid
 
@@ -48,6 +53,7 @@ class BuildWriter:
             BUILD_FENCES_KEY: [
                 {BUILD_NAME_KEY: fence.name, BUILD_POINTS_KEY: fence.points.tolist()} for fence in build.fences
             ],
+            BUILD_CUT_FACES_KEY: [self.cut_face(placement) for placement in build.cut_faces],
         }
 
     @staticmethod
@@ -56,6 +62,16 @@ class BuildWriter:
             BUILD_NAME_KEY: anchor.name,
             BUILD_POSITION_KEY: [anchor.x, anchor.y, anchor.z],
             BUILD_YAW_DEGREES_KEY: anchor.yaw_degrees,
+        }
+
+    @staticmethod
+    def cut_face(placement: FacePlacement) -> dict[str, Any]:
+        return {
+            BUILD_PIECE_KEY: placement.piece,
+            BUILD_POSITION_KEY: [placement.x, placement.y, placement.z],
+            BUILD_YAW_DEGREES_KEY: placement.yaw_degrees,
+            BUILD_PITCH_DEGREES_KEY: placement.pitch_degrees,
+            BUILD_SCALE_KEY: list(placement.scale),
         }
 
     def write_file(self, build: QuarryBuild, path: str | os.PathLike[str]) -> None:
@@ -84,6 +100,7 @@ class BuildReader:
                 FenceLine(fence[BUILD_NAME_KEY], np.array(fence[BUILD_POINTS_KEY], dtype=np.float64))
                 for fence in data[BUILD_FENCES_KEY]
             ),
+            tuple(self.cut_face(placement) for placement in data.get(BUILD_CUT_FACES_KEY, ())),
         )
 
     @staticmethod
@@ -98,6 +115,20 @@ class BuildReader:
     def anchor(values: dict[str, Any]) -> Anchor:
         x, y, z = values[BUILD_POSITION_KEY]
         return Anchor(values[BUILD_NAME_KEY], float(x), float(y), float(z), float(values[BUILD_YAW_DEGREES_KEY]))
+
+    @staticmethod
+    def cut_face(values: dict[str, Any]) -> FacePlacement:
+        x, y, z = values[BUILD_POSITION_KEY]
+        scale_x, scale_y, scale_z = values[BUILD_SCALE_KEY]
+        return FacePlacement(
+            values[BUILD_PIECE_KEY],
+            float(x),
+            float(y),
+            float(z),
+            float(values[BUILD_YAW_DEGREES_KEY]),
+            float(values[BUILD_PITCH_DEGREES_KEY]),
+            (float(scale_x), float(scale_y), float(scale_z)),
+        )
 
     def read_file(self, path: str | os.PathLike[str]) -> QuarryBuild:
         with open(path, encoding="utf-8") as build_file:

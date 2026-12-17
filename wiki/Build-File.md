@@ -17,7 +17,8 @@
   "anchors": [{ "name": "<name>", "position": [<x m>, <y m>, <z m>], "yaw_degrees": <deg> }, ...],
   "benchmark_route": [<anchor>, ...],
   "trail": [[<x m>, <y m>, <z m>], ...],
-  "fences": [{ "name": "<viewpoint name>", "points": [[<x m>, <y m>, <z m>], ...] }, ...]
+  "fences": [{ "name": "<viewpoint name>", "points": [[<x m>, <y m>, <z m>], ...] }, ...],
+  "cut_faces": [{ "piece": "<mesh name>", "position": [<x m>, <y m>, <z m>], "yaw_degrees": <deg>, "pitch_degrees": <deg>, "scale": [<x>, <y>, <z>] }, ...]
 }
 ```
 
@@ -33,6 +34,7 @@
 | `benchmark_route` | list of anchors | The route's waypoints in order, named `benchmark_route_000` onwards. |
 | `trail` | list of `[x, y, z]` | The forest trail, from the rim road and back to it, on the terrain. |
 | `fences` | list of named polylines | One fence line per viewpoint, on the terrain, named after the viewpoint. |
+| `cut_faces` | list of placements | Rock-face pieces: mesh name, bottom centre of the back plane, the way it faces, tilt back from vertical and scale. Empty without a `cut_faces` section. |
 
 ## Grids
 
