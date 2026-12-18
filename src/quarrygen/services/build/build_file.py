@@ -21,16 +21,18 @@ from quarrygen.constants import (
     BUILD_POINTS_KEY,
     BUILD_POSITION_KEY,
     BUILD_SCALE_KEY,
+    BUILD_SIZE_KEY,
     BUILD_SPACING_KEY,
     BUILD_SURFACE_INDICES_KEY,
     BUILD_SURFACE_NAMES_KEY,
     BUILD_SURFACES_KEY,
+    BUILD_TOE_WALLS_KEY,
     BUILD_TRAIL_KEY,
     BUILD_YAW_DEGREES_KEY,
 )
 from quarrygen.services.anchors.anchor import Anchor
 from quarrygen.services.build.quarry_build import FenceLine, QuarryBuild
-from quarrygen.services.faces.face_placement import FacePlacement
+from quarrygen.services.faces.face_placement import FacePlacement, FaceWall
 from quarrygen.services.layout.quarry_layout import PlayableBounds
 from quarrygen.services.surfaces.surface_map import SurfaceGrid
 
@@ -54,6 +56,7 @@ class BuildWriter:
                 {BUILD_NAME_KEY: fence.name, BUILD_POINTS_KEY: fence.points.tolist()} for fence in build.fences
             ],
             BUILD_CUT_FACES_KEY: [self.cut_face(placement) for placement in build.cut_faces],
+            BUILD_TOE_WALLS_KEY: [self.toe_wall(wall) for wall in build.toe_walls],
         }
 
     @staticmethod
@@ -72,6 +75,14 @@ class BuildWriter:
             BUILD_YAW_DEGREES_KEY: placement.yaw_degrees,
             BUILD_PITCH_DEGREES_KEY: placement.pitch_degrees,
             BUILD_SCALE_KEY: list(placement.scale),
+        }
+
+    @staticmethod
+    def toe_wall(wall: FaceWall) -> dict[str, Any]:
+        return {
+            BUILD_POSITION_KEY: [wall.x, wall.y, wall.z],
+            BUILD_YAW_DEGREES_KEY: wall.yaw_degrees,
+            BUILD_SIZE_KEY: list(wall.size),
         }
 
     def write_file(self, build: QuarryBuild, path: str | os.PathLike[str]) -> None:
@@ -101,6 +112,7 @@ class BuildReader:
                 for fence in data[BUILD_FENCES_KEY]
             ),
             tuple(self.cut_face(placement) for placement in data.get(BUILD_CUT_FACES_KEY, ())),
+            tuple(self.toe_wall(wall) for wall in data.get(BUILD_TOE_WALLS_KEY, ())),
         )
 
     @staticmethod
@@ -128,6 +140,18 @@ class BuildReader:
             float(values[BUILD_YAW_DEGREES_KEY]),
             float(values[BUILD_PITCH_DEGREES_KEY]),
             (float(scale_x), float(scale_y), float(scale_z)),
+        )
+
+    @staticmethod
+    def toe_wall(values: dict[str, Any]) -> FaceWall:
+        x, y, z = values[BUILD_POSITION_KEY]
+        thickness, width, height = values[BUILD_SIZE_KEY]
+        return FaceWall(
+            float(x),
+            float(y),
+            float(z),
+            float(values[BUILD_YAW_DEGREES_KEY]),
+            (float(thickness), float(width), float(height)),
         )
 
     def read_file(self, path: str | os.PathLike[str]) -> QuarryBuild:

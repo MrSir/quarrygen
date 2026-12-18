@@ -17,6 +17,8 @@ from quarrygen.constants import (
     LAYOUT_SINK_KEY,
     LAYOUT_STRAIGHT_PIECES_KEY,
     LAYOUT_TOE_STANDOFF_KEY,
+    LAYOUT_TOE_WALL_HEIGHT_KEY,
+    LAYOUT_TOE_WALL_STANDOFF_KEY,
     LAYOUT_TUCK_KEY,
     LAYOUT_YAW_JITTER_KEY,
 )
@@ -56,12 +58,16 @@ class CutFacesReader:
             fields.non_negative_number(LAYOUT_YAW_JITTER_KEY),
             fields.non_negative_number(LAYOUT_LEAN_JITTER_KEY),
             scale_jitter,
+            fields.non_negative_number(LAYOUT_TOE_WALL_HEIGHT_KEY) if fields.has(LAYOUT_TOE_WALL_HEIGHT_KEY) else 0.0,
+            fields.non_negative_number(LAYOUT_TOE_WALL_STANDOFF_KEY)
+            if fields.has(LAYOUT_TOE_WALL_STANDOFF_KEY)
+            else 0.0,
         )
 
 
 class CutFacesWriter:
     def write(self, faces: CutFaces) -> dict[str, Any]:
-        return {
+        section = {
             LAYOUT_SEED_KEY: faces.seed,
             LAYOUT_STRAIGHT_PIECES_KEY: list(faces.straight_pieces),
             LAYOUT_IN_CORNER_PIECE_KEY: faces.in_corner_piece,
@@ -80,4 +86,11 @@ class CutFacesWriter:
             LAYOUT_YAW_JITTER_KEY: faces.yaw_jitter_degrees,
             LAYOUT_LEAN_JITTER_KEY: faces.lean_jitter_degrees,
             LAYOUT_SCALE_JITTER_KEY: faces.scale_jitter,
+        }
+        if not faces.toe_wall_height:
+            return section
+        return {
+            **section,
+            LAYOUT_TOE_WALL_HEIGHT_KEY: faces.toe_wall_height,
+            LAYOUT_TOE_WALL_STANDOFF_KEY: faces.toe_wall_standoff,
         }

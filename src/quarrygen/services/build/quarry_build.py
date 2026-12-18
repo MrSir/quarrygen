@@ -8,6 +8,7 @@ from quarrygen.constants import (
     ANCHOR_START_SUFFIX,
     HEIGHT_GRID_SPACING,
     LAYOUT_ANCHORS_KEY,
+    LAYOUT_CUT_FACES_KEY,
     LAYOUT_FOREST_KEY,
     LAYOUT_MAP_KEY,
     LAYOUT_OUTER_BERM_KEY,
@@ -33,8 +34,8 @@ from quarrygen.services.anchors.area_anchors import (
 from quarrygen.services.anchors.benchmark_route import BenchmarkRouteBuilder, RoutePath
 from quarrygen.services.climbs.climb_lane import ClimbLaneGeometry
 from quarrygen.services.climbs.climb_lanes import climb_lanes
-from quarrygen.services.faces.face_lines import FaceLineSurveyor
-from quarrygen.services.faces.face_placement import BlockedGround, FacePiecePlacer, FacePlacement
+from quarrygen.services.faces.face_lines import FaceLine, FaceLineSurveyor
+from quarrygen.services.faces.face_placement import BlockedGround, FacePiecePlacer, FacePlacement, FaceWall
 from quarrygen.services.features.feature import FeatureResult
 from quarrygen.services.features.features import feature_set
 from quarrygen.services.features.scree_collapse import FaceTopEdge
@@ -82,6 +83,7 @@ class QuarryBuild:
     trail: FloatArray
     fences: tuple[FenceLine, ...]
     cut_faces: tuple[FacePlacement, ...] = ()
+    toe_walls: tuple[FaceWall, ...] = ()
 
 
 @dataclass(frozen=True, eq=False)
@@ -127,11 +129,22 @@ class QuarryBuilder:
                 for viewpoint in paths.viewpoints
             ),
             self.cut_faces(result),
+            self.toe_walls(result),
         )
 
     def cut_faces(self, result: TerrainResult) -> tuple[FacePlacement, ...]:
         if self._layout.cut_faces is None:
             return ()
+        placer = self.face_placer(result)
+        return tuple(placement for face, line in enumerate(self.face_lines()) for placement in placer.place(line, face))
+
+    def toe_walls(self, result: TerrainResult) -> tuple[FaceWall, ...]:
+        if self._layout.cut_faces is None:
+            return ()
+        placer = self.face_placer(result)
+        return tuple(wall for line in self.face_lines() for wall in placer.walls(line))
+
+    def face_lines(self) -> tuple[FaceLine, ...]:
         lines = NormalLines(sample_outline(self._layout.outline))
         surveyor = FaceLineSurveyor(
             self._terrain,
@@ -139,15 +152,13 @@ class QuarryBuilder:
             NormalLineSearch(lines),
             _required(self._layout.terrace, LAYOUT_TERRACE_KEY).face_rounding,
         )
-        placer = FacePiecePlacer(
-            self._layout.cut_faces,
+        return tuple(surveyor.survey(face) for face in (UPPER_FACE_INDEX, LOWER_FACE_INDEX))
+
+    def face_placer(self, result: TerrainResult) -> FacePiecePlacer:
+        return FacePiecePlacer(
+            _required(self._layout.cut_faces, LAYOUT_CUT_FACES_KEY),
             BlockedGround(self.open_ground(result), self._spacing),
             GridSampler(result.featured.heights, self._spacing),
-        )
-        return tuple(
-            placement
-            for face in (UPPER_FACE_INDEX, LOWER_FACE_INDEX)
-            for placement in placer.place(surveyor.survey(face), face)
         )
 
     @staticmethod

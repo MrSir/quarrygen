@@ -271,6 +271,8 @@ class CutFaces:
     yaw_jitter_degrees: float
     lean_jitter_degrees: float
     scale_jitter: float
+    toe_wall_height: float = 0.0
+    toe_wall_standoff: float = 0.0
 
 
 @dataclass(frozen=True)

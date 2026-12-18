@@ -7,6 +7,8 @@ import numpy as np
 from quarrygen.constants import (
     FACE_FOOTPRINT_SAMPLE_SPACING,
     FACE_MIN_SPAN_RATIO,
+    FACE_WALL_BURIED,
+    FACE_WALL_THICKNESS,
     GEOMETRY_EPSILON,
     HEIGHT_GRID_SPACING,
 )
@@ -25,6 +27,25 @@ class FacePlacement:
     yaw_degrees: float
     pitch_degrees: float
     scale: tuple[float, float, float]
+
+
+@dataclass(frozen=True)
+class FaceWall:
+    x: float
+    y: float
+    z: float
+    yaw_degrees: float
+    size: tuple[float, float, float]
+
+
+@dataclass(frozen=True, eq=False)
+class FaceFooting:
+    base: FloatArray
+    uphill: FloatArray
+    run: float
+    span: float
+    shift: float
+    share: float
 
 
 @dataclass(frozen=True, eq=False)
@@ -59,13 +80,45 @@ class FacePiecePlacer:
 
     def place(self, line: FaceLine, face: int) -> tuple[FacePlacement, ...]:
         generator = random.Random(f"{self._faces.seed}:{face}")
+        return tuple(placement for span in self.line_spans(line) for placement in self.pieces(span, generator))
+
+    def line_spans(self, line: FaceLine) -> tuple[FaceSlot, ...]:
         count = max(1, math.ceil(line.length() / (self._faces.piece_width - self._faces.overlap)))
-        placements: list[FacePlacement] = []
-        for number in range(count):
-            for span in self.spans(self.slot(line, (number + 0.5) * line.length() / count)):
-                if span.rise > self._faces.tuck:
-                    placements.extend(self.pieces(span, generator))
-        return tuple(placements)
+        return tuple(
+            span
+            for number in range(count)
+            for span in self.spans(self.slot(line, (number + 0.5) * line.length() / count))
+            if span.rise > self._faces.tuck
+        )
+
+    def walls(self, line: FaceLine) -> tuple[FaceWall, ...]:
+        if not self._faces.toe_wall_height:
+            return ()
+        return tuple(wall for span in self.line_spans(line) if (wall := self.wall(span)) is not None)
+
+    def wall(self, slot: FaceSlot) -> FaceWall | None:
+        if slot.standoff != self._faces.toe_standoff:
+            return None
+        footing = self.footing(slot)
+        if footing is None or self.wall_blocked(slot):
+            return None
+        front = slot.standoff + self._faces.toe_wall_standoff
+        centre = slot.centre + slot.along * footing.shift + slot.inward * (front - FACE_WALL_THICKNESS / 2.0)
+        height = self._faces.toe_wall_height + FACE_WALL_BURIED
+        return FaceWall(
+            float(centre[0]),
+            float(centre[1]),
+            slot.bottom - FACE_WALL_BURIED + height / 2.0,
+            math.degrees(math.atan2(slot.inward[1], slot.inward[0])),
+            (FACE_WALL_THICKNESS, footing.share * self._faces.piece_width, height),
+        )
+
+    def wall_blocked(self, slot: FaceSlot) -> bool:
+        face = slot.standoff + self._faces.toe_wall_standoff
+        front = face + self._faces.clearance
+        back = face - FACE_WALL_THICKNESS - self._faces.clearance
+        depths = np.linspace(-front, -back, math.ceil((front - back) / FACE_FOOTPRINT_SAMPLE_SPACING) + 1)
+        return bool(np.any(self._blocked.depths(self.footprint(slot, depths))))
 
     def slot(self, line: FaceLine, station: float) -> FaceSlot:
         half = self._faces.piece_width / 2.0
@@ -104,20 +157,28 @@ class FacePiecePlacer:
             return self._faces.out_corner_piece
         return straight
 
-    def pieces(self, slot: FaceSlot, generator: random.Random) -> tuple[FacePlacement, ...]:
+    def footing(self, slot: FaceSlot) -> FaceFooting | None:
         run = slot.run + slot.standoff - self._faces.lip_standoff
         length = math.hypot(run, slot.rise)
         if length <= GEOMETRY_EPSILON:
-            return ()
+            return None
         uphill = np.array([*(-slot.inward * run), slot.rise]) / length
         base = np.array([*(slot.centre + slot.inward * slot.standoff), slot.bottom])
         base -= uphill * self._faces.sink
         span = length - self._faces.tuck + self._faces.sink
-        stack = max(1, round(span / self._faces.piece_height))
         shift, share = self.support(slot, base, uphill, span)
         if share < FACE_MIN_SPAN_RATIO:
+            return None
+        return FaceFooting(base, uphill, run, span, shift, share)
+
+    def pieces(self, slot: FaceSlot, generator: random.Random) -> tuple[FacePlacement, ...]:
+        footing = self.footing(slot)
+        if footing is None:
             return ()
-        base = base + np.array([*(slot.along * shift), 0.0])
+        run, uphill, span, share = footing.run, footing.uphill, footing.span, footing.share
+        length = math.hypot(run, slot.rise)
+        stack = max(1, round(span / self._faces.piece_height))
+        base = footing.base + np.array([*(slot.along * footing.shift), 0.0])
         outward = np.array([*(slot.inward * slot.rise), run]) / length
         height = span / stack
         pitch = math.degrees(math.atan2(run, slot.rise))

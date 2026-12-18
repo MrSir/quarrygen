@@ -239,6 +239,8 @@ Rock-face pieces laid over both faces.
 | `max_hover` | Metres a piece's back plane may stand above the Landscape; a wider overhang is trimmed off its side |
 | `toe_standoff` | Metres the back plane stands in front of the Landscape face at the toe |
 | `lip_standoff` | The same at the lip; negative sits behind the face |
+| `toe_wall_height` | Optional. Metres of upright collision wall above the ground at the foot of every face, so it cannot be ridden up; real metres whatever the piece's scale |
+| `toe_wall_standoff` | Optional. Metres the front of that wall stands in front of the back plane at the ground; set it so the front sits inside the pieces' collision at the ground and shows above it |
 | `sink`, `tuck` | Metres the piece reaches below the toe and stops short of the lip |
 | `clearance` | Metres a piece keeps from ramps, the scree and climb lanes |
 | `corner_threshold_degrees` | Turn within one piece from which a corner piece is used |
