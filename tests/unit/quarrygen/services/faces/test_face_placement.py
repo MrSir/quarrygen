@@ -4,9 +4,10 @@ import random
 
 import numpy as np
 import pytest
+import pytest_mock
 
 from quarrygen.services.faces.face_lines import FaceLine
-from quarrygen.services.faces.face_placement import BlockedGround, FacePiecePlacer, FacePlacement, FaceSlot
+from quarrygen.services.faces.face_placement import BlockedGround, FacePiecePlacer, FacePlacement, FaceSlot, FaceWall
 from quarrygen.services.geometry.arrays import BoolArray
 from quarrygen.services.geometry.grid_sampler import GridSampler
 from quarrygen.services.layout.quarry_layout import CutFaces
@@ -15,7 +16,9 @@ from tests.constants import (
     CUT_FACE_CIRCLE_CENTRE,
     CUT_FACE_CIRCLE_GRID_SIZE,
     CUT_FACE_CIRCLE_RISE,
+    CUT_FACE_CIRCLE_TOE_RADIUS,
     CUT_FACE_TIGHT_RADIUS,
+    CUT_FACE_WALL_VALUES,
     CUT_FACE_YAW_TOLERANCE_DEGREES,
 )
 from tests.unit.quarrygen.services.faces.conftest import circle_face_line, circle_radii
@@ -187,3 +190,136 @@ def test_support_trims_the_side_that_hovers(edge: int, expected: tuple[float, fl
     shift, share = placer.support(slot, np.array([50.0, 50.0, 0.0]), np.array([0.0, 1.0, 0.0]), 5.0)
 
     assert expected == pytest.approx((shift, share))
+
+
+def walled(faces: CutFaces) -> CutFaces:
+    return dataclasses.replace(faces, **CUT_FACE_WALL_VALUES)
+
+
+def walls(faces: CutFaces, line: FaceLine, ground: GridSampler, mask: BoolArray) -> tuple[FaceWall, ...]:
+    return FacePiecePlacer(walled(faces), BlockedGround(mask, 1.0), ground).walls(line)
+
+
+def covered_by(wall: FaceWall) -> list[tuple[int, int]]:
+    yaw = math.radians(wall.yaw_degrees)
+    inward = np.array([math.cos(yaw), math.sin(yaw)])
+    along = np.array([inward[1], -inward[0]])
+    centre = np.array([wall.x, wall.y])
+    return [
+        (int(round(point[1])), int(round(point[0])))
+        for across in np.linspace(-wall.size[1] / 2.0, wall.size[1] / 2.0, 11)
+        for point in [centre + along * across]
+    ]
+
+
+def wall_slot(standoff: float) -> FaceSlot:
+    return FaceSlot(np.array([50.0, 50.0]), np.array([0.0, -1.0]), np.array([1.0, 0.0]), 3.0, 9.0, 6.0, 0.0, standoff)
+
+
+def wall_placer(faces: CutFaces, mask: BoolArray) -> FacePiecePlacer:
+    return FacePiecePlacer(walled(faces), BlockedGround(mask, 1.0), GridSampler(np.full((101, 101), 3.0), 1.0))
+
+
+def test_walls_stands_none_without_a_wall_height(
+    cut_faces: CutFaces, face_line: FaceLine, face_ground: GridSampler
+) -> None:
+    placer = FacePiecePlacer(cut_faces, BlockedGround(clear_mask(), 1.0), face_ground)
+
+    assert () == placer.walls(face_line)
+
+
+def test_walls_stands_one_upright_wall_at_the_toe_of_every_span(
+    cut_faces: CutFaces, face_line: FaceLine, face_ground: GridSampler
+) -> None:
+    height, standoff = CUT_FACE_WALL_VALUES["toe_wall_height"], CUT_FACE_WALL_VALUES["toe_wall_standoff"]
+    count = math.ceil(face_line.length() / (cut_faces.piece_width - cut_faces.overlap))
+    chord_radius = CUT_FACE_CIRCLE_TOE_RADIUS * math.cos(cut_faces.piece_width / 2.0 / CUT_FACE_CIRCLE_TOE_RADIUS)
+    front_radius = chord_radius - cut_faces.toe_standoff - standoff
+
+    result = walls(cut_faces, face_line, face_ground, clear_mask())
+
+    assert count == len(result)
+    for wall in result:
+        offset = np.array([wall.x, wall.y]) - CUT_FACE_CIRCLE_CENTRE
+        thickness, width, size_height = wall.size
+        assert np.linalg.norm(offset) - thickness / 2.0 == pytest.approx(front_radius, abs=0.01)
+        assert width == pytest.approx(cut_faces.piece_width)
+        assert (wall.z - size_height / 2.0, wall.z + size_height / 2.0) == pytest.approx((-1.0, height))
+        facing = math.degrees(math.atan2(-offset[1], -offset[0]))
+        assert (wall.yaw_degrees - facing + 180.0) % 360.0 - 180.0 == pytest.approx(
+            0.0, abs=CUT_FACE_YAW_TOLERANCE_DEGREES
+        )
+
+
+def test_walls_leaves_out_the_walls_whose_foot_is_blocked(
+    cut_faces: CutFaces, face_line: FaceLine, face_ground: GridSampler
+) -> None:
+    mask = sector_mask(88.0, 89.4)
+
+    result = walls(cut_faces, face_line, face_ground, mask)
+
+    assert 0 < len(result) < len(walls(cut_faces, face_line, face_ground, clear_mask()))
+    assert not any(mask[cell] for wall in result for cell in covered_by(wall))
+
+
+def test_walls_stands_none_on_a_span_above_a_ramp(
+    cut_faces: CutFaces, face_line: FaceLine, face_ground: GridSampler
+) -> None:
+    mask = sector_mask(92.0, 92.5)
+    placer = FacePiecePlacer(walled(cut_faces), BlockedGround(mask, 1.0), face_ground)
+    spans = placer.line_spans(face_line)
+    at_the_toe = [span for span in spans if span.standoff == cut_faces.toe_standoff]
+
+    result = placer.walls(face_line)
+
+    assert len(at_the_toe) < len(spans)
+    assert len(result) == len(at_the_toe)
+
+
+def test_walls_keeps_the_toe_walls_under_a_ramp_high_up_the_face(
+    cut_faces: CutFaces, face_line: FaceLine, face_ground: GridSampler
+) -> None:
+    result = walls(cut_faces, face_line, face_ground, sector_mask(94.5, 95.0))
+
+    assert result
+    assert len(result) == len(walls(cut_faces, face_line, face_ground, clear_mask()))
+
+
+def test_walls_is_identical_for_the_same_line(
+    cut_faces: CutFaces, face_line: FaceLine, face_ground: GridSampler
+) -> None:
+    first = walls(cut_faces, face_line, face_ground, clear_mask())
+
+    assert first
+    assert first == walls(cut_faces, face_line, face_ground, clear_mask())
+
+
+def test_wall_follows_the_side_the_piece_is_trimmed_to(cut_faces: CutFaces, mocker: pytest_mock.MockerFixture) -> None:
+    placer = wall_placer(cut_faces, clear_mask())
+    mocker.patch.object(placer, "support", return_value=(-2.5, 0.5))
+
+    wall = placer.wall(wall_slot(cut_faces.toe_standoff))
+
+    assert wall is not None
+    assert (wall.x, wall.y, wall.z) == pytest.approx((47.5, 49.25, 3.25))
+    assert wall.size == pytest.approx((0.5, 5.0, 2.5))
+    assert wall.yaw_degrees == pytest.approx(-90.0)
+
+
+def test_wall_is_none_under_a_bottom_raised_off_the_toe(cut_faces: CutFaces) -> None:
+    assert wall_placer(cut_faces, clear_mask()).wall(wall_slot(-cut_faces.bottom_setback)) is None
+
+
+def test_wall_is_none_where_no_piece_is_held(cut_faces: CutFaces, mocker: pytest_mock.MockerFixture) -> None:
+    placer = wall_placer(cut_faces, clear_mask())
+    mocker.patch.object(placer, "support", return_value=(0.0, 0.0))
+
+    assert placer.wall(wall_slot(cut_faces.toe_standoff)) is None
+
+
+@pytest.mark.parametrize(("row", "blocked"), [(48, True), (50, True), (46, False), (53, False)])
+def test_wall_blocked_looks_around_where_the_wall_stands(row: int, blocked: bool, cut_faces: CutFaces) -> None:
+    mask = clear_mask()
+    mask[row, 50] = True
+
+    assert blocked == wall_placer(cut_faces, mask).wall_blocked(wall_slot(cut_faces.toe_standoff))

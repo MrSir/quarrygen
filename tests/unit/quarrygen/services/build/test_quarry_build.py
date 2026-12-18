@@ -468,6 +468,7 @@ def test_cut_faces_are_empty_without_a_cut_faces_section(
     builder, _ = quarry_builder(build_layout, mocker)
 
     assert () == builder.cut_faces(terrain_result(mocker))
+    assert () == builder.toe_walls(terrain_result(mocker))
 
 
 def test_open_ground_is_the_ramps_the_scree_and_the_lanes_only(mocker: pytest_mock.MockerFixture) -> None:

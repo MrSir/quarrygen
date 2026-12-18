@@ -472,6 +472,7 @@ CUT_FACE_VALUES: dict[str, Any] = {
     "lean_jitter_degrees": 0.0,
     "scale_jitter": 0.0,
 }
+CUT_FACE_WALL_VALUES: dict[str, Any] = {"toe_wall_height": 1.5, "toe_wall_standoff": 0.5}
 CUT_FACE_CIRCLE_CENTRE = (100.0, 100.0)
 CUT_FACE_CIRCLE_GRID_SIZE = 201
 CUT_FACE_CIRCLE_TOE_RADIUS = 90.0
