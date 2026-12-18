@@ -22,6 +22,10 @@ class ViewpointGeometry:
     trail_point: FloatArray
     fence: FloatArray
 
+    def __post_init__(self) -> None:
+        if np.allclose(self.rim_point, self.trail_point):
+            raise ValueError(f"viewpoint {self.viewpoint.name}: the trail passes through its rim point")
+
     def spur(self) -> FloatArray:
         return np.vstack([self.rim_point, self.trail_point])
 

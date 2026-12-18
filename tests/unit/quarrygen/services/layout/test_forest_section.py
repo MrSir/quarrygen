@@ -5,6 +5,7 @@ import pytest
 from quarrygen.services.layout.forest_section import ForestReader, ForestWriter
 from quarrygen.services.layout.layout_fields import LayoutFields, LayoutFormatError
 from quarrygen.services.layout.quarry_layout import Forest
+from tests.constants import VIEWPOINT_FIELDS
 
 FOREST_PATH = "layout.forest"
 
@@ -36,6 +37,7 @@ def test_read_accepts_no_viewpoints(forest_data: dict[str, Any]) -> None:
         (("road_clearance",), 0.0),
         (("trail", "clearance"), 0.0),
         (("viewpoints", 0, "fence_offset"), -2.0),
+        (("viewpoints", 0, "sign_offset"), -1.8),
     ],
 )
 def test_read_accepts_edge_values(path: tuple[str | int, ...], value: float, forest_data: dict[str, Any]) -> None:
@@ -61,7 +63,15 @@ def test_read_accepts_edge_values(path: tuple[str | int, ...], value: float, for
         (("trail", "points"), [[1.0, 2.0]], "trail.points: needs at least 2 points, has 1"),
         (("trail", "points"), [[1.0, 2.0], [3.0]], "trail.points[1]: must be a list of 2 numbers"),
         (("trail",), [], "trail: must be an object"),
+        (("trail", "surface"), "", "trail.surface: must not be empty"),
+        (("trail", "max_grade"), 0.0, "trail.max_grade: must be greater than 0.0 and less than 1.0, is 0.0"),
+        (("trail", "max_grade"), 1.0, "trail.max_grade: must be greater than 0.0 and less than 1.0, is 1.0"),
+        (("trail", "max_grade"), float("nan"), "trail.max_grade: must be finite"),
+        (("trail", "blend"), 0.0, "trail.blend: must be greater than 0, is 0.0"),
+        (("trail", "blend"), float("inf"), "trail.blend: must be finite"),
         (("viewpoints",), {}, "viewpoints: must be a list"),
+        (("viewpoints", 1, "sign_distance"), 0.0, "viewpoints[1].sign_distance: must be greater than 0, is 0.0"),
+        (("viewpoints", 1, "sign_offset"), "left", "viewpoints[1].sign_offset: must be a number"),
         (("viewpoints", 1, "name"), "", "viewpoints[1].name: must not be empty"),
         (("viewpoints", 1, "angle_degrees"), None, "viewpoints[1].angle_degrees: must be a number"),
         (("viewpoints", 1, "radius"), 0.0, "viewpoints[1].radius: must be greater than 0, is 0.0"),
@@ -94,6 +104,9 @@ def test_read_rejects_bad_values(
         ("trail", "width"),
         ("trail", "clearance"),
         ("trail", "points"),
+        ("trail", "surface"),
+        ("trail", "max_grade"),
+        ("trail", "blend"),
     ],
 )
 def test_read_rejects_missing_values(path: tuple[str, ...], forest_data: dict[str, Any]) -> None:
@@ -108,7 +121,7 @@ def test_read_rejects_missing_values(path: tuple[str, ...], forest_data: dict[st
     assert f"{FOREST_PATH}.{'.'.join(path)}: missing" == str(error_info.value)
 
 
-@pytest.mark.parametrize("key", ["name", "angle_degrees", "radius", "fence_length", "fence_offset"])
+@pytest.mark.parametrize("key", VIEWPOINT_FIELDS)
 def test_read_rejects_a_viewpoint_missing_a_value(key: str, forest_data: dict[str, Any]) -> None:
     del forest_data["viewpoints"][0][key]
 

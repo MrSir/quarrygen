@@ -173,12 +173,28 @@ def test_entrance_anchor_builder_build_places_the_boom_gate_then_the_free_roam_s
 
 def test_viewpoint_anchors_face_the_pit_centre_from_the_rim_point(mocker: pytest_mock.MockerFixture) -> None:
     viewpoint = ViewpointGeometry(
-        Viewpoint("east_viewpoint", 0.0, 8.0, 12.0, 4.5), np.array([300.0, 250.0]), np.zeros(2), np.zeros((2, 2))
+        Viewpoint("east_viewpoint", 0.0, 8.0, 12.0, 4.5, 9.5, 1.8),
+        np.array([300.0, 250.0]),
+        np.zeros(2),
+        np.zeros((2, 2)),
     )
 
     result = ViewpointAnchors(placer(mocker), np.array([250.0, 250.0])).build(viewpoint)
 
     assert ("east_viewpoint", (300.0, 250.0), pytest.approx(180.0)) == result
+
+
+def test_viewpoint_anchors_put_the_sign_beside_the_spur_facing_the_trail(mocker: pytest_mock.MockerFixture) -> None:
+    viewpoint = ViewpointGeometry(
+        Viewpoint("east_viewpoint", 0.0, 8.0, 12.0, 4.5, 9.5, 1.8),
+        np.array([300.0, 250.0]),
+        np.array([300.0, 280.0]),
+        np.zeros((2, 2)),
+    )
+
+    result = ViewpointAnchors(placer(mocker), np.array([250.0, 250.0])).sign(viewpoint)
+
+    assert ("east_viewpoint_sign", pytest.approx((298.2, 259.5)), pytest.approx(90.0)) == result
 
 
 def test_start_slope_check_accepts_starts_at_or_under_the_limit(mocker: pytest_mock.MockerFixture) -> None:

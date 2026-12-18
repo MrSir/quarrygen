@@ -99,6 +99,7 @@ def anchor_classes(mocker: pytest_mock.MockerFixture) -> dict[str, Any]:
     patched["PickUpAnchors"].return_value.build.return_value = (anchor("pick_up_start"),)
     patched["EntranceAnchorBuilder"].return_value.build.return_value = (anchor("boom_gate"),)
     patched["ViewpointAnchors"].return_value.build.side_effect = lambda viewpoint: anchor(viewpoint)
+    patched["ViewpointAnchors"].return_value.sign.side_effect = lambda viewpoint: anchor(f"{viewpoint}_sign")
     return patched
 
 
@@ -143,14 +144,24 @@ def test_forest_paths_build_the_trail_from_the_rim_road_and_the_viewpoints_on_th
 ) -> None:
     patched = {
         name: mocker.patch(f"{QUARRY_BUILD}.{name}")
-        for name in ("ForestPathBuilder", "TrailBuilder", "ViewpointBuilder")
+        for name in (
+            "ForestPathBuilder",
+            "TrailBuilder",
+            "ViewpointBuilder",
+            "RoadPaths",
+            "NormalLines",
+            "sample_outline",
+        )
     }
     network = mocker.MagicMock()
     builder, parts = quarry_builder(build_layout, mocker)
 
     result = builder.forest_paths(network)
 
-    patched["TrailBuilder"].assert_called_once_with(network.rim_road.centreline)
+    patched["sample_outline"].assert_called_once_with(build_layout.outline)
+    patched["NormalLines"].assert_called_once_with(patched["sample_outline"].return_value)
+    patched["RoadPaths"].assert_called_once_with(patched["NormalLines"].return_value)
+    patched["TrailBuilder"].assert_called_once_with(network.rim_road.centreline, patched["RoadPaths"].return_value)
     patched["ViewpointBuilder"].assert_called_once_with(parts["top_edge"])
     patched["ForestPathBuilder"].assert_called_once_with(
         patched["TrailBuilder"].return_value, patched["ViewpointBuilder"].return_value
@@ -216,7 +227,7 @@ def test_forest_mask_needs_a_roads_section(build_layout: QuarryLayout, mocker: p
 
 
 def test_build_needs_the_playable_bounds(build_layout: QuarryLayout, mocker: pytest_mock.MockerFixture) -> None:
-    for name in ("terrain", "forest_paths", "anchors", "forest_mask", "benchmark_route", "lifted"):
+    for name in ("terrain", "forest_paths", "with_trail", "anchors", "forest_mask", "benchmark_route", "lifted"):
         mocker.patch(f"{QUARRY_BUILD}.QuarryBuilder.{name}")
     mocker.patch(f"{QUARRY_BUILD}.vertex_grid")
     mocker.patch(f"{QUARRY_BUILD}.surface_map")
@@ -241,6 +252,32 @@ def test_blocked_is_every_road_and_both_berms_but_no_other_feature(mocker: pytes
     np.testing.assert_array_equal(
         [[True, False, False, False], [False, True, False, False], [False, False, False, True]], result
     )
+
+
+def test_with_trail_carves_the_trail_clear_of_the_road_and_berm_footprints(
+    build_layout: QuarryLayout, forest: Forest, roads: Roads, mocker: pytest_mock.MockerFixture
+) -> None:
+    carver = mocker.patch(f"{QUARRY_BUILD}.TrailCarver")
+    carved = carver.return_value.carve.return_value
+    carved.heights = np.ones(SHAPE)
+    result_terrain = terrain_result(mocker, (area("safety_berm", (1, 1)), area("start_pad", (2, 2))))
+    paths = mocker.MagicMock()
+    builder, _ = quarry_builder(build_layout, mocker)
+
+    result = builder.with_trail(result_terrain, paths)
+
+    carver.assert_called_once_with(forest, roads.crossfall, COARSE_HEIGHT_SPACING)
+    heights, given_paths, given_roads, footprints, berms = carver.return_value.carve.call_args.args
+    assert result_terrain.featured.heights is heights
+    assert (paths, result_terrain.network.carve_order()) == (given_paths, given_roads)
+    np.testing.assert_array_equal(result_terrain.roads[0].mask, footprints)
+    np.testing.assert_array_equal(result_terrain.featured.areas[0].mask, berms)
+    assert carved.heights is result.featured.heights
+    assert (result_terrain.featured.areas, carved.areas) == (result.featured.areas, result.trails)
+
+
+def test_footprints_of_no_areas_are_empty() -> None:
+    np.testing.assert_array_equal(np.zeros(SHAPE, dtype=np.bool_), QuarryBuilder.footprints((), SHAPE))
 
 
 def test_anchors_place_climbs_courses_pick_up_entrance_then_viewpoints(
@@ -271,6 +308,8 @@ def test_anchors_place_climbs_courses_pick_up_entrance_then_viewpoints(
         "boom_gate",
         "west",
         "north",
+        "west_sign",
+        "north_sign",
     ] == [found.name for found in result]
 
 
@@ -372,9 +411,15 @@ def test_build_puts_together_heights_surfaces_forest_anchors_route_trail_and_fen
     result_terrain = terrain_result(mocker, (area("start_pad", (1, 2)),))
     methods = {
         name: mocker.patch(f"{QUARRY_BUILD}.QuarryBuilder.{name}")
-        for name in ("terrain", "forest_paths", "anchors", "forest_mask", "benchmark_route", "lifted")
+        for name in ("terrain", "forest_paths", "with_trail", "anchors", "forest_mask", "benchmark_route", "lifted")
     }
     methods["terrain"].return_value = result_terrain
+    trailed = dataclasses.replace(
+        result_terrain,
+        featured=FeatureResult(np.ones(SHAPE), result_terrain.featured.areas),
+        trails=(area("trail", (2, 2)),),
+    )
+    methods["with_trail"].return_value = trailed
     viewpoint = mocker.MagicMock()
     viewpoint.viewpoint.name = "west_viewpoint"
     methods["forest_paths"].return_value.viewpoints = (viewpoint,)
@@ -390,21 +435,22 @@ def test_build_puts_together_heights_surfaces_forest_anchors_route_trail_and_fen
         build_layout.map_size.width, build_layout.map_size.depth, COARSE_HEIGHT_SPACING
     )
     methods["forest_paths"].assert_called_once_with(result_terrain.network)
-    patched["AnchorPlacer"].assert_called_once_with(result_terrain.featured.heights, COARSE_HEIGHT_SPACING)
-    methods["anchors"].assert_called_once_with(result_terrain, paths, patched["AnchorPlacer"].return_value)
+    methods["with_trail"].assert_called_once_with(result_terrain, paths)
+    patched["AnchorPlacer"].assert_called_once_with(trailed.featured.heights, COARSE_HEIGHT_SPACING)
+    methods["anchors"].assert_called_once_with(trailed, paths, patched["AnchorPlacer"].return_value)
     parts["terrain"].terrace_coordinate.assert_called_once_with(grid)
     patched["surface_map"].assert_called_once_with(
         build_layout,
         parts["terrain"].terrace_coordinate.return_value,
-        result_terrain.featured.areas + result_terrain.roads,
+        trailed.featured.areas + trailed.trails + trailed.roads,
     )
-    methods["forest_mask"].assert_called_once_with(grid, result_terrain, paths)
+    methods["forest_mask"].assert_called_once_with(grid, trailed, paths)
     methods["benchmark_route"].assert_called_once_with(
-        result_terrain.network, paths, methods["anchors"].return_value, patched["AnchorPlacer"].return_value
+        trailed.network, paths, methods["anchors"].return_value, patched["AnchorPlacer"].return_value
     )
     assert (
         COARSE_HEIGHT_SPACING,
-        result_terrain.featured.heights,
+        trailed.featured.heights,
         patched["surface_map"].return_value,
         methods["forest_mask"].return_value,
         build_layout.playable_bounds,

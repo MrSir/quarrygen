@@ -328,7 +328,10 @@
           180.0,
           400.0
         ]
-      ]
+      ],
+      "surface": "LooseDirt",
+      "max_grade": 0.15,
+      "blend": 1.5
     },
     "viewpoints": [
       {
@@ -336,14 +339,18 @@
         "angle_degrees": 150.0,
         "radius": 8.0,
         "fence_length": 12.0,
-        "fence_offset": 4.5
+        "fence_offset": 4.5,
+        "sign_distance": 9.5,
+        "sign_offset": 1.8
       },
       {
         "name": "north_west_viewpoint",
         "angle_degrees": 120.0,
         "radius": 8.0,
         "fence_length": 12.0,
-        "fence_offset": 4.5
+        "fence_offset": 4.5,
+        "sign_distance": 9.5,
+        "sign_offset": 1.8
       }
     ]
   },

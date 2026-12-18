@@ -75,26 +75,34 @@ class TrailCarver:
         trail = self._forest.trail
         main = self._road(TRAIL_PATH_NAME, paths.trail, heights, roads, self._crossfall)
         carved = self._bench(heights, main, trail, protected)
+        junction = Road(main.name, main.surface, main.centreline, 2.0 * self._flat(), main.height_rule)
+        spur_protected = protected | self._within(main.centreline, self._flat(), heights.shape)
         areas = [self._area(TRAIL_PATH_NAME, paths.trail, heights.shape)]
         for viewpoint in paths.viewpoints:
             spur = self._spur(viewpoint)
             clear = self._before_berm(spur, berms)
             if len(clear) > 1:
                 road = self._road(
-                    viewpoint.viewpoint.name + TRAIL_SPUR_SUFFIX, clear, carved, (*roads, main), self._crossfall
+                    viewpoint.viewpoint.name + TRAIL_SPUR_SUFFIX, clear, carved, (*roads, junction), self._crossfall
                 )
-                carved = self._bench(carved, road, trail, protected)
+                carved = self._bench(carved, road, trail, spur_protected)
             areas.append(self._area(viewpoint.viewpoint.name + TRAIL_SPUR_SUFFIX, spur, heights.shape))
         return TrailResult(carved, tuple(areas))
 
     def _area(self, name: str, centreline: FloatArray, shape: tuple[int, ...]) -> SurfaceArea:
         trail = self._forest.trail
-        half_width = trail.width / 2.0
-        window = GridWindows(shape, self._spacing).around(centreline, half_width)
+        return SurfaceArea(name, trail.surface, self._within(centreline, trail.width / 2.0, shape))
+
+    def _within(self, centreline: FloatArray, reach: float, shape: tuple[int, ...]) -> BoolArray:
+        window = GridWindows(shape, self._spacing).around(centreline, reach)
         mask = np.zeros(shape, dtype=np.bool_)
-        distances = PolylineDistance(centreline).project(window.points, half_width).distances
-        mask[window.rows, window.columns] = distances <= half_width
-        return SurfaceArea(name, trail.surface, mask)
+        mask[window.rows, window.columns] = (
+            PolylineDistance(centreline).project(window.points, reach).distances <= reach
+        )
+        return mask
+
+    def _flat(self) -> float:
+        return max(self._forest.trail.width / 2.0, self._spacing * math.sqrt(2.0))
 
     def _road(
         self,
@@ -121,8 +129,7 @@ class TrailCarver:
         return centreline[: int(np.argmax(inside))] if inside.any() else centreline
 
     def _bench(self, heights: FloatArray, road: Road, trail: Trail, protected: BoolArray) -> FloatArray:
-        flat = max(trail.width / 2.0, self._spacing * math.sqrt(2.0))
-        reach = flat + trail.blend
+        reach = self._flat() + trail.blend
         window = GridWindows(heights.shape, self._spacing).around(road.centreline, reach)
         projection = PolylineDistance(road.centreline).project(window.points, reach)
         target = np.interp(projection.stations, road.stations(), road.heights())

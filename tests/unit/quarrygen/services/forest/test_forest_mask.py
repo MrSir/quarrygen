@@ -89,10 +89,18 @@ def test_nearest_point_is_the_closest_point_on_the_polyline(
     np.testing.assert_allclose(expected, nearest_point(np.asarray(BENT_PATH), np.asarray(point)))
 
 
-def test_trail_builder_joins_each_end_of_the_trail_to_the_nearest_rim_road_point() -> None:
-    result = TrailBuilder(np.asarray(RIM_ROAD_SQUARE)).build(Trail(1.5, 1.5, ((50.0, -20.0), (150.0, 50.0))))
+def test_trail_builder_joins_each_end_of_the_trail_to_the_nearest_rim_road_point(
+    mocker: pytest_mock.MockerFixture,
+) -> None:
+    road_paths = mocker.MagicMock()
 
-    np.testing.assert_allclose([[50.0, 0.0], [50.0, -20.0], [150.0, 50.0], [100.0, 50.0]], result)
+    result = TrailBuilder(np.asarray(RIM_ROAD_SQUARE), road_paths).build(
+        Trail(1.5, 1.5, ((50.0, -20.0), (150.0, 50.0)), "LooseDirt", 0.15, 1.5)
+    )
+
+    (joined,) = road_paths.polyline.call_args.args
+    np.testing.assert_allclose([[50.0, 0.0], [50.0, -20.0], [150.0, 50.0], [100.0, 50.0]], joined)
+    assert road_paths.polyline.return_value == result
 
 
 def test_viewpoint_builder_puts_the_rim_point_mid_way_along_the_upper_face_top(
@@ -136,7 +144,10 @@ def test_forest_path_builder_builds_the_trail_then_each_viewpoint_on_it(mocker: 
     viewpoints = mocker.MagicMock()
     viewpoints.build.side_effect = lambda viewpoint, _: ("viewpoint", viewpoint.name)
     forest = Forest(
-        FOREST.road_clearance, FOREST.band_width, FOREST.trail, (VIEWPOINT, Viewpoint("other", 10.0, 3.0, 10.0, 4.5))
+        FOREST.road_clearance,
+        FOREST.band_width,
+        FOREST.trail,
+        (VIEWPOINT, Viewpoint("other", 10.0, 3.0, 10.0, 4.5, 6.0, 1.0)),
     )
 
     result = ForestPathBuilder(trails, viewpoints).build(forest)
