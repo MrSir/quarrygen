@@ -460,3 +460,30 @@ def test_build_wires_the_builder_on_the_pit_terrain_and_its_top_edge(
         build_layout, terrain, patched["FaceTopEdge"].return_value, expected_spacing
     )
     assert patched["QuarryBuilder"].return_value.build.return_value == result
+
+
+def test_cut_faces_are_empty_without_a_cut_faces_section(
+    build_layout: QuarryLayout, mocker: pytest_mock.MockerFixture
+) -> None:
+    builder, _ = quarry_builder(build_layout, mocker)
+
+    assert () == builder.cut_faces(terrain_result(mocker))
+    assert () == builder.toe_walls(terrain_result(mocker))
+
+
+def test_open_ground_is_the_ramps_the_scree_and_the_lanes_only(mocker: pytest_mock.MockerFixture) -> None:
+    ramp, shelf_link, road = area("floor_ramp", (0, 0)), area("link", (0, 1)), area("rim_road", (0, 2))
+    scree, lane, berm = area("scree_collapse", (1, 0)), area("main_climb", (1, 1)), area("safety_berm", (1, 2))
+    result = mocker.MagicMock()
+    result.network.ramps.return_value = (ramp,)
+    result.network.links.return_value = (shelf_link,)
+    result.roads = (ramp, shelf_link, road)
+    result.featured.areas = (scree, lane, berm)
+    result.featured.heights = np.zeros(ramp.mask.shape)
+    climb = mocker.MagicMock()
+    climb.lane.name = "main_climb"
+    result.lanes = (climb,)
+
+    mask = QuarryBuilder.open_ground(result)
+
+    np.testing.assert_array_equal(ramp.mask | shelf_link.mask | scree.mask | lane.mask, mask)

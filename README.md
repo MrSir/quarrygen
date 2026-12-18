@@ -106,6 +106,13 @@ Errors print `error: <message>` and exit with 1: a missing file, invalid JSON, a
       "name": "<anchor name>", "angle_degrees": <deg>, "radius": <m>, "fence_length": <m>, "fence_offset": <m>
     }, ...]
   },
+  "cut_faces": {
+    "seed": <whole number>,
+    "straight_pieces": ["<mesh name>", ...], "in_corner_piece": "<mesh name>", "out_corner_piece": "<mesh name>",
+    "piece_width": <m>, "piece_height": <m>, "overlap": <m>,
+    "toe_standoff": <m>, "toe_wall_height": <m>, "toe_wall_standoff": <m>, "lip_standoff": <m>, "sink": <m>, "tuck": <m>, "bottom_setback": <m>, "max_hover": <m>, "clearance": <m>,
+    "corner_threshold_degrees": <deg>, "yaw_jitter_degrees": <deg>, "lean_jitter_degrees": <deg>, "scale_jitter": <fraction>
+  },
   "anchors": {
     "start_max_slope": <rise over run>,
     "entrance": { "boom_gate": <m>, "free_roam_start": <m> },
@@ -124,7 +131,7 @@ Errors print `error: <message>` and exit with 1: a missing file, invalid JSON, a
 
 Coordinates are metres, origin at the map's south-west corner, x east, y north. The outline needs at least 3 points, each inside the map, with no point repeating the next one. The spline passes through every point and closes back to the first.
 
-`terrace`, `hillside`, `edge_noise`, `roads`, `features`, `climbs`, `surfaces`, `forest` and `anchors` are optional; heights need `terrace`, roads need `terrace` and `roads`, features need all three (climb lanes are added when `climbs` is there), and `build` needs every section.
+`terrace`, `hillside`, `edge_noise`, `roads`, `features`, `climbs`, `surfaces`, `forest`, `cut_faces` and `anchors` are optional; heights need `terrace`, roads need `terrace` and `roads`, features need all three (climb lanes are added when `climbs` is there), and `build` needs every section except `cut_faces`.
 
 - `terrace`: the floor is level at `floor_height`; the shelf is level one lower bench above it; the rim is one upper bench above the shelf. Each face starts `face_rounding` metres inside the outline, falls at `face_slope`, and has its top and toe rounded over `face_rounding` metres either side. The rounding must be less than half the narrowest face width, and `shelf_width.min` at least twice the rounding.
 - `shelf_width`: the shelf is `min` wide and widens towards `max` at each wide spot, a bump centred on `angle_degrees` (counter-clockwise from east, round the outline's centroid) with a spread of `spread_degrees`.
@@ -145,6 +152,7 @@ Coordinates are metres, origin at the map's south-west corner, x east, y north. 
   - `outer_berm`: within `width` of every map edge the ground rises towards the edge: the slope grows from 0 to `slope` over the first `curve_length` metres and then stays at `slope`. Like the safety berm it is cut away over road footprints, with a `gap_taper`, so the entrance road comes through it.
 - `climbs`: each lane is a straight strip `width` wide up the wall, along the outline's inward normal at the outline point nearest `angle_degrees` (so it is perpendicular to the wall). On each listed face it climbs at `grade` from its foot, `foot_offset` metres past the face's toe (positive: out onto the ground below, as a fill), to the face's top height, cutting into the ground behind the top edge where needed, then stays level for `run_out` metres. The sides and the ends blend into the terrain over `blend` metres. A lane over two faces leaves the shelf between them as it is. Lanes are added after the start pad and before the safety berm; the berm is cut away over each lane and `blend` beyond it, tapering back over its `gap_taper`. Road footprints are left as they are. The lane blends back to a road over `blend`, shortened to the room left between the road and the lane's slope, so the slope itself keeps its `grade` and the blend lies in the run-out (or past the foot). Each lane's area is the strip within `width / 2` of its line, from the start of the run-out to the foot, named after the lane.
 - `surfaces`: `names` is the full list of surface names an engine knows; every surface in the layout must be one of them, and the surface grid holds indices into this list. `zones` names the default surface by terrace zone: `outside` the pit, on the `face`s, on the `shelf` and on the `floor`. The surface map applies, in order (later wins): the zones, every feature area (lobe, scree, heaps, start pad, climb lanes, safety berm, outer berm), then every road area (roads, then ramps).
+- `cut_faces`: rock-face pieces laid over both faces. The toe line of each face is walked at `piece_width - overlap`. A piece is tilted back so that its back plane runs from `sink` below the toe to `tuck` below the lip, `toe_standoff` in front of the Landscape at the toe and `lip_standoff` at the lip (negative sits behind it, which closes the slit under the lip); a face longer than about one `piece_height` is covered by a stack, the bottom edge of each upper level tucked `bottom_setback` back so it does not overhang the one below. A span above a ramp starts `bottom_setback` behind the Landscape so its bottom edge is buried, and a side standing more than `max_hover` above the Landscape is trimmed off. A wall turning by at least `corner_threshold_degrees` within one piece takes a corner piece. With `toe_wall_height` above 0 every span that starts at the toe also gets an upright box of that height (the toe wall), its front `toe_wall_standoff` in front of the back plane at the ground, so a face cannot be ridden up; it is in real metres whatever the piece's scale, and is left out where it would touch blocked ground. A span whose footprint, widened by `clearance`, touches a ramp or its links, the scree collapse or a climb lane gets no piece. Mesh names are names only; a piece's origin is at the bottom centre of its back plane. Missing means no pieces.
 - `forest`: the forest mask is 1 where a vertex is farther outside the outline than the rim road's `offset`, and 0 everywhere else. It is also 0 within `road_clearance` of every road footprint and both berms, within `width / 2 + clearance` of the trail and of each viewpoint's spur, and within `radius` of each viewpoint.
   - `trail`: a polyline through `points`, with an extra point at each end on the rim road's centreline (the point nearest the first and the last point), so it leaves and rejoins the rim road.
   - `viewpoints`: each is on the rim edge, at the middle of a `fence_length` stretch of the noisy rim centred on the outline point nearest `angle_degrees`. Its spur is a straight line from there to the nearest point of the trail. Its fence line runs `fence_length` along the rim, `fence_offset` metres back from the edge.
@@ -163,7 +171,7 @@ src/quarrygen/
   cli/app.py          Typer CLI: outline, build
   constants.py        shared generic constants
   units.py            unit conversions
-  services/<name>/    pure-Python core: geometry, layout, outline, profile, roads, features, climbs, surfaces, forest, anchors, build
+  services/<name>/    pure-Python core: geometry, layout, outline, profile, roads, features, climbs, surfaces, forest, faces, anchors, build
 ```
 
 Python API:
@@ -178,7 +186,7 @@ Python API:
 - `quarrygen.services.surfaces.surface_map`: `surface_map(layout, terrace_coordinates, areas)` returns a `SurfaceGrid` (`names`, and `indices` into them per vertex; `name_grid()` gives the names).
 - `quarrygen.services.forest.forest_mask`: `ForestPathBuilder` lays out the trail and viewpoints (`ForestPaths`); `ForestMask.evaluate(signed_distances, blocked, paths)` returns the mask as a 0/1 `uint8` grid.
 - `quarrygen.services.anchors`: `Anchor(name, x, y, z, yaw_degrees)` in `anchor`; the area, entrance and viewpoint anchor builders in `area_anchors`; `BenchmarkRouteBuilder` in `benchmark_route`.
-- `quarrygen.services.build.quarry_build`: `build(layout, spacing=1.0) -> QuarryBuild` with `heights`, `surfaces`, `forest_mask`, `anchors`, `benchmark_route`, `trail` (x, y, z rows) and `fences` (one `FenceLine` per viewpoint). The same layout always gives the same build.
+- `quarrygen.services.build.quarry_build`: `build(layout, spacing=1.0) -> QuarryBuild` with `heights`, `surfaces`, `forest_mask`, `anchors`, `benchmark_route`, `trail` (x, y, z rows) `fences` (one `FenceLine` per viewpoint) and `cut_faces` (`FacePlacement` rows; `yaw_degrees` is the way the piece faces, `pitch_degrees` its tilt back from vertical) and `toe_walls` (`FaceWall` rows: box centre, facing and thickness, width, height). The same layout always gives the same build.
 - `quarrygen.services.build.build_file`: `to_json(build, path)` and `load_build(path)`.
 - `quarrygen.services.profile.terrace_profile`: `terrace_height(distance, shelf_widths, (upper_bench, lower_bench), face_slope, face_rounding)` maps signed distance to height above the floor; `TerraceProfile` also gives the face weight used by the face noise.
 
@@ -187,7 +195,7 @@ Python API:
 
 ```
 {
-  "format_version": 1,
+  "format_version": 4,
   "spacing": <m between vertices>,
   "heights": [[<m>, ...], ...],
   "surfaces": { "names": ["<surface name>", ...], "indices": [[<index into names>, ...], ...] },
@@ -195,7 +203,9 @@ Python API:
   "anchors": [{ "name": "<name>", "position": [<x m>, <y m>, <z m>], "yaw_degrees": <deg> }, ...],
   "benchmark_route": [<anchor>, ...],
   "trail": [[<x m>, <y m>, <z m>], ...],
-  "fences": [{ "name": "<viewpoint name>", "points": [[<x m>, <y m>, <z m>], ...] }, ...]
+  "fences": [{ "name": "<viewpoint name>", "points": [[<x m>, <y m>, <z m>], ...] }, ...],
+  "cut_faces": [{ "piece": "<mesh name>", "position": [<x m>, <y m>, <z m>], "yaw_degrees": <deg>, "pitch_degrees": <deg>, "scale": [<x>, <y>, <z>] }, ...],
+  "toe_walls": [{ "position": [<x m>, <y m>, <z m>], "yaw_degrees": <deg>, "size": [<thickness m>, <width m>, <height m>] }, ...]
 }
 ```
 

@@ -17,13 +17,15 @@
   "anchors": [{ "name": "<name>", "position": [<x m>, <y m>, <z m>], "yaw_degrees": <deg> }, ...],
   "benchmark_route": [<anchor>, ...],
   "trail": [[<x m>, <y m>, <z m>], ...],
-  "fences": [{ "name": "<viewpoint name>", "points": [[<x m>, <y m>, <z m>], ...] }, ...]
+  "fences": [{ "name": "<viewpoint name>", "points": [[<x m>, <y m>, <z m>], ...] }, ...],
+  "cut_faces": [{ "piece": "<mesh name>", "position": [<x m>, <y m>, <z m>], "yaw_degrees": <deg>, "pitch_degrees": <deg>, "scale": [<x>, <y>, <z>] }, ...],
+  "toe_walls": [{ "position": [<x m>, <y m>, <z m>], "yaw_degrees": <deg>, "size": [<thickness m>, <width m>, <height m>] }, ...]
 }
 ```
 
 | Key | Type | Meaning |
 |---|---|---|
-| `format_version` | whole number | The build file format version, currently 1. |
+| `format_version` | whole number | The build file format version, currently 4. |
 | `spacing` | number | Metres between vertices. `1.0` from the CLI. |
 | `heights` | rows × columns numbers | The final terrain height at every vertex, in metres. |
 | `surfaces.names` | list of strings | The layout's `surfaces.names`, in the same order. |
@@ -33,6 +35,8 @@
 | `benchmark_route` | list of anchors | The route's waypoints in order, named `benchmark_route_000` onwards. |
 | `trail` | list of `[x, y, z]` | The forest trail, from the rim road and back to it, on the terrain. |
 | `fences` | list of named polylines | One fence line per viewpoint, on the terrain, named after the viewpoint. |
+| `cut_faces` | list of placements | Rock-face pieces: mesh name, bottom centre of the back plane, the way it faces, tilt back from vertical and scale. Empty without a `cut_faces` section. |
+| `toe_walls` | list of boxes | Upright collision walls at the foot of the cut faces: box centre, the way it faces, and thickness, width and height in metres. Empty without `toe_wall_height`. |
 
 ## Grids
 

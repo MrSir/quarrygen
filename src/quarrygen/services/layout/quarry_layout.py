@@ -252,6 +252,30 @@ class Surfaces:
 
 
 @dataclass(frozen=True)
+class CutFaces:
+    seed: int
+    straight_pieces: tuple[str, ...]
+    in_corner_piece: str
+    out_corner_piece: str
+    piece_width: float
+    piece_height: float
+    overlap: float
+    toe_standoff: float
+    lip_standoff: float
+    sink: float
+    tuck: float
+    bottom_setback: float
+    max_hover: float
+    clearance: float
+    corner_threshold_degrees: float
+    yaw_jitter_degrees: float
+    lean_jitter_degrees: float
+    scale_jitter: float
+    toe_wall_height: float = 0.0
+    toe_wall_standoff: float = 0.0
+
+
+@dataclass(frozen=True)
 class Trail:
     width: float
     clearance: float
@@ -342,3 +366,4 @@ class QuarryLayout:
     forest: Forest | None = None
     anchors: Anchors | None = None
     playable_bounds: PlayableBounds | None = None
+    cut_faces: CutFaces | None = None

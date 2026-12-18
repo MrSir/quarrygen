@@ -8,6 +8,7 @@ from quarrygen.constants import (
     ANCHOR_START_SUFFIX,
     HEIGHT_GRID_SPACING,
     LAYOUT_ANCHORS_KEY,
+    LAYOUT_CUT_FACES_KEY,
     LAYOUT_FOREST_KEY,
     LAYOUT_MAP_KEY,
     LAYOUT_OUTER_BERM_KEY,
@@ -15,7 +16,11 @@ from quarrygen.constants import (
     LAYOUT_ROADS_KEY,
     LAYOUT_ROOT_NAME,
     LAYOUT_SAFETY_BERM_KEY,
+    LAYOUT_SCREE_COLLAPSE_KEY,
+    LAYOUT_TERRACE_KEY,
+    LOWER_FACE_INDEX,
     TRAIL_PATH_NAME,
+    UPPER_FACE_INDEX,
 )
 from quarrygen.services.anchors.anchor import Anchor, AnchorPlacer
 from quarrygen.services.anchors.area_anchors import (
@@ -29,6 +34,8 @@ from quarrygen.services.anchors.area_anchors import (
 from quarrygen.services.anchors.benchmark_route import BenchmarkRouteBuilder, RoutePath
 from quarrygen.services.climbs.climb_lane import ClimbLaneGeometry
 from quarrygen.services.climbs.climb_lanes import climb_lanes
+from quarrygen.services.faces.face_lines import FaceLine, FaceLineSurveyor
+from quarrygen.services.faces.face_placement import BlockedGround, FacePiecePlacer, FacePlacement, FaceWall
 from quarrygen.services.features.feature import FeatureResult
 from quarrygen.services.features.features import feature_set
 from quarrygen.services.features.scree_collapse import FaceTopEdge
@@ -75,6 +82,8 @@ class QuarryBuild:
     benchmark_route: tuple[Anchor, ...]
     trail: FloatArray
     fences: tuple[FenceLine, ...]
+    cut_faces: tuple[FacePlacement, ...] = ()
+    toe_walls: tuple[FaceWall, ...] = ()
 
 
 @dataclass(frozen=True, eq=False)
@@ -119,7 +128,51 @@ class QuarryBuilder:
                 FenceLine(viewpoint.viewpoint.name, self.lifted(sampler, viewpoint.fence))
                 for viewpoint in paths.viewpoints
             ),
+            self.cut_faces(result),
+            self.toe_walls(result),
         )
+
+    def cut_faces(self, result: TerrainResult) -> tuple[FacePlacement, ...]:
+        if self._layout.cut_faces is None:
+            return ()
+        placer = self.face_placer(result)
+        return tuple(placement for face, line in enumerate(self.face_lines()) for placement in placer.place(line, face))
+
+    def toe_walls(self, result: TerrainResult) -> tuple[FaceWall, ...]:
+        if self._layout.cut_faces is None:
+            return ()
+        placer = self.face_placer(result)
+        return tuple(wall for line in self.face_lines() for wall in placer.walls(line))
+
+    def face_lines(self) -> tuple[FaceLine, ...]:
+        lines = NormalLines(sample_outline(self._layout.outline))
+        surveyor = FaceLineSurveyor(
+            self._terrain,
+            lines,
+            NormalLineSearch(lines),
+            _required(self._layout.terrace, LAYOUT_TERRACE_KEY).face_rounding,
+        )
+        return tuple(surveyor.survey(face) for face in (UPPER_FACE_INDEX, LOWER_FACE_INDEX))
+
+    def face_placer(self, result: TerrainResult) -> FacePiecePlacer:
+        return FacePiecePlacer(
+            _required(self._layout.cut_faces, LAYOUT_CUT_FACES_KEY),
+            BlockedGround(self.open_ground(result), self._spacing),
+            GridSampler(result.featured.heights, self._spacing),
+        )
+
+    @staticmethod
+    def open_ground(result: TerrainResult) -> BoolArray:
+        open_roads = {road.name for road in (*result.network.ramps(), *result.network.links())}
+        open_features = {LAYOUT_SCREE_COLLAPSE_KEY, *(lane.lane.name for lane in result.lanes)}
+        mask = np.zeros(result.featured.heights.shape, dtype=np.bool_)
+        for area in result.roads:
+            if area.name in open_roads:
+                mask |= area.mask
+        for area in result.featured.areas:
+            if area.name in open_features:
+                mask |= area.mask
+        return mask
 
     def terrain(self) -> TerrainResult:
         network = road_network(self._layout)
