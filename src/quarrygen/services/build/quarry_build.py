@@ -47,6 +47,7 @@ from quarrygen.services.forest.forest_mask import (
     ViewpointBuilder,
 )
 from quarrygen.services.forest.trail_carver import TrailCarver
+from quarrygen.services.forest.trail_paths import CurvedPaths
 from quarrygen.services.geometry.arrays import BoolArray, FloatArray, UInt8Array
 from quarrygen.services.geometry.grid import vertex_grid
 from quarrygen.services.geometry.grid_sampler import GridSampler
@@ -200,7 +201,8 @@ class QuarryBuilder:
         return replace(result, featured=FeatureResult(carved.heights, result.featured.areas), trails=carved.areas)
 
     def forest_paths(self, network: RoadNetwork) -> ForestPaths:
-        trails = TrailBuilder(network.rim_road.centreline, RoadPaths(NormalLines(sample_outline(self._layout.outline))))
+        paths = CurvedPaths(RoadPaths(NormalLines(sample_outline(self._layout.outline))))
+        trails = TrailBuilder(network.rim_road.centreline, paths)
         return ForestPathBuilder(trails, ViewpointBuilder(self._top_edge)).build(self._forest())
 
     def forest_mask(self, grid: FloatArray, result: TerrainResult, paths: ForestPaths) -> UInt8Array:

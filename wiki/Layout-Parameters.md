@@ -215,9 +215,9 @@ See [Surfaces, Forest and Anchors](Surfaces-Forest-and-Anchors#forest-mask).
 | Field | Rule | Example | Meaning |
 |---|---|---|---|
 | `road_clearance` | ≥ 0 | `4.0` | No trees within this distance of a road footprint or either berm. |
-| `trail.width` | > 0 | `1.5` | Trail width. |
+| `trail.width` | > 0 | `1.5` | Trail width. The carved and painted flat is never narrower than 1.42 grid spacings either side. |
 | `trail.clearance` | ≥ 0 | `1.5` | Extra tree-free space either side of the trail and of each viewpoint spur. |
-| `trail.points` | at least 2 points | | The trail's route. quarrygen adds a point at each end on the rim road, so the trail leaves and rejoins it. |
+| `trail.points` | at least 2 points | | The trail's route: it curves through every point, so add points either side of a line to make it weave. quarrygen adds a point at each end on the rim road, so the trail leaves and rejoins it. |
 | `trail.surface` | one of `surfaces.names` | `"Dirt"` | Surface painted along the trail and its spurs. |
 | `trail.max_grade` | between 0 and 1 | `0.15` | The trail is never carved steeper than this. |
 | `trail.blend` | > 0 | `1.5` | Width over which the carved trail meets the ground. |

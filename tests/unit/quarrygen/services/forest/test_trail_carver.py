@@ -12,6 +12,7 @@ from tests.constants import (
     FOREST_TEST,
     TRAIL_CARVE_BERM_ROWS,
     TRAIL_CARVE_CROSSFALL,
+    TRAIL_CARVE_FLAT_ROWS,
     TRAIL_CARVE_GRID_SHAPE,
     TRAIL_CARVE_MAX_GRADE,
     TRAIL_CARVE_RIM_POINT,
@@ -151,6 +152,18 @@ def test_trail_carver_keeps_each_spur_within_the_grade_up_to_the_fence_offset() 
     spur = spur_points(Viewpoint(*TRAIL_CARVE_VIEWPOINT).fence_offset)
 
     assert float(np.max(grades(result.heights, spur))) <= TRAIL_CARVE_MAX_GRADE + FLOAT_TOLERANCE
+
+
+def test_trail_carver_leaves_the_main_trail_flat_as_it_was_benched_when_a_spur_joins_it() -> None:
+    without_spurs = TrailCarver(forest(), TRAIL_CARVE_CROSSFALL, 1.0).carve(
+        sloped_heights(), ForestPaths(paths().trail, ()), (), no_cells(), no_cells()
+    )
+
+    result = carve()
+
+    flat = slice(*TRAIL_CARVE_FLAT_ROWS)
+    np.testing.assert_array_equal(without_spurs.heights[flat], result.heights[flat])
+    assert bool(np.any(without_spurs.heights != result.heights)) is True
 
 
 def test_trail_carver_paints_the_whole_trail_and_each_spur_with_the_trail_surface() -> None:

@@ -1,5 +1,6 @@
 import math
 from dataclasses import dataclass
+from typing import Protocol
 
 import numpy as np
 
@@ -12,7 +13,6 @@ from quarrygen.services.geometry.polyline_distance import PolylineDistance
 from quarrygen.services.layout.quarry_layout import Forest, Trail, Viewpoint
 from quarrygen.services.roads.road import Road
 from quarrygen.services.roads.road_carver import GridWindows
-from quarrygen.services.roads.road_paths import RoadPaths
 
 
 @dataclass(frozen=True, eq=False)
@@ -40,8 +40,12 @@ def nearest_point(polyline: FloatArray, point: FloatArray) -> FloatArray:
     return point_at(polyline, float(PolylineDistance(polyline).project(point[np.newaxis, :], math.inf).stations[0]))
 
 
+class PolylinePaths(Protocol):
+    def polyline(self, points: FloatArray) -> FloatArray: ...
+
+
 class TrailBuilder:
-    def __init__(self, rim_road: FloatArray, paths: RoadPaths) -> None:
+    def __init__(self, rim_road: FloatArray, paths: PolylinePaths) -> None:
         self._rim_road = rim_road
         self._paths = paths
 

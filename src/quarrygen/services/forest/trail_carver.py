@@ -90,8 +90,7 @@ class TrailCarver:
         return TrailResult(carved, tuple(areas))
 
     def _area(self, name: str, centreline: FloatArray, shape: tuple[int, ...]) -> SurfaceArea:
-        trail = self._forest.trail
-        return SurfaceArea(name, trail.surface, self._within(centreline, trail.width / 2.0, shape))
+        return SurfaceArea(name, self._forest.trail.surface, self._within(centreline, self._flat(), shape))
 
     def _within(self, centreline: FloatArray, reach: float, shape: tuple[int, ...]) -> BoolArray:
         window = GridWindows(shape, self._spacing).around(centreline, reach)

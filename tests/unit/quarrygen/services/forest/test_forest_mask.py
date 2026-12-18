@@ -82,6 +82,13 @@ def test_viewpoint_geometry_spur_runs_from_the_rim_point_to_the_trail_point() ->
     np.testing.assert_allclose([[1.0, 2.0], [3.0, 4.0]], geometry.spur())
 
 
+def test_viewpoint_geometry_rejects_a_trail_passing_through_its_rim_point() -> None:
+    rim_point = np.asarray(FOREST_RIM_POINT)
+
+    with pytest.raises(ValueError, match=f"viewpoint {VIEWPOINT.name}: the trail passes through its rim point"):
+        ViewpointGeometry(VIEWPOINT, rim_point, rim_point.copy(), np.zeros((2, 2)))
+
+
 @pytest.mark.parametrize(("point", "expected"), NEAREST_POINTS)
 def test_nearest_point_is_the_closest_point_on_the_polyline(
     point: tuple[float, float], expected: tuple[float, float]
