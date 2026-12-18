@@ -12,6 +12,7 @@ from quarrygen.services.geometry.polyline_distance import PolylineDistance
 from quarrygen.services.layout.quarry_layout import Forest, Trail, Viewpoint
 from quarrygen.services.roads.road import Road
 from quarrygen.services.roads.road_carver import GridWindows
+from quarrygen.services.roads.road_paths import RoadPaths
 
 
 @dataclass(frozen=True, eq=False)
@@ -36,16 +37,19 @@ def nearest_point(polyline: FloatArray, point: FloatArray) -> FloatArray:
 
 
 class TrailBuilder:
-    def __init__(self, rim_road: FloatArray) -> None:
+    def __init__(self, rim_road: FloatArray, paths: RoadPaths) -> None:
         self._rim_road = rim_road
+        self._paths = paths
 
     def build(self, trail: Trail) -> FloatArray:
         points = np.array(trail.points, dtype=np.float64)
-        return np.vstack([
-            nearest_point(self._rim_road, points[0]),
-            points,
-            nearest_point(self._rim_road, points[-1]),
-        ])
+        return self._paths.polyline(
+            np.vstack([
+                nearest_point(self._rim_road, points[0]),
+                points,
+                nearest_point(self._rim_road, points[-1]),
+            ])
+        )
 
 
 class ViewpointBuilder:

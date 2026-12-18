@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import TypeVar
 
 import numpy as np
@@ -46,6 +46,7 @@ from quarrygen.services.forest.forest_mask import (
     TrailBuilder,
     ViewpointBuilder,
 )
+from quarrygen.services.forest.trail_carver import TrailCarver
 from quarrygen.services.geometry.arrays import BoolArray, FloatArray, UInt8Array
 from quarrygen.services.geometry.grid import vertex_grid
 from quarrygen.services.geometry.grid_sampler import GridSampler
@@ -92,6 +93,7 @@ class TerrainResult:
     roads: tuple[SurfaceArea, ...]
     lanes: tuple[ClimbLaneGeometry, ...]
     featured: FeatureResult
+    trails: tuple[SurfaceArea, ...] = ()
 
 
 class QuarryBuilder:
@@ -108,17 +110,22 @@ class QuarryBuilder:
         self._spacing = spacing
 
     def build(self) -> QuarryBuild:
-        result = self.terrain()
+        terrain = self.terrain()
+        paths = self.forest_paths(terrain.network)
+        result = self.with_trail(terrain, paths)
         heights = result.featured.heights
         grid = vertex_grid(self._layout.map_size.width, self._layout.map_size.depth, self._spacing)
-        paths = self.forest_paths(result.network)
         placer = AnchorPlacer(heights, self._spacing)
         anchors = self.anchors(result, paths, placer)
         sampler = GridSampler(heights, self._spacing)
         return QuarryBuild(
             self._spacing,
             heights,
-            surface_map(self._layout, self._terrain.terrace_coordinate(grid), result.featured.areas + result.roads),
+            surface_map(
+                self._layout,
+                self._terrain.terrace_coordinate(grid),
+                result.featured.areas + result.trails + result.roads,
+            ),
             self.forest_mask(grid, result, paths),
             self._bounds(),
             anchors,
@@ -182,10 +189,19 @@ class QuarryBuilder:
         featured = feature_set(self._layout, roads, carved.shape, self._spacing, lanes).apply(carved)
         return TerrainResult(network, roads, lanes, featured)
 
-    def forest_paths(self, network: RoadNetwork) -> ForestPaths:
-        return ForestPathBuilder(TrailBuilder(network.rim_road.centreline), ViewpointBuilder(self._top_edge)).build(
-            self._forest()
+    def with_trail(self, result: TerrainResult, paths: ForestPaths) -> TerrainResult:
+        carved = TrailCarver(self._forest(), self._roads().crossfall, self._spacing).carve(
+            result.featured.heights,
+            paths,
+            result.network.carve_order(),
+            self.footprints(result.roads, result.featured.heights.shape),
+            self.footprints(self.berms(result), result.featured.heights.shape),
         )
+        return replace(result, featured=FeatureResult(carved.heights, result.featured.areas), trails=carved.areas)
+
+    def forest_paths(self, network: RoadNetwork) -> ForestPaths:
+        trails = TrailBuilder(network.rim_road.centreline, RoadPaths(NormalLines(sample_outline(self._layout.outline))))
+        return ForestPathBuilder(trails, ViewpointBuilder(self._top_edge)).build(self._forest())
 
     def forest_mask(self, grid: FloatArray, result: TerrainResult, paths: ForestPaths) -> UInt8Array:
         shape = result.featured.heights.shape
@@ -200,12 +216,20 @@ class QuarryBuilder:
         return mask.evaluate(distances, self.blocked(result), paths)
 
     @staticmethod
-    def blocked(result: TerrainResult) -> BoolArray:
-        mask = np.zeros(result.featured.heights.shape, dtype=np.bool_)
-        berms = (LAYOUT_SAFETY_BERM_KEY, LAYOUT_OUTER_BERM_KEY)
-        for area in result.roads + tuple(area for area in result.featured.areas if area.name in berms):
+    def berms(result: TerrainResult) -> tuple[SurfaceArea, ...]:
+        names = (LAYOUT_SAFETY_BERM_KEY, LAYOUT_OUTER_BERM_KEY)
+        return tuple(area for area in result.featured.areas if area.name in names)
+
+    @staticmethod
+    def footprints(areas: tuple[SurfaceArea, ...], shape: tuple[int, ...]) -> BoolArray:
+        mask = np.zeros(shape, dtype=np.bool_)
+        for area in areas:
             mask |= area.mask
         return mask
+
+    @staticmethod
+    def blocked(result: TerrainResult) -> BoolArray:
+        return QuarryBuilder.footprints(result.roads + QuarryBuilder.berms(result), result.featured.heights.shape)
 
     def anchors(self, result: TerrainResult, paths: ForestPaths, placer: AnchorPlacer) -> tuple[Anchor, ...]:
         anchors = self._anchors()
@@ -220,6 +244,7 @@ class QuarryBuilder:
             *PickUpAnchors(placer, heaps).build(anchors.pick_up),
             *EntranceAnchorBuilder(placer, result.network.entrance_road).build(anchors.entrance),
             *(ViewpointAnchors(placer, self._terrain.pit_centre).build(viewpoint) for viewpoint in paths.viewpoints),
+            *(ViewpointAnchors(placer, self._terrain.pit_centre).sign(viewpoint) for viewpoint in paths.viewpoints),
         )
 
     @staticmethod
