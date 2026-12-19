@@ -1,4 +1,5 @@
 from types import SimpleNamespace
+from typing import cast
 
 import numpy as np
 import pytest
@@ -15,6 +16,8 @@ from quarrygen.constants import (
 from quarrygen.services.anchors.anchor import Anchor
 from quarrygen.services.forest.forest_mask import ForestPaths
 from quarrygen.services.layout.layout_fields import LayoutFormatError
+from quarrygen.services.layout.quarry_layout import QuarryLayout
+from quarrygen.services.profile.pit_height_field import PitHeightField
 from quarrygen.services.roads.road_footprint import SurfaceArea
 from quarrygen.services.rocks.quarry_rocks import QuarryRocks
 from tests.constants import ROCK_GRID_SHAPE, ROCK_GRID_SPACING
@@ -50,7 +53,7 @@ def layout(**overrides: object) -> SimpleNamespace:
 
 
 def quarry_rocks(value: SimpleNamespace, terrain: object = None) -> QuarryRocks:
-    return QuarryRocks(value, terrain, ROCK_GRID_SPACING)
+    return QuarryRocks(cast(QuarryLayout, value), cast(PitHeightField, terrain), ROCK_GRID_SPACING)
 
 
 def anchors() -> tuple[Anchor, ...]:
@@ -158,7 +161,7 @@ def test_place_gives_the_toe_then_the_heap_then_the_floor_rocks(mocker: pytest_m
     piles.return_value.floor.return_value = ("floor",)
     value = layout()
     value.outline = object()
-    lines = (object(),)
+    lines = (mocker.MagicMock(),)
     subject = quarry_rocks(value)
 
     result = subject.place(np.zeros(ROCK_GRID_SHAPE), (), (), mocker.MagicMock(), anchors(), lines)

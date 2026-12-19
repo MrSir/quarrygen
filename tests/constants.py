@@ -519,7 +519,7 @@ CUT_FACE_TIGHT_RADIUS = 10.0
 CUT_FACE_BLOCKED_DEGREES = 40.0
 CUT_FACE_YAW_TOLERANCE_DEGREES = 0.5
 
-ROCK_DATA = {
+ROCK_DATA: dict[str, Any] = {
     "seed": 1,
     "pieces": [
         {"name": "Small", "size": 0.3, "weight": 6.0},
@@ -542,7 +542,13 @@ ROCK_DATA = {
     "heap_piles": {"heaps": ["west_heap"], "piles": 4, "rocks_per_pile": {"min": 3, "max": 5}, "radius": 2.5},
     "floor_rocks": 12,
 }
-ROCK_HEAP = {"name": "west_heap", "centre": (60.0, 60.0), "height": 4.0, "top_radius": 3.0, "slope": 0.5}
+ROCK_HEAP: dict[str, Any] = {
+    "name": "west_heap",
+    "centre": (60.0, 60.0),
+    "height": 4.0,
+    "top_radius": 3.0,
+    "slope": 0.5,
+}
 ROCK_LINE_LENGTH = 100.0
 ROCK_LINE_Y = 10.0
 ROCK_LINE_HEIGHT = 2.0
@@ -554,7 +560,7 @@ ROCK_FLOOR_HIGH = (100.0, 110.0)
 ROCK_FLOOR_SPLIT_X = 60.0
 ROCK_ROAD_ROW = 60
 ROCK_TOLERANCE = 1e-9
-ROCK_BAD_VALUES = (
+ROCK_BAD_VALUES: tuple[tuple[str, Any], ...] = (
     ("seed", 1.5),
     ("pieces", []),
     ("clearance", -1.0),
@@ -567,7 +573,7 @@ ROCK_BAD_VALUES = (
     ("floor_rocks", -1),
     ("floor_rocks", 1.5),
 )
-ROCK_BAD_NESTED = (
+ROCK_BAD_NESTED: tuple[tuple[str, str, Any], ...] = (
     ("toe_piles", "spacing", 0.0),
     ("toe_piles", "pieces", ["Huge"]),
     ("toe_piles", "length", -1.0),

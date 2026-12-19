@@ -1,5 +1,6 @@
 import math
 import random
+from collections.abc import Callable
 
 import numpy as np
 import pytest
@@ -34,7 +35,9 @@ def everywhere(_: FloatArray) -> bool:
     return True
 
 
-def floor(value: Rocks, mask: np.ndarray | None = None, on_floor=everywhere) -> tuple[RockPlacement, ...]:
+def floor(
+    value: Rocks, mask: np.ndarray | None = None, on_floor: Callable[[FloatArray], bool] = everywhere
+) -> tuple[RockPlacement, ...]:
     return tuple(piles(value, mask).floor(np.array(ROCK_FLOOR_LOW), np.array(ROCK_FLOOR_HIGH), on_floor))
 
 
