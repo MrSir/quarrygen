@@ -6,6 +6,7 @@ from quarrygen.constants import (
     ANCHOR_EXIT_GATE_SUFFIX,
     ANCHOR_HEADING_STEP,
     ANCHOR_NAME_SEPARATOR,
+    ANCHOR_SIGN_SUFFIX,
     ANCHOR_START_GATE_SUFFIX,
     ANCHOR_START_SUFFIX,
     ANCHOR_TOP_GATE_SUFFIX,
@@ -120,6 +121,19 @@ class ViewpointAnchors:
     def build(self, viewpoint: ViewpointGeometry) -> Anchor:
         return self._placer.place(
             viewpoint.viewpoint.name, viewpoint.rim_point, heading_degrees(viewpoint.rim_point, self._pit_centre)
+        )
+
+    def sign(self, viewpoint: ViewpointGeometry) -> Anchor:
+        towards_trail = viewpoint.trail_point - viewpoint.rim_point
+        along = towards_trail / np.linalg.norm(towards_trail)
+        side = np.array([-along[1], along[0]])
+        position = (
+            viewpoint.rim_point + along * viewpoint.viewpoint.sign_distance + side * viewpoint.viewpoint.sign_offset
+        )
+        return self._placer.place(
+            viewpoint.viewpoint.name + ANCHOR_SIGN_SUFFIX,
+            position,
+            heading_degrees(viewpoint.rim_point, viewpoint.trail_point),
         )
 
 

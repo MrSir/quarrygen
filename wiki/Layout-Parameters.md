@@ -215,15 +215,20 @@ See [Surfaces, Forest and Anchors](Surfaces-Forest-and-Anchors#forest-mask).
 | Field | Rule | Example | Meaning |
 |---|---|---|---|
 | `road_clearance` | ≥ 0 | `4.0` | No trees within this distance of a road footprint or either berm. |
-| `trail.width` | > 0 | `1.5` | Trail width. |
+| `trail.width` | > 0 | `1.5` | Trail width. The carved and painted flat is never narrower than 1.42 grid spacings either side. |
 | `trail.clearance` | ≥ 0 | `1.5` | Extra tree-free space either side of the trail and of each viewpoint spur. |
-| `trail.points` | at least 2 points | | The trail's route. quarrygen adds a point at each end on the rim road, so the trail leaves and rejoins it. |
+| `trail.points` | at least 2 points | | The trail's route: it curves through every point, so add points either side of a line to make it weave. quarrygen adds a point at each end on the rim road, so the trail leaves and rejoins it. |
+| `trail.surface` | one of `surfaces.names` | `"Dirt"` | Surface painted along the trail and its spurs. |
+| `trail.max_grade` | between 0 and 1 | `0.15` | The trail is never carved steeper than this. |
+| `trail.blend` | > 0 | `1.5` | Width over which the carved trail meets the ground. |
 | `viewpoints[]` | list, unique names | | Lookouts on the rim. Can be empty. |
 | `viewpoints[].name` | text | `"west_viewpoint"` | Its anchor name. |
 | `viewpoints[].angle_degrees` | number | `150.0` | Where along the rim. |
 | `viewpoints[].radius` | > 0 | `8.0` | No trees within this distance of the viewpoint. |
 | `viewpoints[].fence_length` | > 0 | `12.0` | Length of its fence line along the rim. The viewpoint sits at the fence's middle. |
 | `viewpoints[].fence_offset` | number | `4.5` | How far back from the rim edge the fence line runs. |
+| `viewpoints[].sign_distance` | > 0 | `9.5` | How far from the rim point towards the trail the sign anchor is. |
+| `viewpoints[].sign_offset` | number | `1.8` | How far to the left of that line the sign anchor is. |
 
 ## `cut_faces` (optional)
 

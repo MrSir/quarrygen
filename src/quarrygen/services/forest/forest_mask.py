@@ -1,5 +1,6 @@
 import math
 from dataclasses import dataclass
+from typing import Protocol
 
 import numpy as np
 
@@ -21,6 +22,10 @@ class ViewpointGeometry:
     trail_point: FloatArray
     fence: FloatArray
 
+    def __post_init__(self) -> None:
+        if np.allclose(self.rim_point, self.trail_point):
+            raise ValueError(f"viewpoint {self.viewpoint.name}: the trail passes through its rim point")
+
     def spur(self) -> FloatArray:
         return np.vstack([self.rim_point, self.trail_point])
 
@@ -35,17 +40,24 @@ def nearest_point(polyline: FloatArray, point: FloatArray) -> FloatArray:
     return point_at(polyline, float(PolylineDistance(polyline).project(point[np.newaxis, :], math.inf).stations[0]))
 
 
+class PolylinePaths(Protocol):
+    def polyline(self, points: FloatArray) -> FloatArray: ...
+
+
 class TrailBuilder:
-    def __init__(self, rim_road: FloatArray) -> None:
+    def __init__(self, rim_road: FloatArray, paths: PolylinePaths) -> None:
         self._rim_road = rim_road
+        self._paths = paths
 
     def build(self, trail: Trail) -> FloatArray:
         points = np.array(trail.points, dtype=np.float64)
-        return np.vstack([
-            nearest_point(self._rim_road, points[0]),
-            points,
-            nearest_point(self._rim_road, points[-1]),
-        ])
+        return self._paths.polyline(
+            np.vstack([
+                nearest_point(self._rim_road, points[0]),
+                points,
+                nearest_point(self._rim_road, points[-1]),
+            ])
+        )
 
 
 class ViewpointBuilder:

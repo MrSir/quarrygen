@@ -91,6 +91,7 @@ A self-intersecting outline isn't reported, but gives a broken pit. Check the sh
 | `layout.anchors.pick_up.heap: names no spoil heap: 'X'` | Use the `name` of a heap in `features.spoil_heaps.heaps`. |
 | `layout.anchors.pick_up.heap: spoil heap 'X' has no long_side` | Give that heap a `long_side`. |
 | `layout.anchors.benchmark_route.legs[i]: names no path: 'X', known [...]` | Use one of the listed road names, or `trail`. |
+| `viewpoint X: the trail passes through its rim point` | Change that viewpoint's `angle_degrees`, or move the trail points away from the rim. |
 | `layout.anchors.benchmark_route.legs[i]: names no anchor: 'X'` | Use an anchor the build makes, for example `main_climb_start`. See [Anchors](Surfaces-Forest-and-Anchors#anchors). |
 
 ## Results look wrong

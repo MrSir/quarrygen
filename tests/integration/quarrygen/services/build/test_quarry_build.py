@@ -23,6 +23,8 @@ from tests.constants import (
     BUILD_HEIGHT_TOLERANCE,
     BUILD_OUTPUT_FILE,
     BUILD_RIM_TOLERANCE,
+    BUILD_TRAIL_CORNER_TOLERANCE,
+    BUILD_TRAIL_GRADE_TOLERANCE,
     FEATURE_GRADIENT_TOLERANCE,
     FLOAT_TOLERANCE,
     JUNCTION_DISTANCE_TOLERANCE,
@@ -216,15 +218,42 @@ def test_build_carries_the_playable_bounds_of_the_layout(quarry_build: QuarryBui
     assert build_layout.playable_bounds == quarry_build.playable_bounds
 
 
-def test_build_trail_joins_the_rim_road_at_both_ends(
-    quarry_build: QuarryBuild, build_network: RoadNetwork, build_layout: QuarryLayout
-) -> None:
+def test_build_trail_joins_the_rim_road_at_both_ends(quarry_build: QuarryBuild, build_network: RoadNetwork) -> None:
     ends = quarry_build.trail[[0, -1], :2]
 
     distances = PolylineDistance(build_network.rim_road.centreline).project(ends, np.inf).distances
 
     np.testing.assert_allclose([0.0, 0.0], distances, atol=JUNCTION_DISTANCE_TOLERANCE)
-    np.testing.assert_allclose(layout_forest(build_layout).trail.points, quarry_build.trail[1:-1, :2])
+
+
+def test_build_trail_passes_each_layout_point(quarry_build: QuarryBuild, build_layout: QuarryLayout) -> None:
+    points = np.array(layout_forest(build_layout).trail.points, dtype=np.float64)
+
+    distances = PolylineDistance(quarry_build.trail[:, :2]).project(points, np.inf).distances
+
+    assert float(np.max(distances)) <= BUILD_TRAIL_CORNER_TOLERANCE
+
+
+def test_build_trail_is_never_steeper_than_its_grade_limit(
+    quarry_build: QuarryBuild, build_layout: QuarryLayout
+) -> None:
+    steps = np.diff(quarry_build.trail, axis=0)
+
+    grades = np.abs(steps[:, 2]) / np.linalg.norm(steps[:, :2], axis=1)
+
+    assert float(np.max(grades)) <= layout_forest(build_layout).trail.max_grade + BUILD_TRAIL_GRADE_TOLERANCE
+
+
+def test_build_surface_along_the_trail_is_the_trail_surface_off_the_roads(
+    quarry_build: QuarryBuild, build_layout: QuarryLayout, build_road_mask: BoolArray
+) -> None:
+    cells = np.rint(quarry_build.trail[:, :2] / quarry_build.spacing).astype(np.intp)
+    off_road = cells[~build_road_mask[cells[:, 1], cells[:, 0]]]
+
+    found = set(quarry_build.surfaces.name_grid()[off_road[:, 1], off_road[:, 0]].tolist())
+
+    assert len(off_road) > len(cells) // 2
+    assert {layout_forest(build_layout).trail.surface} == found
 
 
 def test_build_each_viewpoint_clearing_touches_the_rim(

@@ -24,9 +24,11 @@ quarrygen attaches no meaning to the names. The game decides what each one looks
 
 ### Trail
 
-The trail is a polyline through `forest.trail.points`, with one extra point at each end: the point of the rim road's centreline nearest the first and the last point. So the trail leaves the rim road, wanders through the forest, and comes back to it.
+The trail is a curve (an open centripetal Catmull-Rom spline) through `forest.trail.points`, with one extra point at each end: the point of the rim road's centreline nearest the first and the last point. So the trail leaves the rim road, wanders through the forest, and comes back to it.
 
-In the build file the trail is a list of `[x, y, z]` points, with `z` read from the final heights.
+The route is resampled and smoothed like a road, then carved into the heights and painted with `trail.surface`. The paint covers the carve's flat, which is wider than `trail.width` when the grid is coarse, so that the trail shows from the saddle. The carved height follows the ground but never climbs more steeply than `trail.max_grade`, and meets any road it crosses at the road's height. Road footprints and both berms are not changed, and roads keep their own surface where the trail meets them.
+
+In the build file the trail is a list of `[x, y, z]` points about a metre apart, with `z` read from the final heights.
 
 ### Viewpoints
 
@@ -34,7 +36,8 @@ Each viewpoint is a lookout on the rim:
 
 - **Rim point.** The middle of a `fence_length` stretch of the noisy rim edge, centred on the outline point nearest `angle_degrees`.
 - **Fence line.** A polyline `fence_length` long along the rim, `fence_offset` metres back from the edge, lifted onto the final heights. It is written to the build file under `fences`, named after the viewpoint. The game places a fence or railing along it.
-- **Spur.** A straight line from the rim point to the nearest point of the trail, so the lookout can be reached on foot.
+- **Spur.** A straight line from the rim point to the nearest point of the trail, so the lookout can be reached. It is carved up to the first berm it reaches and painted up to the fence. Where it leaves the trail, it starts at the trail's height and does not reshape the trail's flat. The build stops if the trail passes through the rim point.
+- **Sign anchor.** `<name>_sign`, `sign_distance` metres from the rim point towards the trail and `sign_offset` metres to the left of that line, facing the trail.
 - **Anchor.** An anchor named after the viewpoint, at the rim point, facing the pit's centroid.
 
 ## Forest mask

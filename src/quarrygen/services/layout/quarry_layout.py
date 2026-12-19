@@ -280,6 +280,9 @@ class Trail:
     width: float
     clearance: float
     points: tuple[Point2, ...]
+    surface: str
+    max_grade: float
+    blend: float
 
 
 @dataclass(frozen=True)
@@ -289,6 +292,8 @@ class Viewpoint:
     radius: float
     fence_length: float
     fence_offset: float
+    sign_distance: float
+    sign_offset: float
 
 
 @dataclass(frozen=True)

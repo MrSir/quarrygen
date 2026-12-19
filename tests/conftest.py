@@ -73,6 +73,7 @@ from tests.constants import (
     SURFACE_NAMES,
     SURFACE_ZONES,
     TERRACED_CIRCLE_LAYOUT_FILE,
+    VIEWPOINT_FIELDS,
 )
 
 
@@ -262,15 +263,19 @@ def forest() -> Forest:
 
 @pytest.fixture
 def forest_data() -> dict[str, Any]:
-    width, clearance, points = FOREST_TRAIL
+    width, clearance, points, surface, max_grade, blend = FOREST_TRAIL
     return {
         "road_clearance": FOREST_ROAD_CLEARANCE,
         "band_width": FOREST_BAND_WIDTH,
-        "trail": {"width": width, "clearance": clearance, "points": [list(point) for point in points]},
-        "viewpoints": [
-            dict(zip(("name", "angle_degrees", "radius", "fence_length", "fence_offset"), view, strict=True))
-            for view in FOREST_VIEWPOINTS
-        ],
+        "trail": {
+            "width": width,
+            "clearance": clearance,
+            "points": [list(point) for point in points],
+            "surface": surface,
+            "max_grade": max_grade,
+            "blend": blend,
+        },
+        "viewpoints": [dict(zip(VIEWPOINT_FIELDS, view, strict=True)) for view in FOREST_VIEWPOINTS],
     }
 
 
