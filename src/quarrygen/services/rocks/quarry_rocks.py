@@ -11,6 +11,8 @@ from quarrygen.constants import (
     LAYOUT_ROCKS_KEY,
     LAYOUT_ROOT_NAME,
     LAYOUT_START_PAD_KEY,
+    LOBE_MUD_AREA_SUFFIX,
+    LOBE_WATER_AREA_SUFFIX,
     LOWER_FACE_INDEX,
     TERRACE_FACE_COORDINATES,
 )
@@ -94,7 +96,11 @@ class QuarryRocks:
         )
 
     def areas(self, shape: tuple[int, ...], features: Sequence[SurfaceArea], anchors: tuple[Anchor, ...]) -> BoolArray:
-        names = {LAYOUT_START_PAD_KEY, LAYOUT_LOBE_HOLLOW_KEY}
+        names = {
+            LAYOUT_START_PAD_KEY,
+            LAYOUT_LOBE_HOLLOW_KEY + LOBE_WATER_AREA_SUFFIX,
+            LAYOUT_LOBE_HOLLOW_KEY + LOBE_MUD_AREA_SUFFIX,
+        }
         if self._layout.climbs is not None:
             names |= {lane.name for lane in self._layout.climbs.lanes}
         mask = np.zeros(shape, dtype=np.bool_)
