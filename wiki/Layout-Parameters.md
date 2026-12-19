@@ -251,6 +251,25 @@ Rock-face pieces laid over both faces.
 | `corner_threshold_degrees` | Turn within one piece from which a corner piece is used |
 | `yaw_jitter_degrees`, `lean_jitter_degrees`, `scale_jitter` | Random variation; `scale_jitter` is a fraction below 1 |
 
+## `rocks` (optional)
+
+Boulder and rubble piles at the toe of both faces, round chosen spoil heaps and loose on the floor. Needs `anchors` and `forest`.
+
+| Field | Meaning |
+|---|---|
+| `seed` | The same seed and layout give the same rocks |
+| `pieces` | List of `name` (mesh name), `size` (its longest extent in metres) and `weight` (how often it is picked) |
+| `clearance` | Metres every rock keeps from roads, ramps, the trail and viewpoints |
+| `area_clearance` | Metres every rock keeps from climb lanes, the start pad, the lobe hollow, course and pick-up lines and anchors |
+| `sink` | Share of its size a rock is pushed below the lowest ground under it |
+| `scale_jitter` | Random scale variation, a fraction below 1 |
+| `tilt_degrees` | Largest random pitch and roll, at most 45 |
+| `toe_piles` | `pieces` (the piece names a toe pile may use); `spacing` between piles along the toe; `rocks_per_pile` (`min`, `max`); `length` of a pile along the face; `standoff` from the toe line; `depth` it spreads further out |
+| `heap_piles` | `heaps` (spoil heap names), `piles` per heap, `rocks_per_pile`, `radius` of a pile |
+| `floor_rocks` | Single rocks scattered on the pit floor |
+
+A rock that would break a clearance is dropped, so a pile can hold fewer than `min` rocks. A rock's footprint radius is taken as 0.71 of its scaled size.
+
 ## `anchors`
 
 See [Surfaces, Forest and Anchors](Surfaces-Forest-and-Anchors#anchors).

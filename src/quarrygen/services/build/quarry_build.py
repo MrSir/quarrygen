@@ -62,6 +62,8 @@ from quarrygen.services.roads.road_carver import GridWindows
 from quarrygen.services.roads.road_footprint import SurfaceArea
 from quarrygen.services.roads.road_network import RoadNetwork, heights_with_roads, road_areas, road_network
 from quarrygen.services.roads.road_paths import RoadPaths
+from quarrygen.services.rocks.quarry_rocks import QuarryRocks
+from quarrygen.services.rocks.rock_piles import RockPlacement
 from quarrygen.services.surfaces.surface_map import SurfaceGrid, surface_map
 
 SectionT = TypeVar("SectionT")
@@ -86,6 +88,7 @@ class QuarryBuild:
     fences: tuple[FenceLine, ...]
     cut_faces: tuple[FacePlacement, ...] = ()
     toe_walls: tuple[FaceWall, ...] = ()
+    rocks: tuple[RockPlacement, ...] = ()
 
 
 @dataclass(frozen=True, eq=False)
@@ -138,6 +141,7 @@ class QuarryBuilder:
             ),
             self.cut_faces(result),
             self.toe_walls(result),
+            self.rocks(result, paths, anchors),
         )
 
     def cut_faces(self, result: TerrainResult) -> tuple[FacePlacement, ...]:
@@ -151,6 +155,15 @@ class QuarryBuilder:
             return ()
         placer = self.face_placer(result)
         return tuple(wall for line in self.face_lines() for wall in placer.walls(line))
+
+    def rocks(
+        self, result: TerrainResult, paths: ForestPaths, anchors: tuple[Anchor, ...]
+    ) -> tuple[RockPlacement, ...]:
+        if self._layout.rocks is None:
+            return ()
+        return QuarryRocks(self._layout, self._terrain, self._spacing).place(
+            result.featured.heights, result.roads, result.featured.areas, paths, anchors, self.face_lines()
+        )
 
     def face_lines(self) -> tuple[FaceLine, ...]:
         lines = NormalLines(sample_outline(self._layout.outline))

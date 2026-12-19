@@ -25,6 +25,7 @@ Sections, each optional on its own, each building on the ones above it:
 | `surfaces` | The engine's surface names and the default surface per terrace zone |
 | `forest` | Forest mask clearances, the trail and the viewpoints |
 | `anchors` | Area starts and gates, entrance, pick-up start, benchmark route |
+| `rocks` | Boulder piles at face toes and spoil heaps and loose floor rocks, clear of roads, areas and the trail |
 
 - Metres, origin at the map's south-west corner, x east, y north. Angles and anchor yaws are degrees counter-clockwise from east.
 - Keep consecutive outline points distinct and the curve free of self-intersections.
