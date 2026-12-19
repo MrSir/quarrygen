@@ -148,6 +148,7 @@ def test_forest_paths_build_the_trail_from_the_rim_road_and_the_viewpoints_on_th
             "ForestPathBuilder",
             "TrailBuilder",
             "ViewpointBuilder",
+            "CurvedPaths",
             "RoadPaths",
             "NormalLines",
             "sample_outline",
@@ -161,7 +162,8 @@ def test_forest_paths_build_the_trail_from_the_rim_road_and_the_viewpoints_on_th
     patched["sample_outline"].assert_called_once_with(build_layout.outline)
     patched["NormalLines"].assert_called_once_with(patched["sample_outline"].return_value)
     patched["RoadPaths"].assert_called_once_with(patched["NormalLines"].return_value)
-    patched["TrailBuilder"].assert_called_once_with(network.rim_road.centreline, patched["RoadPaths"].return_value)
+    patched["CurvedPaths"].assert_called_once_with(patched["RoadPaths"].return_value)
+    patched["TrailBuilder"].assert_called_once_with(network.rim_road.centreline, patched["CurvedPaths"].return_value)
     patched["ViewpointBuilder"].assert_called_once_with(parts["top_edge"])
     patched["ForestPathBuilder"].assert_called_once_with(
         patched["TrailBuilder"].return_value, patched["ViewpointBuilder"].return_value

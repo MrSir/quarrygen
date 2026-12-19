@@ -179,16 +179,21 @@ def test_trail_carver_paints_the_whole_trail_and_each_spur_with_the_trail_surfac
     assert bool(np.all(areas["test_viewpoint_spur"].mask[on_spur[:, 1], on_spur[:, 0]])) is True
 
 
-def test_trail_carver_paints_no_wider_than_the_trail_and_stops_at_the_fence() -> None:
+def test_trail_carver_paints_as_wide_as_the_carve_flat_and_stops_at_the_fence() -> None:
     result = carve()
 
     areas = {area.name: area.mask for area in result.areas}
     rim_x, rim_y = (int(value) for value in TRAIL_CARVE_RIM_POINT)
 
-    assert [False, False, False] == [
-        bool(areas["trail"][int(TRAIL_CARVE_TRAIL_ROW) + 1, 10]),
-        bool(areas["test_viewpoint_spur"][rim_y - 2, rim_x]),
+    trail_row = int(TRAIL_CARVE_TRAIL_ROW)
+    spur_end = rim_y - int(Viewpoint(*TRAIL_CARVE_VIEWPOINT).fence_offset)
+    assert [True, False, True, False, True, False] == [
+        bool(areas["trail"][trail_row + 1, 10]),
+        bool(areas["trail"][trail_row + 2, 10]),
+        bool(areas["test_viewpoint_spur"][spur_end + 1, rim_x]),
+        bool(areas["test_viewpoint_spur"][spur_end + 2, rim_x]),
         bool(areas["test_viewpoint_spur"][rim_y - 8, rim_x + 1]),
+        bool(areas["test_viewpoint_spur"][rim_y - 8, rim_x + 2]),
     ]
 
 

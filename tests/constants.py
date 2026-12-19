@@ -388,6 +388,16 @@ ZONE_NAMES = (
     "floor",
 )
 
+OPEN_SPLINE_POINTS = ((0.0, 0.0), (40.0, -5.0), (70.0, 20.0), (55.0, 60.0), (10.0, 45.0))
+OPEN_SPLINE_BAD_POINTS: tuple[tuple[tuple[float, float], ...], ...] = (
+    (),
+    ((1.0, 2.0),),
+    ((0.0, 0.0), (float("nan"), 1.0)),
+    ((0.0, 0.0), (1.0, float("inf"))),
+)
+CURVED_PATH_CORNERS = ((0.0, 0.0), (20.0, 0.0), (20.0, 20.0), (40.0, 20.0))
+CURVED_PATH_SPACING = 1.0
+CURVED_PATH_BULGE = 0.5
 TRAIL_CARVE_GRID_SHAPE = (41, 41)
 TRAIL_CARVE_SLOPE = 0.3
 TRAIL_CARVE_MAX_GRADE = 0.15
