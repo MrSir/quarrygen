@@ -1,0 +1,61 @@
+import dataclasses
+from typing import Any
+
+import numpy as np
+
+from quarrygen.services.faces.face_lines import FaceLine
+from quarrygen.services.layout.quarry_layout import HeapPiles, RockPiece, RockRange, Rocks, SpoilHeap, ToePiles
+from tests.constants import (
+    ROCK_DATA,
+    ROCK_HEAP,
+    ROCK_LINE_HEIGHT,
+    ROCK_LINE_LENGTH,
+    ROCK_LINE_Y,
+)
+
+
+def rock_data(**overrides: Any) -> dict[str, Any]:
+    return {**ROCK_DATA, **overrides}
+
+
+def rocks(**overrides: Any) -> Rocks:
+    toe = ROCK_DATA["toe_piles"]
+    heaps = ROCK_DATA["heap_piles"]
+    value = Rocks(
+        ROCK_DATA["seed"],
+        tuple(RockPiece(**piece) for piece in ROCK_DATA["pieces"]),
+        ROCK_DATA["clearance"],
+        ROCK_DATA["area_clearance"],
+        ROCK_DATA["sink"],
+        ROCK_DATA["scale_jitter"],
+        ROCK_DATA["tilt_degrees"],
+        ToePiles(
+            tuple(toe["pieces"]),
+            toe["spacing"],
+            RockRange(toe["rocks_per_pile"]["min"], toe["rocks_per_pile"]["max"]),
+            toe["length"],
+            toe["standoff"],
+            toe["depth"],
+        ),
+        HeapPiles(
+            tuple(heaps["heaps"]),
+            heaps["piles"],
+            RockRange(heaps["rocks_per_pile"]["min"], heaps["rocks_per_pile"]["max"]),
+            heaps["radius"],
+        ),
+        ROCK_DATA["floor_rocks"],
+    )
+    return dataclasses.replace(value, **overrides)
+
+
+def spoil_heap() -> SpoilHeap:
+    return SpoilHeap(**ROCK_HEAP)
+
+
+def straight_face() -> FaceLine:
+    xs = np.array([0.0, ROCK_LINE_LENGTH])
+    toe = np.stack([xs, np.full(2, ROCK_LINE_Y)], axis=1)
+    inward = np.tile([0.0, 1.0], (2, 1))
+    lip = toe - inward
+    heights = np.full(2, ROCK_LINE_HEIGHT)
+    return FaceLine(toe, lip, inward, heights, heights)

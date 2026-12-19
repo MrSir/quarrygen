@@ -5,7 +5,7 @@ from quarrygen.constants import SHOULDER_BLEND_MAX_GRADE
 from quarrygen.services.geometry.arrays import BoolArray, FloatArray
 from quarrygen.services.layout.quarry_layout import Shoulder
 from quarrygen.services.roads.road import FixedGrade, Road
-from quarrygen.services.roads.road_carver import GridWindows, RoadCarver
+from quarrygen.services.roads.road_carver import GridWindows, RoadCarver, near_polyline
 from tests.constants import (
     CARVE_EDGE_MISMATCH,
     CARVE_GRID_SHAPE,
@@ -264,3 +264,17 @@ def test_carve_shoulder_samples_the_terrain_at_the_road_edge_between_grid_vertic
     carved = carve(ground, road=straight_road(CARVE_OFF_GRID_CENTRE_Y))
 
     np.testing.assert_allclose(expected, cross_section(carved)[3:11])
+
+
+def test_near_polyline_marks_the_cells_within_reach_and_no_others() -> None:
+    shape = (20, 30)
+
+    mask = near_polyline(GridWindows(shape, 1.0), shape, np.array([[5.0, 10.0], [15.0, 10.0]]), 2.0)
+
+    assert mask[10, 10]
+    assert mask[12, 10]
+    assert mask[8, 15]
+    assert mask[10, 17]
+    assert not mask[13, 10]
+    assert not mask[10, 18]
+    assert not mask[0, 0]
