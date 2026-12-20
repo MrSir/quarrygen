@@ -22,8 +22,6 @@ jobs:
     runs-on: ubuntu-latest
     if: github.event_name == 'pull_request'
     steps:
-      - uses: actions/checkout@v7
-
       - name: Check PR title format
         env:
           PR_TITLE: ${{ github.event.pull_request.title }}
