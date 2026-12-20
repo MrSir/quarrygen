@@ -32,6 +32,13 @@ class GridWindows:
         return GridWindow(rows, columns, np.stack(np.meshgrid(xs, ys), axis=-1))
 
 
+def near_polyline(windows: GridWindows, shape: tuple[int, ...], polyline: FloatArray, reach: float) -> BoolArray:
+    window = windows.around(polyline, reach)
+    mask = np.zeros(shape, dtype=np.bool_)
+    mask[window.rows, window.columns] = PolylineDistance(polyline).project(window.points, reach).distances <= reach
+    return mask
+
+
 class RoadCarver:
     def __init__(self, crossfall: float, shoulder: Shoulder, spacing: float = HEIGHT_GRID_SPACING) -> None:
         self._crossfall = crossfall

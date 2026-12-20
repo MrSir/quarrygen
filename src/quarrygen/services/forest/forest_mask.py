@@ -12,7 +12,7 @@ from quarrygen.services.geometry.polyline import point_at
 from quarrygen.services.geometry.polyline_distance import PolylineDistance
 from quarrygen.services.layout.quarry_layout import Forest, Trail, Viewpoint
 from quarrygen.services.roads.road import Road
-from quarrygen.services.roads.road_carver import GridWindows
+from quarrygen.services.roads.road_carver import GridWindows, near_polyline
 
 
 @dataclass(frozen=True, eq=False)
@@ -118,7 +118,4 @@ class ForestMask:
         return mask
 
     def near(self, shape: tuple[int, ...], polyline: FloatArray, reach: float) -> BoolArray:
-        window = self._windows.around(polyline, reach)
-        mask = np.zeros(shape, dtype=np.bool_)
-        mask[window.rows, window.columns] = PolylineDistance(polyline).project(window.points, reach).distances <= reach
-        return mask
+        return near_polyline(self._windows, shape, polyline, reach)

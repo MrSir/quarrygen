@@ -276,6 +276,51 @@ class CutFaces:
 
 
 @dataclass(frozen=True)
+class RockPiece:
+    name: str
+    size: float
+    weight: float
+
+
+@dataclass(frozen=True)
+class RockRange:
+    lowest: int
+    highest: int
+
+
+@dataclass(frozen=True)
+class ToePiles:
+    pieces: tuple[str, ...]
+    spacing: float
+    rocks: RockRange
+    length: float
+    standoff: float
+    depth: float
+
+
+@dataclass(frozen=True)
+class HeapPiles:
+    heaps: tuple[str, ...]
+    piles: int
+    rocks: RockRange
+    radius: float
+
+
+@dataclass(frozen=True)
+class Rocks:
+    seed: int
+    pieces: tuple[RockPiece, ...]
+    clearance: float
+    area_clearance: float
+    sink: float
+    scale_jitter: float
+    tilt_degrees: float
+    toe_piles: ToePiles
+    heap_piles: HeapPiles
+    floor_rocks: int
+
+
+@dataclass(frozen=True)
 class Trail:
     width: float
     clearance: float
@@ -372,3 +417,4 @@ class QuarryLayout:
     anchors: Anchors | None = None
     playable_bounds: PlayableBounds | None = None
     cut_faces: CutFaces | None = None
+    rocks: Rocks | None = None

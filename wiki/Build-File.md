@@ -37,6 +37,7 @@
 | `fences` | list of named polylines | One fence line per viewpoint, on the terrain, named after the viewpoint. |
 | `cut_faces` | list of placements | Rock-face pieces: mesh name, bottom centre of the back plane, the way it faces, tilt back from vertical and scale. Empty without a `cut_faces` section. |
 | `toe_walls` | list of boxes | Upright collision walls at the foot of the cut faces: box centre, the way it faces, and thickness, width and height in metres. Empty without `toe_wall_height`. |
+| `rocks` | list of placements | Boulders: mesh name, the point under its base centre, yaw, pitch and roll in degrees, and one uniform scale. Empty without a `rocks` section. |
 
 ## Grids
 

@@ -519,6 +519,33 @@ def test_cut_faces_are_empty_without_a_cut_faces_section(
     assert () == builder.toe_walls(terrain_result(mocker))
 
 
+def test_rocks_are_empty_without_a_rocks_section(build_layout: QuarryLayout, mocker: pytest_mock.MockerFixture) -> None:
+    builder, _ = quarry_builder(build_layout, mocker)
+    quarry_rocks = mocker.patch(f"{QUARRY_BUILD}.QuarryRocks")
+
+    assert () == builder.rocks(terrain_result(mocker), mocker.MagicMock(), ())
+    quarry_rocks.assert_not_called()
+
+
+def test_rocks_are_placed_on_the_featured_terrain_and_the_face_lines(
+    build_layout: QuarryLayout, mocker: pytest_mock.MockerFixture
+) -> None:
+    layout = dataclasses.replace(build_layout, rocks=mocker.MagicMock())
+    builder, parts = quarry_builder(layout, mocker)
+    quarry_rocks = mocker.patch(f"{QUARRY_BUILD}.QuarryRocks")
+    face_lines = mocker.patch.object(builder, "face_lines")
+    result = terrain_result(mocker)
+    paths = mocker.MagicMock()
+
+    placed = builder.rocks(result, paths, ())
+
+    quarry_rocks.assert_called_once_with(layout, parts["terrain"], COARSE_HEIGHT_SPACING)
+    quarry_rocks.return_value.place.assert_called_once_with(
+        result.featured.heights, result.roads, result.featured.areas, paths, (), face_lines.return_value
+    )
+    assert quarry_rocks.return_value.place.return_value == placed
+
+
 def test_open_ground_is_the_ramps_the_scree_and_the_lanes_only(mocker: pytest_mock.MockerFixture) -> None:
     ramp, shelf_link, road = area("floor_ramp", (0, 0)), area("link", (0, 1)), area("rim_road", (0, 2))
     scree, lane, berm = area("scree_collapse", (1, 0)), area("main_climb", (1, 1)), area("safety_berm", (1, 2))

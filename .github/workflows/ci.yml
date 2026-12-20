@@ -7,6 +7,7 @@ on:
   pull_request:
     branches:
     - main
+    types: [opened, edited, synchronize, reopened]
 
 permissions:
   contents: read        # For checkout and comparing commits
@@ -17,6 +18,19 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  pre-check:
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request'
+    steps:
+      - name: Check PR title format
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          if [[ ! "$PR_TITLE" =~ ^(MAJOR|MINOR|PATCH)([[:space:]]|$) ]]; then
+              echo "Error: PR title must start with a MAJOR, MINOR, or PATCH identifier, e.g., 'PATCH M03-T23'"
+              exit 1
+          fi
+
   lint:
     runs-on: ubuntu-latest
     steps:

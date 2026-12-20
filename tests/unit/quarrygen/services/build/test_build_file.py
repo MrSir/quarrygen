@@ -12,6 +12,7 @@ from quarrygen.services.build.build_file import BuildReader, BuildWriter, load_b
 from quarrygen.services.build.quarry_build import FenceLine, QuarryBuild
 from quarrygen.services.faces.face_placement import FacePlacement, FaceWall
 from quarrygen.services.layout.quarry_layout import PlayableBounds
+from quarrygen.services.rocks.rock_piles import RockPlacement
 from quarrygen.services.surfaces.surface_map import SurfaceGrid
 from tests.constants import BUILD_OUTPUT_FILE, BUILD_PLAYABLE_BOUNDS, COARSE_HEIGHT_SPACING
 
@@ -31,6 +32,7 @@ def quarry_build() -> QuarryBuild:
         (FenceLine("west_viewpoint", np.array([[1.0, 1.0, 1.0], [2.0, 2.0, 2.0]])),),
         (FacePlacement("FaceA", 1.0, 2.0, 3.0, 45.0, 30.0, (1.0, 0.9, 1.1)),),
         (FaceWall(4.0, 5.0, 6.0, 45.0, (0.5, 10.0, 2.5)),),
+        (RockPlacement("BoulderA", 1.0, 2.0, 3.0, 45.0, 5.0, -5.0, 1.1),),
     )
 
 
@@ -59,6 +61,16 @@ def build_data() -> dict[str, Any]:
             }
         ],
         "toe_walls": [{"position": [4.0, 5.0, 6.0], "yaw_degrees": 45.0, "size": [0.5, 10.0, 2.5]}],
+        "rocks": [
+            {
+                "piece": "BoulderA",
+                "position": [1.0, 2.0, 3.0],
+                "yaw_degrees": 45.0,
+                "pitch_degrees": 5.0,
+                "roll_degrees": -5.0,
+                "scale": 1.1,
+            }
+        ],
     }
 
 
@@ -75,6 +87,7 @@ def assert_same_build(expected: QuarryBuild, actual: QuarryBuild) -> None:
     assert expected.playable_bounds == actual.playable_bounds
     assert expected.cut_faces == actual.cut_faces
     assert expected.toe_walls == actual.toe_walls
+    assert expected.rocks == actual.rocks
     np.testing.assert_array_equal(expected.trail, actual.trail)
     assert [fence.name for fence in expected.fences] == [fence.name for fence in actual.fences]
     for expected_fence, actual_fence in zip(expected.fences, actual.fences, strict=True):
@@ -126,6 +139,38 @@ def test_reader_read_gives_no_toe_walls_for_a_build_without_them() -> None:
     del data["toe_walls"]
 
     assert () == BuildReader().read(data).toe_walls
+
+
+def test_reader_read_gives_no_rocks_for_a_build_without_them() -> None:
+    data = build_data()
+    del data["rocks"]
+
+    assert () == BuildReader().read(data).rocks
+
+
+def test_reader_rock_reads_whole_numbers_as_floats() -> None:
+    result = BuildReader.rock({
+        "piece": "BoulderA",
+        "position": [1, 2, 3],
+        "yaw_degrees": 90,
+        "pitch_degrees": 1,
+        "roll_degrees": 2,
+        "scale": 1,
+    })
+
+    assert RockPlacement("BoulderA", 1.0, 2.0, 3.0, 90.0, 1.0, 2.0, 1.0) == result
+    assert [float] * 7 == [
+        type(value)
+        for value in (
+            result.x,
+            result.y,
+            result.z,
+            result.yaw_degrees,
+            result.pitch_degrees,
+            result.roll_degrees,
+            result.scale,
+        )
+    ]
 
 
 def test_reader_toe_wall_reads_whole_numbers_as_floats() -> None:
