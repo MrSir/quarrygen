@@ -3,7 +3,8 @@ import pytest
 
 from quarrygen.services.geometry.arrays import FloatArray
 from quarrygen.services.roads.normal_lines import NormalLines, NormalLineSearch
-from tests.constants import CIRCLE_CENTRE, CIRCLE_RADIUS, FLOAT_TOLERANCE, ROAD_CIRCLE_VERTEX_COUNT, SPACING_TOLERANCE
+from tests.constants.layout import CIRCLE_CENTRE, CIRCLE_RADIUS, FLOAT_TOLERANCE, SPACING_TOLERANCE
+from tests.constants.roads import ROAD_CIRCLE_VERTEX_COUNT
 
 
 def circle(clockwise: bool) -> FloatArray:

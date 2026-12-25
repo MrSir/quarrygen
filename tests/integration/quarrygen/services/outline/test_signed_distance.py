@@ -5,7 +5,7 @@ from quarrygen.services.geometry.arrays import FloatArray
 from quarrygen.services.layout.quarry_layout import QuarryLayout
 from quarrygen.services.outline.outline_sampler import sample_outline
 from quarrygen.services.outline.signed_distance import signed_distance
-from tests.constants import (
+from tests.constants.layout import (
     CIRCLE_CENTRE,
     CIRCLE_OUTSIDE_OFFSET,
     CIRCLE_RADIUS,

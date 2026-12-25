@@ -5,7 +5,7 @@ import pytest
 from quarrygen.services.layout.forest_section import ForestReader, ForestWriter
 from quarrygen.services.layout.layout_fields import LayoutFields, LayoutFormatError
 from quarrygen.services.layout.quarry_layout import Forest
-from tests.constants import VIEWPOINT_FIELDS
+from tests.constants.build import VIEWPOINT_FIELDS
 
 FOREST_PATH = "layout.forest"
 

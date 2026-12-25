@@ -3,13 +3,8 @@ import pytest
 
 from quarrygen.services.geometry.arrays import FloatArray
 from quarrygen.services.outline.open_catmull_rom_spline import OpenCatmullRomSpline
-from tests.constants import (
-    FLOAT_TOLERANCE,
-    OPEN_SPLINE_BAD_POINTS,
-    OPEN_SPLINE_POINTS,
-    TANGENT_STEP,
-    TANGENT_TOLERANCE,
-)
+from tests.constants.forest import OPEN_SPLINE_BAD_POINTS, OPEN_SPLINE_POINTS
+from tests.constants.layout import FLOAT_TOLERANCE, TANGENT_STEP, TANGENT_TOLERANCE
 
 POINTS = np.array(OPEN_SPLINE_POINTS)
 

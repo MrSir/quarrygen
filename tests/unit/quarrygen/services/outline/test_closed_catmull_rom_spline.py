@@ -3,7 +3,7 @@ import pytest
 
 from quarrygen.services.geometry.arrays import FloatArray
 from quarrygen.services.outline.closed_catmull_rom_spline import ClosedCatmullRomSpline
-from tests.constants import FLOAT_TOLERANCE, TANGENT_STEP, TANGENT_TOLERANCE
+from tests.constants.layout import FLOAT_TOLERANCE, TANGENT_STEP, TANGENT_TOLERANCE
 
 IRREGULAR_POINTS = np.array([[0.0, 0.0], [40.0, -5.0], [70.0, 20.0], [55.0, 60.0], [10.0, 45.0], [-8.0, 20.0]])
 

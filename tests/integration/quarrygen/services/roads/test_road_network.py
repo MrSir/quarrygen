@@ -8,11 +8,10 @@ from quarrygen.services.profile.pit_height_field import PitHeightField
 from quarrygen.services.roads.road import Road
 from quarrygen.services.roads.road_footprint import SurfaceArea
 from quarrygen.services.roads.road_network import RoadNetwork
-from tests.constants import (
+from tests.constants.layout import FLOAT_TOLERANCE
+from tests.constants.roads import (
     CORNER_CELLS,
-    FLOAT_TOLERANCE,
     GRADE_BASELINE,
-    HEIGHT_TOLERANCE,
     JUNCTION_COUNT,
     JUNCTION_DISTANCE_TOLERANCE,
     JUNCTION_HEIGHT_TOLERANCE,
@@ -22,6 +21,7 @@ from tests.constants import (
     MIN_RAMP_GRADE,
     SHOULDER_SLOPE_TOLERANCE,
 )
+from tests.constants.terrain import HEIGHT_TOLERANCE
 from tests.road_survey import (
     CarvedGrades,
     GridSampler,

@@ -4,7 +4,7 @@ import pytest_mock
 
 from quarrygen.services.geometry.arrays import FloatArray
 from quarrygen.services.outline.signed_distance import SignedDistanceField, signed_distance
-from tests.constants import (
+from tests.constants.layout import (
     CIRCLE_CENTRE,
     CIRCLE_OUTSIDE_OFFSET,
     CIRCLE_RADIUS,

@@ -6,14 +6,8 @@ from quarrygen.services.geometry.grid import vertex_grid
 from quarrygen.services.geometry.mask_distance import MaskDistance
 from quarrygen.services.layout.quarry_layout import LobeHollow
 from quarrygen.services.roads.road_carver import GridWindows
-from tests.constants import (
-    FEATURE_FLOOR_HEIGHT,
-    FEATURE_GRID_SHAPE,
-    FLOAT_TOLERANCE,
-    LOBE_DIPS,
-    LOBE_RADII,
-    LOBE_TEST,
-)
+from tests.constants.features import FEATURE_FLOOR_HEIGHT, FEATURE_GRID_SHAPE, LOBE_DIPS, LOBE_RADII, LOBE_TEST
+from tests.constants.layout import FLOAT_TOLERANCE
 
 HOLLOW = LobeHollow(*LOBE_TEST)
 

@@ -11,19 +11,19 @@ from quarrygen.services.geometry.grid import vertex_grid
 from quarrygen.services.layout.quarry_layout import LongSide, SpoilHeap
 from quarrygen.services.profile.rounded_ramp import RoundedRamp
 from quarrygen.services.roads.road_carver import GridWindows
-from tests.constants import (
+from tests.constants.features import (
     BIKE_LENGTH,
     FEATURE_FLOOR_HEIGHT,
     FEATURE_GRID_SHAPE,
     FEATURE_RAY_STEP,
     FEATURE_SPOIL_SURFACE,
-    FLOAT_TOLERANCE,
     HEAP_LONG_SIDE,
     HEAP_ROUNDING,
     HEAP_SLOPE_TOLERANCE,
     HEAP_TEST,
     HEAP_WRAP_LONG_SIDE,
 )
+from tests.constants.layout import FLOAT_TOLERANCE
 
 ROUND_HEAP = SpoilHeap(*HEAP_TEST)
 LONG_HEAP = dataclasses.replace(ROUND_HEAP, long_side=LongSide(*HEAP_LONG_SIDE))

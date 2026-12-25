@@ -2,7 +2,7 @@ import numpy as np
 import pytest
 
 from quarrygen.services.faces.face_lines import FaceLine
-from tests.constants import CUT_FACE_CIRCLE_RISE, CUT_FACE_CIRCLE_TOE_RADIUS
+from tests.constants.cut_faces import CUT_FACE_CIRCLE_RISE, CUT_FACE_CIRCLE_TOE_RADIUS
 
 
 def test_length_is_the_length_of_the_toe_line(face_line: FaceLine) -> None:

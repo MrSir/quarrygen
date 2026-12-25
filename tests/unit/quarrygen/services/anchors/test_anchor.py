@@ -7,14 +7,9 @@ from quarrygen.constants import HEIGHT_GRID_SPACING
 from quarrygen.services.anchors.anchor import AnchorPlacer, heading_degrees
 from quarrygen.services.geometry.arrays import FloatArray
 from quarrygen.services.geometry.grid import vertex_grid
-from tests.constants import (
-    ANCHOR_GRID_SIZE,
-    ANCHOR_HEADINGS,
-    ANCHOR_PLANE,
-    ANCHOR_POSITION,
-    COARSE_HEIGHT_SPACING,
-    FLOAT_TOLERANCE,
-)
+from tests.constants.build import ANCHOR_GRID_SIZE, ANCHOR_HEADINGS, ANCHOR_PLANE, ANCHOR_POSITION
+from tests.constants.layout import FLOAT_TOLERANCE
+from tests.constants.terrain import COARSE_HEIGHT_SPACING
 
 
 def plane_heights(spacing: float) -> FloatArray:

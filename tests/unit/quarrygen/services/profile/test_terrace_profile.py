@@ -6,9 +6,9 @@ from quarrygen.constants import LOWER_FACE_INDEX, UPPER_FACE_INDEX
 from quarrygen.services.geometry.arrays import FloatArray
 from quarrygen.services.profile.rounded_ramp import RoundedRamp
 from quarrygen.services.profile.terrace_profile import EdgeDepths, TerraceProfile, terrace_height
-from tests.constants import (
+from tests.constants.layout import FLOAT_TOLERANCE
+from tests.constants.terrain import (
     FAR_OUTSIDE_DISTANCE,
-    FLOAT_TOLERANCE,
     LOWER_FACE_END,
     LOWER_FACE_MIDDLE_DEPTH,
     LOWER_FACE_START,

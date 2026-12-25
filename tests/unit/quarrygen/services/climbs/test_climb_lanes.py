@@ -13,8 +13,7 @@ from quarrygen.services.geometry.arrays import FloatArray
 from quarrygen.services.layout.layout_fields import LayoutFormatError
 from quarrygen.services.layout.quarry_layout import ClimbLane, Climbs, LaneFace, QuarryLayout
 from quarrygen.services.roads.road_carver import GridWindows
-from tests.constants import (
-    FLOAT_TOLERANCE,
+from tests.constants.climbs import (
     LANE_COORDINATE_SCALE,
     LANE_FACE_BOTTOMS,
     LANE_GRID_SHAPE,
@@ -30,6 +29,7 @@ from tests.constants import (
     LANE_TERRAIN_TOP,
     LANE_TEST,
 )
+from tests.constants.layout import FLOAT_TOLERANCE
 
 CLIMB_LANES = "quarrygen.services.climbs.climb_lanes"
 SURVEY_LANE = ClimbLane(

@@ -3,13 +3,13 @@ import pytest
 
 from quarrygen.services.roads.road import FixedGrade, Road
 from quarrygen.services.roads.road_footprint import RoadFootprint
-from tests.constants import (
+from tests.constants.geometry import GRID_SPACING
+from tests.constants.roads import (
     CARVE_GRID_SHAPE,
     CARVE_ROAD_END,
     CARVE_ROAD_HEIGHT,
     CARVE_ROAD_START,
     CARVE_ROAD_WIDTH,
-    GRID_SPACING,
     ROAD_SURFACES,
 )
 

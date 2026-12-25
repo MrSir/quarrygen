@@ -5,14 +5,9 @@ from quarrygen.services.geometry.arrays import FloatArray
 from quarrygen.services.geometry.grid import vertex_grid
 from quarrygen.services.layout.quarry_layout import StartPad
 from quarrygen.services.roads.road_carver import GridWindows
-from tests.constants import (
-    COARSE_HEIGHT_SPACING,
-    FEATURE_GRID_SHAPE,
-    FLOAT_TOLERANCE,
-    PAD_FLATNESS_TOLERANCE,
-    PAD_PLANE_GRADE,
-    PAD_TEST,
-)
+from tests.constants.features import FEATURE_GRID_SHAPE, PAD_FLATNESS_TOLERANCE, PAD_PLANE_GRADE, PAD_TEST
+from tests.constants.layout import FLOAT_TOLERANCE
+from tests.constants.terrain import COARSE_HEIGHT_SPACING
 
 PAD = StartPad(*PAD_TEST)
 

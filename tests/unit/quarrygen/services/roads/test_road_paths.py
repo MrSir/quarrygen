@@ -6,7 +6,7 @@ import pytest_mock
 from quarrygen.constants import ROAD_PATH_SMOOTHING_LENGTH, ROAD_SAMPLE_SPACING
 from quarrygen.services.geometry.arrays import FloatArray
 from quarrygen.services.roads.road_paths import RoadPaths
-from tests.constants import COARSE_SPACING, FLOAT_TOLERANCE, SPACING_TOLERANCE
+from tests.constants.layout import COARSE_SPACING, FLOAT_TOLERANCE, SPACING_TOLERANCE
 
 ROAD_PATHS = "quarrygen.services.roads.road_paths"
 

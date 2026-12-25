@@ -14,7 +14,8 @@ from quarrygen.services.faces.face_placement import FacePlacement, FaceWall
 from quarrygen.services.layout.quarry_layout import PlayableBounds
 from quarrygen.services.rocks.rock_piles import RockPlacement
 from quarrygen.services.surfaces.surface_map import SurfaceGrid
-from tests.constants import BUILD_OUTPUT_FILE, BUILD_PLAYABLE_BOUNDS, COARSE_HEIGHT_SPACING
+from tests.constants.build import BUILD_OUTPUT_FILE, BUILD_PLAYABLE_BOUNDS
+from tests.constants.terrain import COARSE_HEIGHT_SPACING
 
 BUILD_FILE = "quarrygen.services.build.build_file"
 

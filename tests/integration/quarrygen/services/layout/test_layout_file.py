@@ -27,17 +27,17 @@ from quarrygen.services.layout.quarry_layout import (
     Terrace,
     WideSpot,
 )
-from tests.constants import (
+from tests.constants.layout import (
     CIRCLE_CONTROL_POINT_COUNT,
     CIRCLE_MAP_SIZE,
-    DISTANCE_NOISE,
+    ROUNDED_RECTANGLE_CONTROL_POINT_COUNT,
+    SAVED_LAYOUT_FILE,
+)
+from tests.constants.roads import (
     ENTRANCE_RAMP,
     ENTRANCE_ROAD_POINTS,
     ENTRANCE_ROAD_WIDTH,
-    FACE_NOISE,
     FLOOR_RAMP,
-    HILLSIDE_GRADE,
-    HILLSIDE_UPHILL_DIRECTION,
     RIM_ROAD,
     ROAD_CROSSFALL,
     ROAD_LINK_LENGTH,
@@ -46,9 +46,13 @@ from tests.constants import (
     ROAD_SURFACES,
     ROADS_SHELF_MAX_WIDTH,
     ROADS_SHELF_MIN_WIDTH,
-    ROUNDED_RECTANGLE_CONTROL_POINT_COUNT,
-    SAVED_LAYOUT_FILE,
     SHELF_LOOP_WIDTH,
+)
+from tests.constants.terrain import (
+    DISTANCE_NOISE,
+    FACE_NOISE,
+    HILLSIDE_GRADE,
+    HILLSIDE_UPHILL_DIRECTION,
     SHELF_MAX_WIDTH,
     SHELF_MIN_WIDTH,
     TERRACE_BENCH_HEIGHTS,

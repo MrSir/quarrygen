@@ -8,8 +8,8 @@ from typer.testing import CliRunner
 from quarrygen.cli.app import app, fail
 from quarrygen.constants import ERROR_EXIT_CODE, OUTLINE_SAMPLE_SPACING
 from quarrygen.services.layout.layout_fields import LayoutFormatError
-from tests.constants import (
-    BUILD_OUTPUT_FILE,
+from tests.constants.build import BUILD_OUTPUT_FILE
+from tests.constants.layout import (
     CLI_LOAD_PROBLEM,
     CLI_REPORT,
     CLI_SPACING,

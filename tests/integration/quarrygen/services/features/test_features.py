@@ -19,7 +19,7 @@ from quarrygen.services.outline.outline_sampler import sample_outline
 from quarrygen.services.profile.pit_height_field import PitHeightField
 from quarrygen.services.roads.normal_lines import NormalLines, NormalLineSearch
 from quarrygen.services.roads.road_paths import RoadPaths
-from tests.constants import (
+from tests.constants.features import (
     BERM_PEAK_TOLERANCE,
     BIKE_LENGTH,
     FEATURE_AREA_NAMES,
@@ -33,9 +33,9 @@ from tests.constants import (
     FEATURE_SCREE_SIDE_ANGLES,
     FEATURE_SLOPE_TOLERANCE,
     FEATURE_STEP_LENGTH,
-    FLOAT_TOLERANCE,
-    HEIGHT_TOLERANCE,
 )
+from tests.constants.layout import FLOAT_TOLERANCE
+from tests.constants.terrain import HEIGHT_TOLERANCE
 from tests.feature_survey import BoundsEdgeProfiles, RayFace, SlopeRun
 
 LOWER_FACE_SPAN = TERRACE_FACE_COORDINATES[LOWER_FACE_INDEX]

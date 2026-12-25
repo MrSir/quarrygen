@@ -11,12 +11,11 @@ from quarrygen.services.geometry.grid import vertex_grid
 from quarrygen.services.layout.quarry_layout import ScreeCollapse
 from quarrygen.services.profile.terrace_profile import EdgeDepths
 from quarrygen.services.roads.road_carver import GridWindows
-from tests.constants import (
+from tests.constants.features import (
     FEATURE_FACE_SLOPE,
     FEATURE_FLOOR_HEIGHT,
     FEATURE_GRID_SHAPE,
     FEATURE_SHELF_HEIGHT,
-    FLOAT_TOLERANCE,
     SCREE_CENTRE_INDEX,
     SCREE_EDGE,
     SCREE_EDGE_Y,
@@ -34,6 +33,7 @@ from tests.constants import (
     SCREE_STRAIGHT_EDGE,
     SCREE_TEST,
 )
+from tests.constants.layout import FLOAT_TOLERANCE
 
 SCREE = ScreeCollapse(*SCREE_TEST)
 SCREE_ANGLE = 12.0

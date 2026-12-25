@@ -20,7 +20,7 @@ from quarrygen.services.layout.quarry_layout import QuarryLayout
 from quarrygen.services.profile.pit_height_field import PitHeightField
 from quarrygen.services.roads.road_footprint import SurfaceArea
 from quarrygen.services.rocks.quarry_rocks import QuarryRocks
-from tests.constants import ROCK_GRID_SHAPE, ROCK_GRID_SPACING
+from tests.constants.rocks import ROCK_GRID_SHAPE, ROCK_GRID_SPACING
 from tests.rock_support import rocks, spoil_heap
 
 QUARRY_ROCKS = "quarrygen.services.rocks.quarry_rocks"

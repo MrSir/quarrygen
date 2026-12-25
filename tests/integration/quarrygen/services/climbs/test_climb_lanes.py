@@ -10,7 +10,9 @@ from quarrygen.services.geometry.grid import vertex_grid
 from quarrygen.services.layout.quarry_layout import QuarryLayout
 from quarrygen.services.profile.pit_height_field import PitHeightField
 from quarrygen.services.roads.road_network import RoadNetwork, heights_with_roads, road_areas
-from tests.constants import FEATURE_AREA_NAMES, HEIGHT_TOLERANCE, LANE_TOE_TOLERANCE
+from tests.constants.build import LANE_TOE_TOLERANCE
+from tests.constants.features import FEATURE_AREA_NAMES
+from tests.constants.terrain import HEIGHT_TOLERANCE
 
 
 def area_masks(featured: FeatureResult) -> dict[str, BoolArray]:

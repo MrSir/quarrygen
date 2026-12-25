@@ -6,9 +6,9 @@ import pytest
 from quarrygen.services.geometry.arrays import FloatArray
 from quarrygen.services.layout.quarry_layout import ShelfWidth, WideSpot
 from quarrygen.services.profile.shelf_width_profile import ShelfWidthProfile
-from tests.constants import (
+from tests.constants.geometry import NOISE_SHAPE
+from tests.constants.terrain import (
     ANGLE_SAMPLE_COUNT,
-    NOISE_SHAPE,
     SHELF_MAX_WIDTH,
     SHELF_MIN_WIDTH,
     SINGLE_WIDE_SPOT,

@@ -5,7 +5,7 @@ import pytest
 from quarrygen.services.layout.faces_section import CutFacesReader, CutFacesWriter
 from quarrygen.services.layout.layout_fields import LayoutFields, LayoutFormatError
 from quarrygen.services.layout.quarry_layout import CutFaces
-from tests.constants import CUT_FACE_VALUES, CUT_FACE_WALL_VALUES
+from tests.constants.cut_faces import CUT_FACE_VALUES, CUT_FACE_WALL_VALUES
 
 CUT_FACES_PATH = "layout.cut_faces"
 

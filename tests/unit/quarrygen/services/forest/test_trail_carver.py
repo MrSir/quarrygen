@@ -7,8 +7,7 @@ from quarrygen.services.geometry.arrays import BoolArray, FloatArray
 from quarrygen.services.geometry.grid_sampler import GridSampler
 from quarrygen.services.layout.quarry_layout import Forest, Trail, Viewpoint
 from quarrygen.services.roads.road import Road
-from tests.constants import (
-    FLOAT_TOLERANCE,
+from tests.constants.forest import (
     FOREST_TEST,
     TRAIL_CARVE_BERM_ROWS,
     TRAIL_CARVE_CROSSFALL,
@@ -21,6 +20,7 @@ from tests.constants import (
     TRAIL_CARVE_TRAIL_SPAN,
     TRAIL_CARVE_VIEWPOINT,
 )
+from tests.constants.layout import FLOAT_TOLERANCE
 
 TRAIL = Trail(*FOREST_TEST[2])
 

@@ -3,11 +3,11 @@ import pytest
 
 from quarrygen.services.geometry.arrays import FloatArray
 from quarrygen.services.profile.rounded_ramp import RoundedRamp
-from tests.constants import (
+from tests.constants.layout import FLOAT_TOLERANCE
+from tests.constants.terrain import (
     DERIVATIVE_STEP,
     DERIVATIVE_TOLERANCE,
     FINE_SAMPLE_STEP,
-    FLOAT_TOLERANCE,
     RAMP_END,
     RAMP_ROUNDING,
     RAMP_ROUNDINGS,

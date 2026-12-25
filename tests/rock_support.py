@@ -5,13 +5,7 @@ import numpy as np
 
 from quarrygen.services.faces.face_lines import FaceLine
 from quarrygen.services.layout.quarry_layout import HeapPiles, RockPiece, RockRange, Rocks, SpoilHeap, ToePiles
-from tests.constants import (
-    ROCK_DATA,
-    ROCK_HEAP,
-    ROCK_LINE_HEIGHT,
-    ROCK_LINE_LENGTH,
-    ROCK_LINE_Y,
-)
+from tests.constants.rocks import ROCK_DATA, ROCK_HEAP, ROCK_LINE_HEIGHT, ROCK_LINE_LENGTH, ROCK_LINE_Y
 
 
 def rock_data(**overrides: Any) -> dict[str, Any]:

@@ -18,7 +18,8 @@ from quarrygen.services.roads.road_network import (
     road_areas,
     road_network,
 )
-from tests.constants import COARSE_HEIGHT_SPACING, ROAD_LINK_LENGTH
+from tests.constants.roads import ROAD_LINK_LENGTH
+from tests.constants.terrain import COARSE_HEIGHT_SPACING
 
 ROAD_NETWORK = "quarrygen.services.roads.road_network"
 SHELF_HEIGHT = 14.0

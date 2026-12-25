@@ -21,7 +21,7 @@ from quarrygen.services.layout.quarry_layout import (
     Surfaces,
     Terrace,
 )
-from tests.constants import SAVED_LAYOUT_FILE, UNIT_SQUARE_BOUNDS
+from tests.constants.layout import SAVED_LAYOUT_FILE, UNIT_SQUARE_BOUNDS
 
 LAYOUT_FILE = "quarrygen.services.layout.layout_file"
 

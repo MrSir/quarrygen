@@ -8,7 +8,8 @@ from quarrygen.services.anchors.anchor import Anchor
 from quarrygen.services.anchors.benchmark_route import BenchmarkRouteBuilder, RoutePath
 from quarrygen.services.layout.layout_fields import LayoutFormatError
 from quarrygen.services.layout.quarry_layout import AnchorLeg, BenchmarkRoute, PathLeg
-from tests.constants import BENT_PATH, RIM_ROAD_SQUARE, ROUTE_END_STATIONS, ROUTE_UNWRAPPED_STATIONS
+from tests.constants.build import RIM_ROAD_SQUARE, ROUTE_END_STATIONS, ROUTE_UNWRAPPED_STATIONS
+from tests.constants.geometry import BENT_PATH
 
 SQUARE_LENGTH = 400.0
 

@@ -8,7 +8,8 @@ from quarrygen.services.layout.layout_fields import LayoutFormatError
 from quarrygen.services.layout.quarry_layout import QuarryLayout, Surfaces
 from quarrygen.services.roads.road_footprint import SurfaceArea
 from quarrygen.services.surfaces.surface_map import SurfaceGrid, SurfaceMapBuilder, SurfaceZoneMap, surface_map
-from tests.constants import SURFACE_NAMES, ZONE_COORDINATES, ZONE_NAMES
+from tests.constants.build import SURFACE_NAMES
+from tests.constants.surfaces import ZONE_COORDINATES, ZONE_NAMES
 
 SURFACE_MAP = "quarrygen.services.surfaces.surface_map"
 SHAPE = (2, 3)

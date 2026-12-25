@@ -9,7 +9,7 @@ from quarrygen.services.geometry.arrays import FloatArray
 from quarrygen.services.layout.quarry_layout import Rocks
 from quarrygen.services.rocks.rock_ground import KeepOut, RockGround
 from quarrygen.services.rocks.rock_piles import RockDropper, RockPiles, RockPlacement
-from tests.constants import (
+from tests.constants.rocks import (
     ROCK_FLOOR_HIGH,
     ROCK_FLOOR_LOW,
     ROCK_FLOOR_SPLIT_X,

@@ -18,17 +18,17 @@ from quarrygen.services.layout.quarry_layout import AnchorLeg, Anchors, Forest, 
 from quarrygen.services.profile.pit_height_field import PitHeightField
 from quarrygen.services.roads.road_footprint import SurfaceArea
 from quarrygen.services.roads.road_network import RoadNetwork
-from tests.constants import (
+from tests.constants.build import (
     BUILD_ANCHOR_NAMES,
     BUILD_HEIGHT_TOLERANCE,
     BUILD_OUTPUT_FILE,
     BUILD_RIM_TOLERANCE,
     BUILD_TRAIL_CORNER_TOLERANCE,
     BUILD_TRAIL_GRADE_TOLERANCE,
-    FEATURE_GRADIENT_TOLERANCE,
-    FLOAT_TOLERANCE,
-    JUNCTION_DISTANCE_TOLERANCE,
 )
+from tests.constants.features import FEATURE_GRADIENT_TOLERANCE
+from tests.constants.layout import FLOAT_TOLERANCE
+from tests.constants.roads import JUNCTION_DISTANCE_TOLERANCE
 
 
 def section_steps(sampler: GridSampler, lane: ClimbLaneGeometry, section: LaneSection) -> FloatArray:

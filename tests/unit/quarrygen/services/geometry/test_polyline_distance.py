@@ -6,14 +6,8 @@ import pytest
 from quarrygen.services.geometry.arrays import FloatArray
 from quarrygen.services.geometry.polyline_distance import PolylineDistance
 from quarrygen.services.geometry.segments import project_onto_segments
-from tests.constants import (
-    BENT_PATH,
-    FLOAT_TOLERANCE,
-    GRID_MARGIN,
-    RANDOM_POINT_COUNT,
-    RANDOM_SEED,
-    TILE_SIZES,
-)
+from tests.constants.geometry import BENT_PATH
+from tests.constants.layout import FLOAT_TOLERANCE, GRID_MARGIN, RANDOM_POINT_COUNT, RANDOM_SEED, TILE_SIZES
 
 
 def bent_path() -> FloatArray:

@@ -6,7 +6,9 @@ from quarrygen.services.geometry.arrays import BoolArray, FloatArray
 from quarrygen.services.layout.quarry_layout import Shoulder
 from quarrygen.services.roads.road import FixedGrade, Road
 from quarrygen.services.roads.road_carver import GridWindows, RoadCarver, near_polyline
-from tests.constants import (
+from tests.constants.geometry import GRID_SPACING
+from tests.constants.layout import FLOAT_TOLERANCE
+from tests.constants.roads import (
     CARVE_EDGE_MISMATCH,
     CARVE_GRID_SHAPE,
     CARVE_HIGH_CORNER,
@@ -16,8 +18,6 @@ from tests.constants import (
     CARVE_ROAD_START,
     CARVE_ROAD_WIDTH,
     CARVE_TERRAIN_GRADE,
-    FLOAT_TOLERANCE,
-    GRID_SPACING,
     ROAD_CROSSFALL,
     ROAD_SHOULDER,
     ROAD_SURFACES,

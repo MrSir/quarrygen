@@ -8,7 +8,9 @@ from quarrygen.services.layout.layout_fields import LayoutFields, LayoutFormatEr
 from quarrygen.services.layout.layout_file import LayoutReader, LayoutWriter
 from quarrygen.services.layout.quarry_layout import Rocks
 from quarrygen.services.layout.rocks_section import RocksReader, RocksWriter
-from tests.constants import BUILD_LAYOUT_FILE, FIXTURES_FOLDER, ROCK_BAD_NESTED, ROCK_BAD_VALUES, ROCK_DATA
+from tests.constants.build import BUILD_LAYOUT_FILE
+from tests.constants.layout import FIXTURES_FOLDER
+from tests.constants.rocks import ROCK_BAD_NESTED, ROCK_BAD_VALUES, ROCK_DATA
 from tests.rock_support import rock_data, rocks
 
 ROCKS_PATH = "layout.rocks"

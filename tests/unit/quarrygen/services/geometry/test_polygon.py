@@ -5,15 +5,14 @@ import pytest
 
 from quarrygen.services.geometry.arrays import FloatArray
 from quarrygen.services.geometry.polygon import polar_angles, polygon_centroid
-from tests.constants import (
+from tests.constants.geometry import (
     L_SHAPE_CENTROID,
     L_SHAPE_POLYLINE,
     NOISE_SHAPE,
     TRIANGLE_CENTROID,
     TRIANGLE_POLYLINE,
-    UNIT_SQUARE_ORIGIN,
-    UNIT_SQUARE_SIDE,
 )
+from tests.constants.layout import UNIT_SQUARE_ORIGIN, UNIT_SQUARE_SIDE
 
 
 def test_polygon_centroid_of_a_square(square_polyline: FloatArray) -> None:
