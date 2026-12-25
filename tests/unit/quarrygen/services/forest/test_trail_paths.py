@@ -6,13 +6,8 @@ from quarrygen.constants import SPLINE_LENGTH_OVERSAMPLING
 from quarrygen.services.forest.trail_paths import CurvedPaths
 from quarrygen.services.geometry.arrays import FloatArray
 from quarrygen.services.geometry.polyline_distance import PolylineDistance
-from tests.constants import (
-    CURVED_PATH_BULGE,
-    CURVED_PATH_CORNERS,
-    CURVED_PATH_SPACING,
-    FLOAT_TOLERANCE,
-    OPEN_SPLINE_BAD_POINTS,
-)
+from tests.constants.forest import CURVED_PATH_BULGE, CURVED_PATH_CORNERS, CURVED_PATH_SPACING, OPEN_SPLINE_BAD_POINTS
+from tests.constants.layout import FLOAT_TOLERANCE
 
 CORNERS = np.array(CURVED_PATH_CORNERS)
 

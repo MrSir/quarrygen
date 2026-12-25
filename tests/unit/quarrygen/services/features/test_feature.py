@@ -2,7 +2,8 @@ import numpy as np
 
 from quarrygen.services.features.feature import replace_window, window_area
 from quarrygen.services.roads.road_carver import GridWindow
-from tests.constants import FEATURE_GRID_SHAPE, ROAD_SURFACES
+from tests.constants.features import FEATURE_GRID_SHAPE
+from tests.constants.roads import ROAD_SURFACES
 
 ROWS = slice(2, 4)
 COLUMNS = slice(5, 8)

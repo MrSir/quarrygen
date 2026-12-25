@@ -19,8 +19,8 @@ from quarrygen.services.geometry.mask_distance import MaskDistance
 from quarrygen.services.layout.quarry_layout import Forest, Trail, Viewpoint
 from quarrygen.services.roads.road import Road
 from quarrygen.services.roads.road_carver import GridWindows
-from tests.constants import (
-    BENT_PATH,
+from tests.constants.build import NEAREST_POINTS, RIM_ROAD_SQUARE
+from tests.constants.forest import (
     FOREST_BAND_ROAD_COLUMNS,
     FOREST_BAND_ROAD_WIDTH,
     FOREST_BAND_ROW,
@@ -33,9 +33,8 @@ from tests.constants import (
     FOREST_ROAD_COLUMN,
     FOREST_TEST,
     FOREST_TRAIL_X,
-    NEAREST_POINTS,
-    RIM_ROAD_SQUARE,
 )
+from tests.constants.geometry import BENT_PATH
 
 VIEWPOINT = Viewpoint(*FOREST_TEST[3])
 FOREST = Forest(FOREST_TEST[0], FOREST_TEST[1], Trail(*FOREST_TEST[2]), (VIEWPOINT,))

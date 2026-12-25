@@ -5,7 +5,7 @@ import pytest_mock
 
 from quarrygen.services.build.quarry_build import QuarryBuilder, build
 from quarrygen.services.layout.quarry_layout import CutFaces, QuarryLayout
-from tests.constants import CUT_FACE_VALUES, CUT_FACE_WALL_VALUES
+from tests.constants.cut_faces import CUT_FACE_VALUES, CUT_FACE_WALL_VALUES
 
 
 def with_cut_faces(layout: QuarryLayout) -> QuarryLayout:

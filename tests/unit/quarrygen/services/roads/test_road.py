@@ -6,14 +6,9 @@ import pytest_mock
 
 from quarrygen.services.geometry.arrays import FloatArray
 from quarrygen.services.roads.road import FixedGrade, FollowTerrain, HeightRule, Road
-from tests.constants import (
-    BENT_PATH,
-    BENT_PATH_LENGTHS,
-    BUMP_VALUES,
-    FLOAT_TOLERANCE,
-    ROAD_SMOOTHING_LENGTH,
-    ROAD_SURFACES,
-)
+from tests.constants.geometry import BENT_PATH, BENT_PATH_LENGTHS, BUMP_VALUES
+from tests.constants.layout import FLOAT_TOLERANCE
+from tests.constants.roads import ROAD_SMOOTHING_LENGTH, ROAD_SURFACES
 
 ROAD = "quarrygen.services.roads.road"
 STRAIGHT_WIDTH = 4.0

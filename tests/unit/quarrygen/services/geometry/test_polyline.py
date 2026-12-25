@@ -11,18 +11,17 @@ from quarrygen.services.geometry.polyline import (
     resample_polyline,
     truncate_polyline,
 )
-from tests.constants import (
+from tests.constants.features import POLYLINE_BETWEEN_PATHS, POLYLINE_BETWEEN_STATIONS
+from tests.constants.geometry import (
     BENT_PATH,
     BENT_PATH_LENGTHS,
     BENT_PATH_POINTS,
     BENT_PATH_STATIONS,
     BUMP_VALUES,
-    FLOAT_TOLERANCE,
-    POLYLINE_BETWEEN_PATHS,
-    POLYLINE_BETWEEN_STATIONS,
     SMOOTHING_WINDOWS,
     SPIKE_VALUES,
 )
+from tests.constants.layout import FLOAT_TOLERANCE
 
 
 def bent_path() -> FloatArray:

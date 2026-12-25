@@ -1,7 +1,7 @@
 from quarrygen.services.geometry.arrays import FloatArray
 from quarrygen.services.layout.quarry_layout import MapSize, QuarryLayout
 from quarrygen.services.outline.outline_report import OutlineReportFormatter
-from tests.constants import UNIT_SQUARE_MAP_SIZE
+from tests.constants.layout import UNIT_SQUARE_MAP_SIZE
 
 
 def test_format(square_points: FloatArray, square_polyline: FloatArray) -> None:

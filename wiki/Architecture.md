@@ -35,7 +35,7 @@ src/quarrygen/
     anchors/                Anchor, AnchorPlacer, area anchor builders, StartSlopeCheck, benchmark route
     build/                  QuarryBuilder (wires every stage), QuarryBuild, build file reader/writer
 tests/
-  constants.py              test-only constants
+  constants/                test-only constants, one module per topic
   conftest.py               shared fixtures
   fixtures/                 small fixture layouts
   feature_survey.py, road_survey.py, signed_distance_reference.py

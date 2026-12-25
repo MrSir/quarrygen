@@ -5,7 +5,7 @@ from quarrygen.services.faces.face_lines import FaceLine
 from quarrygen.services.geometry.arrays import FloatArray
 from quarrygen.services.geometry.grid_sampler import GridSampler
 from quarrygen.services.layout.quarry_layout import CutFaces
-from tests.constants import (
+from tests.constants.cut_faces import (
     CUT_FACE_CIRCLE_CENTRE,
     CUT_FACE_CIRCLE_GRID_SIZE,
     CUT_FACE_CIRCLE_LIP_RADIUS,

@@ -1,7 +1,9 @@
 import numpy as np
 
 from quarrygen.services.geometry.falloff import cosine_falloff
-from tests.constants import FALLOFF_FRACTIONS, FALLOFF_VALUES, FLOAT_TOLERANCE, RAMP_ROUNDINGS
+from tests.constants.features import FALLOFF_FRACTIONS, FALLOFF_VALUES
+from tests.constants.layout import FLOAT_TOLERANCE
+from tests.constants.terrain import RAMP_ROUNDINGS
 
 
 def test_cosine_falloff_is_one_at_zero_half_midway_and_zero_from_one_clamped_outside() -> None:

@@ -6,9 +6,7 @@ from quarrygen.services.geometry.arrays import FloatArray
 from quarrygen.services.geometry.grid import vertex_grid
 from quarrygen.services.layout.quarry_layout import NoiseLayer
 from quarrygen.services.profile.value_noise import ValueNoise2D
-from tests.constants import (
-    DERIVATIVE_STEP,
-    DERIVATIVE_TOLERANCE,
+from tests.constants.geometry import (
     NOISE_AMPLITUDE,
     NOISE_AREA,
     NOISE_CONTINUITY_STEP,
@@ -21,9 +19,9 @@ from tests.constants import (
     NOISE_SHAPE,
     NOISE_SINGLE_POINT_COUNT,
     NOISE_WAVELENGTH,
-    RANDOM_POINT_COUNT,
-    RANDOM_SEED,
 )
+from tests.constants.layout import RANDOM_POINT_COUNT, RANDOM_SEED
+from tests.constants.terrain import DERIVATIVE_STEP, DERIVATIVE_TOLERANCE
 
 
 def noise(

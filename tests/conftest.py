@@ -33,7 +33,7 @@ from quarrygen.services.layout.quarry_layout import (
     Trail,
     Viewpoint,
 )
-from tests.constants import (
+from tests.constants.build import (
     ANCHOR_COURSE,
     ANCHOR_ENTRANCE,
     ANCHOR_PICK_UP,
@@ -43,14 +43,16 @@ from tests.constants import (
     ANCHOR_ROUTE_SPACING,
     ANCHOR_START_MAX_SLOPE,
     BUILD_LAYOUT_FILE,
-    CIRCLE_CENTRE,
-    CIRCLE_LAYOUT_FILE,
-    CIRCLE_RADIUS,
-    CLIMB_MAIN_LANE,
-    CLIMB_MAIN_LANE_FACES,
-    CLIMB_SHORT_LANE,
-    CLIMB_SHORT_LANE_FACES,
-    DENSE_CIRCLE_VERTEX_COUNT,
+    FOREST_BAND_WIDTH,
+    FOREST_ROAD_CLEARANCE,
+    FOREST_TRAIL,
+    FOREST_VIEWPOINTS,
+    SURFACE_NAMES,
+    SURFACE_ZONES,
+    VIEWPOINT_FIELDS,
+)
+from tests.constants.climbs import CLIMB_MAIN_LANE, CLIMB_MAIN_LANE_FACES, CLIMB_SHORT_LANE, CLIMB_SHORT_LANE_FACES
+from tests.constants.features import (
     FEATURE_LOBE_HOLLOW,
     FEATURE_LONG_SIDE,
     FEATURE_NORTH_HEAP,
@@ -63,18 +65,17 @@ from tests.constants import (
     FEATURE_SPOIL_SURFACE,
     FEATURE_START_PAD,
     FEATURES_LAYOUT_FILE,
-    FIXTURES_FOLDER,
-    FOREST_BAND_WIDTH,
-    FOREST_ROAD_CLEARANCE,
-    FOREST_TRAIL,
-    FOREST_VIEWPOINTS,
-    ROADS_LAYOUT_FILE,
-    ROUNDED_RECTANGLE_LAYOUT_FILE,
-    SURFACE_NAMES,
-    SURFACE_ZONES,
-    TERRACED_CIRCLE_LAYOUT_FILE,
-    VIEWPOINT_FIELDS,
 )
+from tests.constants.layout import (
+    CIRCLE_CENTRE,
+    CIRCLE_LAYOUT_FILE,
+    CIRCLE_RADIUS,
+    DENSE_CIRCLE_VERTEX_COUNT,
+    FIXTURES_FOLDER,
+    ROUNDED_RECTANGLE_LAYOUT_FILE,
+)
+from tests.constants.roads import ROADS_LAYOUT_FILE
+from tests.constants.terrain import TERRACED_CIRCLE_LAYOUT_FILE
 
 
 @pytest.fixture(scope="session")

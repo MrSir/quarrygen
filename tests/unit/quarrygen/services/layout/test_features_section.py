@@ -8,7 +8,7 @@ from quarrygen.constants import LOWER_FACE_INDEX, UPPER_FACE_INDEX
 from quarrygen.services.layout.features_section import FeaturesReader, FeaturesWriter
 from quarrygen.services.layout.layout_fields import LayoutFields, LayoutFormatError
 from quarrygen.services.layout.quarry_layout import Features
-from tests.constants import FEATURE_SAFETY_BERM
+from tests.constants.features import FEATURE_SAFETY_BERM
 
 FEATURES_PATH = "layout.features"
 

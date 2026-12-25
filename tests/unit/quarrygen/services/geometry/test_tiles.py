@@ -1,7 +1,7 @@
 import numpy as np
 
 from quarrygen.services.geometry.tiles import tile_members
-from tests.constants import RANDOM_POINT_COUNT, RANDOM_SEED
+from tests.constants.layout import RANDOM_POINT_COUNT, RANDOM_SEED
 
 
 def test_tile_members_groups_the_points_of_each_tile_in_order() -> None:

@@ -12,10 +12,8 @@ from quarrygen.services.roads.ramp_builder import RampBuilder, RampRoads, RampSp
 from quarrygen.services.roads.ring_roads import RingRoad
 from quarrygen.services.roads.road import FixedGrade, Road
 from quarrygen.services.roads.road_paths import RoadPaths
-from tests.constants import (
-    CIRCLE_CENTRE,
-    CIRCLE_RADIUS,
-    FLOAT_TOLERANCE,
+from tests.constants.layout import CIRCLE_CENTRE, CIRCLE_RADIUS, FLOAT_TOLERANCE
+from tests.constants.roads import (
     RAMP_FACE_DEPTHS,
     RAMP_FACE_HEIGHTS,
     RAMP_HEIGHT_TOLERANCE,
@@ -25,8 +23,8 @@ from tests.constants import (
     ROAD_CIRCLE_VERTEX_COUNT,
     ROAD_LINK_LENGTH,
     ROAD_SURFACES,
-    SHELF_MIDDLE_DEPTH,
 )
+from tests.constants.terrain import SHELF_MIDDLE_DEPTH
 
 RAMP_WIDTH = 10.0
 RAMP_GRADE = 0.09

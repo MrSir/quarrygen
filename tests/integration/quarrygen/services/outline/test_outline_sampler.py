@@ -4,7 +4,7 @@ import pytest
 from quarrygen.constants import OUTLINE_SAMPLE_SPACING
 from quarrygen.services.layout.quarry_layout import QuarryLayout
 from quarrygen.services.outline.outline_sampler import sample_outline
-from tests.constants import (
+from tests.constants.layout import (
     CIRCLE_CENTRE,
     CIRCLE_RADIUS,
     CIRCLE_SAMPLING_TOLERANCE,

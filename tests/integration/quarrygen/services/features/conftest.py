@@ -12,7 +12,7 @@ from quarrygen.services.layout.layout_file import load_layout
 from quarrygen.services.layout.quarry_layout import Features, QuarryLayout
 from quarrygen.services.profile.pit_height_field import PitHeightField, pit_height_field
 from quarrygen.services.roads.road_network import RoadNetwork, heights_with_roads, road_network
-from tests.constants import FEATURE_AREA_NAMES
+from tests.constants.features import FEATURE_AREA_NAMES
 
 
 @pytest.fixture(scope="session")

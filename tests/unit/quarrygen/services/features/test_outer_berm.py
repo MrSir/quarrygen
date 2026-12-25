@@ -4,9 +4,8 @@ from quarrygen.services.features.outer_berm import OuterBermFeature
 from quarrygen.services.geometry.arrays import FloatArray
 from quarrygen.services.geometry.grid import vertex_grid
 from quarrygen.services.layout.quarry_layout import MapSize, OuterBerm, PlayableBounds
-from tests.constants import (
+from tests.constants.features import (
     FEATURE_FLOOR_HEIGHT,
-    FLOAT_TOLERANCE,
     OUTER_BOUNDS,
     OUTER_CLIMBS,
     OUTER_EDGE_DISTANCES,
@@ -21,6 +20,7 @@ from tests.constants import (
     OUTER_SLOPE_TOLERANCE,
     OUTER_TEST,
 )
+from tests.constants.layout import FLOAT_TOLERANCE
 
 BERM = OuterBerm(*OUTER_TEST)
 MAP_SIZE = MapSize(*OUTER_MAP_SIZE)

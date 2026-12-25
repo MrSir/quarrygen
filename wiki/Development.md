@@ -39,7 +39,7 @@ On Windows, add `--basetemp <private folder>` if pytest can't use its default te
 | `tests/integration/quarrygen/` | Integration tests, with the same mirror layout. They run real stages on the fixture layouts, including full builds. |
 | `tests/fixtures/` | Small fixture layouts: a plain circle, a rounded rectangle, and terraced circles with roads, features, and every section (`terraced_circle_build_layout.json`). |
 | `tests/conftest.py` | Shared fixtures. Check the `conftest.py` files from a test's folder up to `tests/` before adding a new one. |
-| `tests/constants.py` | Test-only constants, separate from production constants. |
+| `tests/constants/` | Test-only constants, separate from production constants. |
 | `tests/feature_survey.py`, `tests/road_survey.py`, `tests/signed_distance_reference.py` | Measuring helpers for tests, such as slopes along a line and a brute-force signed distance to compare against. |
 
 The full build fixture takes about 15 seconds to build. Integration tests that need it share one build per session through a session-scoped fixture.

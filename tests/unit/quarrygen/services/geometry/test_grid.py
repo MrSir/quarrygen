@@ -1,7 +1,7 @@
 import numpy as np
 
 from quarrygen.services.geometry.grid import vertex_grid
-from tests.constants import GRID_DEPTH, GRID_SPACING, GRID_WIDTH
+from tests.constants.geometry import GRID_DEPTH, GRID_SPACING, GRID_WIDTH
 
 
 def test_vertex_grid_shape() -> None:

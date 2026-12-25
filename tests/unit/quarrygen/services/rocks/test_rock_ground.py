@@ -4,7 +4,7 @@ import pytest
 from quarrygen.constants import ROCK_FOOTPRINT_RATIO
 from quarrygen.services.geometry.arrays import BoolArray
 from quarrygen.services.rocks.rock_ground import KeepOut, RockGround
-from tests.constants import ROCK_GRID_SHAPE, ROCK_GRID_SPACING, ROCK_ROAD_ROW
+from tests.constants.rocks import ROCK_GRID_SHAPE, ROCK_GRID_SPACING, ROCK_ROAD_ROW
 
 
 def road_mask() -> BoolArray:

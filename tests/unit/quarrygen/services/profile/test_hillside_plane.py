@@ -3,11 +3,10 @@ import pytest
 
 from quarrygen.services.layout.quarry_layout import Hillside
 from quarrygen.services.profile.hillside_plane import HillsidePlane
-from tests.constants import (
+from tests.constants.geometry import NOISE_AREA, NOISE_SHAPE
+from tests.constants.layout import FLOAT_TOLERANCE, RANDOM_POINT_COUNT, RANDOM_SEED
+from tests.constants.terrain import (
     DIAMOND_POLYLINE,
-    FLOAT_TOLERANCE,
-    NOISE_AREA,
-    NOISE_SHAPE,
     NORTH_NORTH_EAST,
     PLANE_ACROSS_OFFSET,
     PLANE_BASE_POINT,
@@ -16,8 +15,6 @@ from tests.constants import (
     PLANE_UPHILL_DIRECTION,
     PLANE_UPHILL_OFFSET,
     PLANE_UPHILL_RISE,
-    RANDOM_POINT_COUNT,
-    RANDOM_SEED,
 )
 
 

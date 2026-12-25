@@ -9,7 +9,7 @@ from quarrygen.services.geometry.arrays import FloatArray
 from quarrygen.services.layout.quarry_layout import SafetyBerm
 from quarrygen.services.profile.terrace_profile import EdgeDepths
 from quarrygen.services.roads.road_carver import GridWindows
-from tests.constants import (
+from tests.constants.features import (
     BERM_GAP_ROWS,
     BERM_LIP_EDGE_X,
     BERM_PEAK_TOLERANCE,
@@ -18,11 +18,11 @@ from tests.constants import (
     BERM_TEST,
     FEATURE_GRID_SHAPE,
     FEATURE_SHELF_HEIGHT,
-    FLOAT_TOLERANCE,
     GAP_DISTANCES,
     GAP_FACTORS,
     GAP_TAPER,
 )
+from tests.constants.layout import FLOAT_TOLERANCE
 
 BERM = SafetyBerm(*BERM_TEST)
 HALF_WIDTH = BERM.width / 2.0

@@ -3,7 +3,8 @@ import pytest
 
 from quarrygen.services.geometry.arrays import BoolArray, FloatArray
 from quarrygen.services.geometry.mask_distance import MaskDistance
-from tests.constants import COARSE_HEIGHT_SPACING, MASK_DISTANCE_REACH, MASK_DISTANCE_SEED, MASK_DISTANCE_SHAPE
+from tests.constants.features import MASK_DISTANCE_REACH, MASK_DISTANCE_SEED, MASK_DISTANCE_SHAPE
+from tests.constants.terrain import COARSE_HEIGHT_SPACING
 
 
 def seeded_mask() -> BoolArray:

@@ -26,7 +26,9 @@ from quarrygen.services.layout.quarry_layout import (
     PickUp,
     Viewpoint,
 )
-from tests.constants import ANCHOR_START_MAX_SLOPE, FEATURE_PICK_UP_HEAP, LANE_ORIGIN, LANE_SECTIONS, LANE_TEST
+from tests.constants.build import ANCHOR_START_MAX_SLOPE
+from tests.constants.climbs import LANE_ORIGIN, LANE_SECTIONS, LANE_TEST
+from tests.constants.features import FEATURE_PICK_UP_HEAP
 
 
 def placer(mocker: pytest_mock.MockerFixture) -> Any:

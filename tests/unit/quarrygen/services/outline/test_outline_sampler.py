@@ -7,12 +7,7 @@ import pytest_mock
 from quarrygen.constants import OUTLINE_SAMPLE_SPACING, SPLINE_LENGTH_OVERSAMPLING
 from quarrygen.services.geometry.arrays import FloatArray
 from quarrygen.services.outline.outline_sampler import OutlineSampler, sample_outline
-from tests.constants import (
-    FLOAT_TOLERANCE,
-    UNEVEN_SPACING,
-    UNEVEN_SPACING_SPAN_COUNT,
-    UNIT_SQUARE_SIDE,
-)
+from tests.constants.layout import FLOAT_TOLERANCE, UNEVEN_SPACING, UNEVEN_SPACING_SPAN_COUNT, UNIT_SQUARE_SIDE
 
 OUTLINE_SAMPLER = "quarrygen.services.outline.outline_sampler"
 

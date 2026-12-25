@@ -15,7 +15,8 @@ from quarrygen.services.layout.quarry_layout import (
     Terrace,
 )
 from quarrygen.services.profile.pit_height_field import PitHeightField, heights, pit_height_field
-from tests.constants import (
+from tests.constants.layout import UNIT_SQUARE_MAP_SIZE
+from tests.constants.terrain import (
     COARSE_HEIGHT_SPACING,
     PIT_ANGLES,
     PIT_DISTANCE_NOISE,
@@ -29,7 +30,6 @@ from tests.constants import (
     TERRACE_FACE_ROUNDING,
     TERRACE_FACE_SLOPE,
     TERRACE_FLOOR_HEIGHT,
-    UNIT_SQUARE_MAP_SIZE,
 )
 
 PIT_HEIGHT_FIELD = "quarrygen.services.profile.pit_height_field"

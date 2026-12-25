@@ -3,7 +3,8 @@ import pytest
 
 from quarrygen.services.geometry.arrays import FloatArray
 from quarrygen.services.geometry.grid_sampler import GridSampler
-from tests.constants import FLOAT_TOLERANCE, GRID_SPACING, LINEAR_FIELD_COEFFICIENTS, SAMPLER_HEIGHTS, SAMPLER_POINTS
+from tests.constants.geometry import GRID_SPACING, LINEAR_FIELD_COEFFICIENTS, SAMPLER_HEIGHTS, SAMPLER_POINTS
+from tests.constants.layout import FLOAT_TOLERANCE
 
 
 def sampler() -> GridSampler:

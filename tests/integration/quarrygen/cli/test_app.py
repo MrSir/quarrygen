@@ -7,7 +7,8 @@ from typer.testing import CliRunner
 from quarrygen.cli.app import app
 from quarrygen.constants import ERROR_EXIT_CODE, LAYOUT_FORMAT_VERSION, LAYOUT_FORMAT_VERSION_KEY
 from quarrygen.services.build.build_file import load_build
-from tests.constants import BUILD_OUTPUT_FILE, CLI_REPORT_LINE_COUNT, MISSING_LAYOUT_FILE, SAVED_LAYOUT_FILE
+from tests.constants.build import BUILD_OUTPUT_FILE
+from tests.constants.layout import CLI_REPORT_LINE_COUNT, MISSING_LAYOUT_FILE, SAVED_LAYOUT_FILE
 
 
 @pytest.fixture

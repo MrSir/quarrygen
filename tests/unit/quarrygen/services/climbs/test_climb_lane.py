@@ -4,8 +4,7 @@ import pytest
 from quarrygen.services.climbs.climb_lane import ClimbLaneGeometry, LaneLine, LaneSection
 from quarrygen.services.geometry.arrays import FloatArray
 from quarrygen.services.layout.quarry_layout import ClimbLane, LaneFace
-from tests.constants import (
-    FLOAT_TOLERANCE,
+from tests.constants.climbs import (
     LANE_LATERAL_WEIGHTS,
     LANE_LATERALS,
     LANE_LINE_DIRECTION,
@@ -25,6 +24,7 @@ from tests.constants import (
     LANE_SECTIONS,
     LANE_TEST,
 )
+from tests.constants.layout import FLOAT_TOLERANCE
 
 LANE = ClimbLane(LANE_TEST[0], LANE_TEST[1], (LaneFace(0, 0.0), LaneFace(1, 0.0)), *LANE_TEST[2:])
 

@@ -11,7 +11,8 @@ from quarrygen.services.layout.quarry_layout import (
     SafetyBerm,
     SpoilHeap,
 )
-from tests.constants import FEATURE_PICK_UP_HEAP, FEATURE_SAFETY_BERM, UNIT_SQUARE_MAP_SIZE
+from tests.constants.features import FEATURE_PICK_UP_HEAP, FEATURE_SAFETY_BERM
+from tests.constants.layout import UNIT_SQUARE_MAP_SIZE
 
 
 @pytest.mark.parametrize(

@@ -9,20 +9,16 @@ from quarrygen.constants import HEIGHT_GRID_SPACING, LANDSCAPE_MAX_FACE_SLOPE
 from quarrygen.services.geometry.arrays import BoolArray, FloatArray
 from quarrygen.services.layout.quarry_layout import QuarryLayout, Terrace
 from quarrygen.services.profile.pit_height_field import heights, pit_height_field
-from tests.constants import (
-    CIRCLE_CENTRE,
-    CIRCLE_MAP_SIZE,
-    CIRCLE_RADIUS,
+from tests.constants.geometry import NOISE_OTHER_SEED
+from tests.constants.layout import CIRCLE_CENTRE, CIRCLE_MAP_SIZE, CIRCLE_RADIUS, RANDOM_POINT_COUNT, RANDOM_SEED
+from tests.constants.terrain import (
     COARSE_HEIGHT_SPACING,
     DEEP_INSIDE_DEPTH,
     FACE_SLOPE_TOLERANCE,
     FAR_OUTSIDE_DISTANCE,
     FLOOR_FLATNESS_TOLERANCE,
     HEIGHT_TOLERANCE,
-    NOISE_OTHER_SEED,
     NOISY_SHELF_RUN_SHARE,
-    RANDOM_POINT_COUNT,
-    RANDOM_SEED,
     RAY_ANGLE_STEP_DEGREES,
     RAY_LENGTH,
     RAY_SAMPLE_STEP,
