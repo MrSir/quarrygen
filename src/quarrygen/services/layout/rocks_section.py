@@ -70,6 +70,7 @@ class RocksReader:
         if not pieces:
             raise LayoutFormatError(fields.child_path(LAYOUT_PIECES_KEY), "must not be empty")
         fields.check_unique(LAYOUT_PIECES_KEY, tuple(piece.name for piece in pieces))
+        fields.check_total_weight(LAYOUT_PIECES_KEY, tuple(piece.weight for piece in pieces))
         return pieces
 
     def _toe_piles(self, fields: LayoutFields, known: tuple[str, ...]) -> ToePiles:

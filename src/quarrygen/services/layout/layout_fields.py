@@ -1,4 +1,5 @@
 import math
+import sys
 from typing import Any
 
 from quarrygen.constants import POINT_DIMENSIONS
@@ -99,6 +100,10 @@ class LayoutFields:
         if len(set(names)) != len(names):
             raise LayoutFormatError(self.child_path(key), f"names must be unique, are {list(names)}")
 
+    def check_total_weight(self, key: str, weights: tuple[float, ...]) -> None:
+        if not math.isfinite(sum(weights)):
+            raise LayoutFormatError(self.child_path(key), "weights must add up to a finite number")
+
     @staticmethod
     def _text(value: Any, path: str) -> str:
         if not isinstance(value, str) or not value:
@@ -142,7 +147,7 @@ class LayoutFields:
     def _number(value: Any, path: str) -> float:
         if isinstance(value, bool) or not isinstance(value, (int, float)):
             raise LayoutFormatError(path, "must be a number")
-        if not math.isfinite(value):
+        if not -sys.float_info.max <= value <= sys.float_info.max:
             raise LayoutFormatError(path, "must be finite")
         return float(value)
 

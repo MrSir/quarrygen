@@ -150,7 +150,9 @@ class FacePiecePlacer:
         return -angle if np.dot(end - start, chord) < 0.0 else angle
 
     def piece_name(self, turn_degrees: float, generator: random.Random) -> str:
-        straight = generator.choice(self._faces.straight_pieces)
+        straight = generator.choices(
+            self._faces.straight_pieces, [piece.weight for piece in self._faces.straight_pieces]
+        )[0].name
         if turn_degrees <= -self._faces.corner_threshold_degrees:
             return self._faces.in_corner_piece
         if turn_degrees >= self._faces.corner_threshold_degrees:

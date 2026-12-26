@@ -18,7 +18,7 @@ Rules used in the tables:
 
 | Field | Rule | Example | Meaning |
 |---|---|---|---|
-| `format_version` | whole number, 1 to 1 | `1` | The layout format version. See [Layout File](Layout-File#format-version). |
+| `format_version` | whole number, 1 to 2 | `2` | The layout format version. See [Layout File](Layout-File#format-version). |
 | `map.size` | two numbers > 0 | `[500.0, 500.0]` | The map's width (x) and depth (y). The height grid has one vertex per metre, so a 500 m map has 501 × 501 vertices. |
 | `outline.points` | at least 3 points | | The pit's top rim. The outline is a closed centripetal Catmull-Rom spline that passes through every point in order and closes back to the first. Every point must be inside the map, and no point may repeat the next one. Keep the curve free of self-intersections. |
 
@@ -237,7 +237,8 @@ Rock-face pieces laid over both faces.
 | Field | Meaning |
 |---|---|
 | `seed` | Seeds the variant choice and the jitter |
-| `straight_pieces`, `in_corner_piece`, `out_corner_piece` | Mesh names |
+| `straight_pieces` | List of `{"name", "weight"}`: mesh names, each picked in proportion to its weight (above 0); names unique, not empty |
+| `in_corner_piece`, `out_corner_piece` | Mesh names |
 | `piece_width`, `piece_height` | Size of the unscaled mesh in metres |
 | `overlap` | Metres neighbouring pieces overlap; less than `piece_width` |
 | `bottom_setback` | Metres a raised bottom edge (an upper stack level, or a span above a ramp) is tucked behind the back plane |
