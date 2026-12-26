@@ -24,7 +24,7 @@ The file is strict JSON: no comments and no trailing commas. Whole numbers may b
 
 ```json
 {
-  "format_version": 1,
+  "format_version": 2,
   "map": { "size": [500.0, 500.0] },
   "outline": { "points": [[350.0, 250.0], [342.4, 288.3], ...] },
   "terrace": { ... },
@@ -62,13 +62,13 @@ A missing section that a stage needs is reported as `error: layout.<section>: mi
 
 ## Format version
 
-`format_version` is a whole number. quarrygen accepts any version from 1 up to the version it supports (currently 1) and rejects a newer one:
+`format_version` is a whole number. quarrygen accepts any version from 1 up to the version it supports (currently 2) and rejects a newer one:
 
 ```
-error: layout.format_version: format version 2 is newer than this quarrygen supports (1); update quarrygen
+error: layout.format_version: format version 3 is newer than this quarrygen supports (2); update quarrygen
 ```
 
-The version is raised only when the format changes incompatibly. Adding an optional section doesn't raise it.
+The version is raised only when the format changes incompatibly. Adding an optional section doesn't raise it. Version 2 made `cut_faces.straight_pieces` a list of `{"name", "weight"}`.
 
 ## Validation
 

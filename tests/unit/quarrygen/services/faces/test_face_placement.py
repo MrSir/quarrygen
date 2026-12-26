@@ -10,7 +10,7 @@ from quarrygen.services.faces.face_lines import FaceLine
 from quarrygen.services.faces.face_placement import BlockedGround, FacePiecePlacer, FacePlacement, FaceSlot, FaceWall
 from quarrygen.services.geometry.arrays import BoolArray
 from quarrygen.services.geometry.grid_sampler import GridSampler
-from quarrygen.services.layout.quarry_layout import CutFaces
+from quarrygen.services.layout.quarry_layout import CutFaces, FacePiece
 from tests.constants.cut_faces import (
     CUT_FACE_BLOCKED_DEGREES,
     CUT_FACE_CIRCLE_CENTRE,
@@ -21,6 +21,8 @@ from tests.constants.cut_faces import (
     CUT_FACE_WALL_VALUES,
     CUT_FACE_YAW_TOLERANCE_DEGREES,
 )
+from tests.constants.selection import PICK_COUNT, PICK_SEEDS, PICK_WEIGHT_MAGNITUDES, PICK_WEIGHTS
+from tests.selection_support import assert_shares
 from tests.unit.quarrygen.services.faces.conftest import circle_face_line, circle_radii
 
 
@@ -177,7 +179,7 @@ def test_piece_name_is_a_straight_piece_under_the_corner_threshold(
 ) -> None:
     placer = FacePiecePlacer(cut_faces, BlockedGround(clear_mask(), 1.0), face_ground)
 
-    assert placer.piece_name(turn, random.Random(1)) in cut_faces.straight_pieces
+    assert placer.piece_name(turn, random.Random(1)) in [piece.name for piece in cut_faces.straight_pieces]
 
 
 @pytest.mark.parametrize(("edge", "expected"), [(100, (0.0, 1.0)), (50, (-2.5, 0.5)), (0, (0.0, 0.0))])
@@ -323,3 +325,39 @@ def test_wall_blocked_looks_around_where_the_wall_stands(row: int, blocked: bool
     mask[row, 50] = True
 
     assert blocked == wall_placer(cut_faces, mask).wall_blocked(wall_slot(cut_faces.toe_standoff))
+
+
+def picks(cut_faces: CutFaces, ground: GridSampler, weights: tuple[float, ...], seed: int) -> list[str]:
+    pieces = tuple(FacePiece(f"Face{index}", weight) for index, weight in enumerate(weights))
+    placer = FacePiecePlacer(
+        dataclasses.replace(cut_faces, straight_pieces=pieces), BlockedGround(clear_mask(), 1.0), ground
+    )
+    generator = random.Random(seed)
+    return [placer.piece_name(0.0, generator) for _ in range(PICK_COUNT)]
+
+
+def face_names(weights: tuple[float, ...]) -> list[str]:
+    return [f"Face{index}" for index in range(len(weights))]
+
+
+@pytest.mark.parametrize("seed", range(PICK_SEEDS))
+def test_piece_name_picks_each_straight_piece_by_its_weight(
+    seed: int, cut_faces: CutFaces, face_ground: GridSampler
+) -> None:
+    assert_shares(picks(cut_faces, face_ground, PICK_WEIGHTS, seed), face_names(PICK_WEIGHTS), PICK_WEIGHTS)
+
+
+@pytest.mark.parametrize("magnitude", PICK_WEIGHT_MAGNITUDES)
+def test_piece_name_keeps_the_shares_at_any_weight_magnitude(
+    magnitude: float, cut_faces: CutFaces, face_ground: GridSampler
+) -> None:
+    weights = (magnitude, magnitude)
+
+    assert_shares(picks(cut_faces, face_ground, weights, 1), face_names(weights), weights)
+
+
+def test_piece_name_gives_the_same_sequence_for_the_same_seed(cut_faces: CutFaces, face_ground: GridSampler) -> None:
+    first = picks(cut_faces, face_ground, PICK_WEIGHTS, 7)
+
+    assert first == picks(cut_faces, face_ground, PICK_WEIGHTS, 7)
+    assert first != picks(cut_faces, face_ground, PICK_WEIGHTS, 8)

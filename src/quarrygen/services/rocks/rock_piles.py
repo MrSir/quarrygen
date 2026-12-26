@@ -16,6 +16,7 @@ from quarrygen.services.faces.face_lines import FaceLine
 from quarrygen.services.geometry.arrays import FloatArray
 from quarrygen.services.layout.quarry_layout import RockPiece, RockRange, Rocks, SpoilHeap
 from quarrygen.services.rocks.rock_ground import RockGround
+from quarrygen.services.selection.weighted_pick import pick_weighted
 
 
 @dataclass(frozen=True)
@@ -36,8 +37,7 @@ class RockDropper:
         self._ground = ground
 
     def pick(self, generator: random.Random, pieces: tuple[RockPiece, ...] | None = None) -> RockPiece:
-        choices = pieces or self._rocks.pieces
-        return generator.choices(choices, [piece.weight for piece in choices])[0]
+        return pick_weighted(generator, pieces or self._rocks.pieces)
 
     def drop(self, piece: RockPiece, point: FloatArray, generator: random.Random) -> RockPlacement | None:
         scale = 1.0 + generator.uniform(-self._rocks.scale_jitter, self._rocks.scale_jitter)

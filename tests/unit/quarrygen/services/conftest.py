@@ -3,6 +3,7 @@ from typing import Any
 import numpy as np
 import pytest
 
+from quarrygen.constants import LAYOUT_FORMAT_VERSION
 from quarrygen.services.geometry.arrays import FloatArray
 from quarrygen.services.layout.quarry_layout import (
     EdgeNoise,
@@ -114,7 +115,7 @@ def edge_noise() -> EdgeNoise:
 @pytest.fixture
 def layout_data() -> dict[str, Any]:
     return {
-        "format_version": 1,
+        "format_version": LAYOUT_FORMAT_VERSION,
         "map": {"size": list(UNIT_SQUARE_MAP_SIZE)},
         "outline": {"points": [[100.0, 100.0], [900.0, 100.0], [900.0, 900.0], [100.0, 900.0]]},
     }

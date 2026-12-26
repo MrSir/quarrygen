@@ -16,6 +16,7 @@ from quarrygen.services.faces.face_lines import FaceLine
 from quarrygen.services.geometry.arrays import BoolArray, FloatArray
 from quarrygen.services.geometry.grid_sampler import GridSampler
 from quarrygen.services.layout.quarry_layout import CutFaces
+from quarrygen.services.selection.weighted_pick import pick_weighted
 
 
 @dataclass(frozen=True)
@@ -150,7 +151,7 @@ class FacePiecePlacer:
         return -angle if np.dot(end - start, chord) < 0.0 else angle
 
     def piece_name(self, turn_degrees: float, generator: random.Random) -> str:
-        straight = generator.choice(self._faces.straight_pieces)
+        straight = pick_weighted(generator, self._faces.straight_pieces).name
         if turn_degrees <= -self._faces.corner_threshold_degrees:
             return self._faces.in_corner_piece
         if turn_degrees >= self._faces.corner_threshold_degrees:

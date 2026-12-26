@@ -252,9 +252,15 @@ class Surfaces:
 
 
 @dataclass(frozen=True)
+class FacePiece:
+    name: str
+    weight: float
+
+
+@dataclass(frozen=True)
 class CutFaces:
     seed: int
-    straight_pieces: tuple[str, ...]
+    straight_pieces: tuple[FacePiece, ...]
     in_corner_piece: str
     out_corner_piece: str
     piece_width: float

@@ -8,6 +8,7 @@ from quarrygen.constants import (
     LAYOUT_LEAN_JITTER_KEY,
     LAYOUT_LIP_STANDOFF_KEY,
     LAYOUT_MAX_HOVER_KEY,
+    LAYOUT_NAME_KEY,
     LAYOUT_OUT_CORNER_PIECE_KEY,
     LAYOUT_OVERLAP_KEY,
     LAYOUT_PIECE_HEIGHT_KEY,
@@ -20,10 +21,11 @@ from quarrygen.constants import (
     LAYOUT_TOE_WALL_HEIGHT_KEY,
     LAYOUT_TOE_WALL_STANDOFF_KEY,
     LAYOUT_TUCK_KEY,
+    LAYOUT_WEIGHT_KEY,
     LAYOUT_YAW_JITTER_KEY,
 )
 from quarrygen.services.layout.layout_fields import LayoutFields, LayoutFormatError
-from quarrygen.services.layout.quarry_layout import CutFaces
+from quarrygen.services.layout.quarry_layout import CutFaces, FacePiece
 
 
 class CutFacesReader:
@@ -41,7 +43,7 @@ class CutFacesReader:
             )
         return CutFaces(
             fields.integer(LAYOUT_SEED_KEY),
-            fields.texts(LAYOUT_STRAIGHT_PIECES_KEY),
+            self._straight_pieces(fields),
             fields.text(LAYOUT_IN_CORNER_PIECE_KEY),
             fields.text(LAYOUT_OUT_CORNER_PIECE_KEY),
             width,
@@ -64,12 +66,26 @@ class CutFacesReader:
             else 0.0,
         )
 
+    @staticmethod
+    def _straight_pieces(fields: LayoutFields) -> tuple[FacePiece, ...]:
+        pieces = tuple(
+            FacePiece(piece.text(LAYOUT_NAME_KEY), piece.positive_number(LAYOUT_WEIGHT_KEY))
+            for piece in fields.sections(LAYOUT_STRAIGHT_PIECES_KEY)
+        )
+        if not pieces:
+            raise LayoutFormatError(fields.child_path(LAYOUT_STRAIGHT_PIECES_KEY), "must not be empty")
+        fields.check_unique(LAYOUT_STRAIGHT_PIECES_KEY, tuple(piece.name for piece in pieces))
+        fields.check_total_weight(LAYOUT_STRAIGHT_PIECES_KEY, tuple(piece.weight for piece in pieces))
+        return pieces
+
 
 class CutFacesWriter:
     def write(self, faces: CutFaces) -> dict[str, Any]:
         section = {
             LAYOUT_SEED_KEY: faces.seed,
-            LAYOUT_STRAIGHT_PIECES_KEY: list(faces.straight_pieces),
+            LAYOUT_STRAIGHT_PIECES_KEY: [
+                {LAYOUT_NAME_KEY: piece.name, LAYOUT_WEIGHT_KEY: piece.weight} for piece in faces.straight_pieces
+            ],
             LAYOUT_IN_CORNER_PIECE_KEY: faces.in_corner_piece,
             LAYOUT_OUT_CORNER_PIECE_KEY: faces.out_corner_piece,
             LAYOUT_PIECE_WIDTH_KEY: faces.piece_width,

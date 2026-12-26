@@ -30,7 +30,7 @@ Errors print `error: <message>` and exit with 1: a missing file, invalid JSON, a
 ## Layout file
 ```
 {
-  "format_version": 1,
+  "format_version": 2,
   "map": { "size": [<width m>, <depth m>] },
   "outline": { "points": [[<x m>, <y m>], ...] },
   "terrace": {
@@ -112,7 +112,7 @@ Errors print `error: <message>` and exit with 1: a missing file, invalid JSON, a
   },
   "cut_faces": {
     "seed": <whole number>,
-    "straight_pieces": ["<mesh name>", ...], "in_corner_piece": "<mesh name>", "out_corner_piece": "<mesh name>",
+    "straight_pieces": [{ "name": "<mesh name>", "weight": <number above 0> }, ...], "in_corner_piece": "<mesh name>", "out_corner_piece": "<mesh name>",
     "piece_width": <m>, "piece_height": <m>, "overlap": <m>,
     "toe_standoff": <m>, "toe_wall_height": <m>, "toe_wall_standoff": <m>, "lip_standoff": <m>, "sink": <m>, "tuck": <m>, "bottom_setback": <m>, "max_hover": <m>, "clearance": <m>,
     "corner_threshold_degrees": <deg>, "yaw_jitter_degrees": <deg>, "lean_jitter_degrees": <deg>, "scale_jitter": <fraction>

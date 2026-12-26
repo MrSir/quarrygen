@@ -6,6 +6,7 @@ from typing import Any
 import pytest
 import pytest_mock
 
+from quarrygen.constants import LAYOUT_FORMAT_VERSION, LAYOUT_MIN_FORMAT_VERSION
 from quarrygen.services.layout.layout_fields import LayoutFormatError
 from quarrygen.services.layout.layout_file import LayoutReader, LayoutWriter, load_layout, save_layout
 from quarrygen.services.layout.quarry_layout import (
@@ -33,7 +34,11 @@ def test_read(layout_data: dict[str, Any], quarry_layout: QuarryLayout) -> None:
 @pytest.mark.parametrize(
     ("version", "message"),
     [
-        (2, "layout.format_version: format version 2 is newer than this quarrygen supports (1); update quarrygen"),
+        (
+            LAYOUT_FORMAT_VERSION + 1,
+            f"layout.format_version: format version {LAYOUT_FORMAT_VERSION + 1} is newer than this quarrygen "
+            f"supports ({LAYOUT_FORMAT_VERSION}); update quarrygen",
+        ),
         (0, "layout.format_version: must be at least 1, is 0"),
         ("1", "layout.format_version: must be a whole number"),
     ],
@@ -387,3 +392,9 @@ def test_write_then_read_with_every_section_round_trips(
     )
 
     assert layout == LayoutReader().read(LayoutWriter().write(layout))
+
+
+def test_read_takes_the_oldest_format_version(layout_data: dict[str, Any], quarry_layout: QuarryLayout) -> None:
+    layout_data["format_version"] = LAYOUT_MIN_FORMAT_VERSION
+
+    assert quarry_layout == LayoutReader().read(layout_data)

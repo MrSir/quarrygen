@@ -1,8 +1,10 @@
 from typing import Any
 
+from quarrygen.services.layout.quarry_layout import FacePiece
+
 CUT_FACE_VALUES: dict[str, Any] = {
     "seed": 3,
-    "straight_pieces": ("FaceA", "FaceB"),
+    "straight_pieces": (FacePiece("FaceA", 1.0), FacePiece("FaceB", 1.0)),
     "in_corner_piece": "FaceIn",
     "out_corner_piece": "FaceOut",
     "piece_width": 10.0,
@@ -30,3 +32,18 @@ CUT_FACE_CIRCLE_VERTICES = 720
 CUT_FACE_TIGHT_RADIUS = 10.0
 CUT_FACE_BLOCKED_DEGREES = 40.0
 CUT_FACE_YAW_TOLERANCE_DEGREES = 0.5
+CUT_FACE_BAD_WEIGHTS = (0, -1, -5e-324, float("nan"), float("inf"), float("-inf"), "1", True, None, 10**400)
+CUT_FACE_BAD_PIECE_LISTS: tuple[object, ...] = (
+    [],
+    {},
+    "FaceA",
+    None,
+    ["FaceA"],
+    [None],
+    [{"weight": 1}],
+    [{"name": "", "weight": 1}],
+    [{"name": 3, "weight": 1}],
+    [{"name": "FaceA"}],
+    [{"name": "FaceA", "weight": 1}, {"name": "FaceA", "weight": 2}],
+    [{"name": "FaceA", "weight": 1e308}, {"name": "FaceB", "weight": 1e308}],
+)
