@@ -82,3 +82,12 @@ def test_a_layout_without_rocks_writes_none() -> None:
 
     assert layout.rocks is None
     assert "rocks" not in LayoutWriter().write(layout)
+
+
+def test_read_rejects_piece_weights_without_a_finite_sum() -> None:
+    values = rock_data(pieces=[{**piece, "weight": 1e308} for piece in ROCK_DATA["pieces"]])
+
+    with pytest.raises(LayoutFormatError) as error_info:
+        read(values)
+
+    assert error_info.value.field_path.endswith(".pieces")

@@ -4,15 +4,23 @@ import pytest
 
 from quarrygen.services.layout.faces_section import CutFacesReader, CutFacesWriter
 from quarrygen.services.layout.layout_fields import LayoutFields, LayoutFormatError
-from quarrygen.services.layout.quarry_layout import CutFaces
-from tests.constants.cut_faces import CUT_FACE_VALUES, CUT_FACE_WALL_VALUES
+from quarrygen.services.layout.quarry_layout import CutFaces, FacePiece
+from tests.constants.cut_faces import (
+    CUT_FACE_BAD_PIECE_LISTS,
+    CUT_FACE_BAD_WEIGHTS,
+    CUT_FACE_VALUES,
+    CUT_FACE_WALL_VALUES,
+)
 
 CUT_FACES_PATH = "layout.cut_faces"
 
 
 def data(**overrides: Any) -> dict[str, Any]:
     values = {**CUT_FACE_VALUES, **overrides}
-    values["straight_pieces"] = list(values["straight_pieces"])
+    values["straight_pieces"] = [
+        {"name": piece.name, "weight": piece.weight} if isinstance(piece, FacePiece) else piece
+        for piece in values["straight_pieces"]
+    ]
     return values
 
 
@@ -89,3 +97,33 @@ def test_read_rejects_a_wall_value(key: str, value: Any) -> None:
         read(data(**{**CUT_FACE_WALL_VALUES, key: value}))
 
     assert f"{CUT_FACES_PATH}.{key}" == error_info.value.field_path
+
+
+@pytest.mark.parametrize("weight", CUT_FACE_BAD_WEIGHTS)
+def test_read_rejects_a_straight_piece_weight(weight: Any) -> None:
+    values = data()
+    values["straight_pieces"][1]["weight"] = weight
+
+    with pytest.raises(LayoutFormatError) as error_info:
+        read(values)
+
+    assert f"{CUT_FACES_PATH}.straight_pieces[1].weight" == error_info.value.field_path
+
+
+@pytest.mark.parametrize("pieces", CUT_FACE_BAD_PIECE_LISTS)
+def test_read_rejects_a_straight_piece_list(pieces: Any) -> None:
+    values = data()
+    values["straight_pieces"] = pieces
+
+    with pytest.raises(LayoutFormatError) as error_info:
+        read(values)
+
+    assert error_info.value.field_path.startswith(f"{CUT_FACES_PATH}.straight_pieces")
+
+
+@pytest.mark.parametrize("weight", [5e-324, 1, 2.5, 1e308])
+def test_read_takes_any_finite_weight_above_nought(weight: float) -> None:
+    values = data()
+    values["straight_pieces"] = [{"name": "FaceA", "weight": weight}]
+
+    assert (FacePiece("FaceA", float(weight)),) == read(values).straight_pieces

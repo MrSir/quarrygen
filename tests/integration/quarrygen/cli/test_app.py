@@ -68,7 +68,9 @@ def test_outline_fails_for_a_newer_format_version(
     result = runner.invoke(app, ["outline", str(path)])
 
     assert ERROR_EXIT_CODE == result.exit_code
-    assert result.stderr.startswith("error: layout.format_version: format version 2 is newer")
+    assert result.stderr.startswith(
+        f"error: layout.format_version: format version {LAYOUT_FORMAT_VERSION + 1} is newer"
+    )
 
 
 def test_build_writes_a_build_file_of_the_build_fixture(
