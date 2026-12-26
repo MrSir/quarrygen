@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 
 from quarrygen.services.geometry.arrays import FloatArray
-from quarrygen.services.layout.quarry_layout import Rocks
+from quarrygen.services.layout.quarry_layout import RockPiece, Rocks
 from quarrygen.services.rocks.rock_ground import KeepOut, RockGround
 from quarrygen.services.rocks.rock_piles import RockDropper, RockPiles, RockPlacement
 from tests.constants.rocks import (
@@ -19,7 +19,9 @@ from tests.constants.rocks import (
     ROCK_LINE_Y,
     ROCK_TOLERANCE,
 )
+from tests.constants.selection import PICK_COUNT, PICK_WEIGHT_MAGNITUDES, PICK_WEIGHT_SETS
 from tests.rock_support import rocks, spoil_heap, straight_face
+from tests.selection_support import assert_shares
 
 
 def ground(mask: np.ndarray | None = None) -> RockGround:
@@ -138,3 +140,30 @@ def test_heaps_put_the_rocks_round_the_foot_of_the_heap() -> None:
 
 def test_no_heaps_place_nothing() -> None:
     assert () == tuple(piles(rocks()).heaps(()))
+
+
+def rock_pieces(weights: tuple[float, ...]) -> tuple[RockPiece, ...]:
+    return tuple(RockPiece(str(index), 1.0, weight) for index, weight in enumerate(weights))
+
+
+def dropper_picks(dropper: RockDropper, pieces: tuple[RockPiece, ...] | None = None) -> list[str]:
+    generator = random.Random(1)
+    return [dropper.pick(generator, pieces).name for _ in range(PICK_COUNT)]
+
+
+@pytest.mark.parametrize("weights", [*PICK_WEIGHT_SETS, *((value, value) for value in PICK_WEIGHT_MAGNITUDES)])
+def test_pick_gives_each_of_the_layout_pieces_its_share(weights: tuple[float, ...]) -> None:
+    value = rocks(pieces=rock_pieces(weights))
+
+    result = dropper_picks(RockDropper(value, ground()))
+
+    assert_shares(result, [piece.name for piece in value.pieces], weights)
+
+
+@pytest.mark.parametrize("weights", [(5e-324, 5e-324), (2.0, 1.0)])
+def test_pick_gives_each_of_the_asked_pieces_its_share(weights: tuple[float, ...]) -> None:
+    pieces = rock_pieces(weights)
+
+    result = dropper_picks(RockDropper(rocks(), ground()), pieces)
+
+    assert_shares(result, [piece.name for piece in pieces], weights)

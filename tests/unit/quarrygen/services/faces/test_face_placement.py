@@ -17,15 +17,12 @@ from tests.constants.cut_faces import (
     CUT_FACE_CIRCLE_GRID_SIZE,
     CUT_FACE_CIRCLE_RISE,
     CUT_FACE_CIRCLE_TOE_RADIUS,
-    CUT_FACE_PICK_SEEDS,
-    CUT_FACE_PICKS,
-    CUT_FACE_SHARE_TOLERANCE,
     CUT_FACE_TIGHT_RADIUS,
     CUT_FACE_WALL_VALUES,
-    CUT_FACE_WEIGHT_MAGNITUDES,
-    CUT_FACE_WEIGHTS,
     CUT_FACE_YAW_TOLERANCE_DEGREES,
 )
+from tests.constants.selection import PICK_COUNT, PICK_SEEDS, PICK_WEIGHT_MAGNITUDES, PICK_WEIGHTS
+from tests.selection_support import assert_shares
 from tests.unit.quarrygen.services.faces.conftest import circle_face_line, circle_radii
 
 
@@ -336,35 +333,31 @@ def picks(cut_faces: CutFaces, ground: GridSampler, weights: tuple[float, ...], 
         dataclasses.replace(cut_faces, straight_pieces=pieces), BlockedGround(clear_mask(), 1.0), ground
     )
     generator = random.Random(seed)
-    return [placer.piece_name(0.0, generator) for _ in range(CUT_FACE_PICKS)]
+    return [placer.piece_name(0.0, generator) for _ in range(PICK_COUNT)]
 
 
-def assert_shares(names: list[str], weights: tuple[float, ...]) -> None:
-    largest = max(weights)
-    total = sum(weight / largest for weight in weights)
-    for index, weight in enumerate(weights):
-        share = names.count(f"Face{index}") / len(names)
-        assert share == pytest.approx(weight / largest / total, abs=CUT_FACE_SHARE_TOLERANCE)
+def face_names(weights: tuple[float, ...]) -> list[str]:
+    return [f"Face{index}" for index in range(len(weights))]
 
 
-@pytest.mark.parametrize("seed", range(CUT_FACE_PICK_SEEDS))
+@pytest.mark.parametrize("seed", range(PICK_SEEDS))
 def test_piece_name_picks_each_straight_piece_by_its_weight(
     seed: int, cut_faces: CutFaces, face_ground: GridSampler
 ) -> None:
-    assert_shares(picks(cut_faces, face_ground, CUT_FACE_WEIGHTS, seed), CUT_FACE_WEIGHTS)
+    assert_shares(picks(cut_faces, face_ground, PICK_WEIGHTS, seed), face_names(PICK_WEIGHTS), PICK_WEIGHTS)
 
 
-@pytest.mark.parametrize("magnitude", CUT_FACE_WEIGHT_MAGNITUDES)
+@pytest.mark.parametrize("magnitude", PICK_WEIGHT_MAGNITUDES)
 def test_piece_name_keeps_the_shares_at_any_weight_magnitude(
     magnitude: float, cut_faces: CutFaces, face_ground: GridSampler
 ) -> None:
     weights = (magnitude, magnitude)
 
-    assert_shares(picks(cut_faces, face_ground, weights, 1), weights)
+    assert_shares(picks(cut_faces, face_ground, weights, 1), face_names(weights), weights)
 
 
 def test_piece_name_gives_the_same_sequence_for_the_same_seed(cut_faces: CutFaces, face_ground: GridSampler) -> None:
-    first = picks(cut_faces, face_ground, CUT_FACE_WEIGHTS, 7)
+    first = picks(cut_faces, face_ground, PICK_WEIGHTS, 7)
 
-    assert first == picks(cut_faces, face_ground, CUT_FACE_WEIGHTS, 7)
-    assert first != picks(cut_faces, face_ground, CUT_FACE_WEIGHTS, 8)
+    assert first == picks(cut_faces, face_ground, PICK_WEIGHTS, 7)
+    assert first != picks(cut_faces, face_ground, PICK_WEIGHTS, 8)
