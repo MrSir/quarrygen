@@ -166,9 +166,11 @@ def test_apply_scales_the_berm_by_the_gap_factor(mocker: pytest_mock.MockerFixtu
     )
 
 
-def test_apply_returns_the_berm_area(mocker: pytest_mock.MockerFixture) -> None:
+def test_apply_returns_the_berm_area_on_the_flat_side_of_each_edge(mocker: pytest_mock.MockerFixture) -> None:
     columns = np.arange(FEATURE_GRID_SHAPE[1])
-    on_berm = (np.abs(columns - RIM_PEAK_COLUMN) < HALF_WIDTH) | (np.abs(columns - LIP_PEAK_COLUMN) < HALF_WIDTH)
+    on_rim = (np.abs(columns - RIM_PEAK_COLUMN) < HALF_WIDTH) & (columns <= BERM_RIM_EDGE_X)
+    on_lip = (np.abs(columns - LIP_PEAK_COLUMN) < HALF_WIDTH) & (columns <= BERM_LIP_EDGE_X)
+    on_berm = on_rim | on_lip
     expected = np.repeat(on_berm[np.newaxis, :], FEATURE_GRID_SHAPE[0], axis=0)
     expected[:BERM_GAP_ROWS] = False
 

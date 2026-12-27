@@ -206,14 +206,19 @@ def test_rocks_are_placed_on_the_featured_terrain_and_the_face_lines(
     assert quarry_rocks.return_value.place.return_value == placed
 
 
-def test_open_ground_is_the_ramps_the_scree_and_the_lanes_only(mocker: pytest_mock.MockerFixture) -> None:
+def test_open_ground_is_the_ramps_the_scree_the_lanes_the_rubble_slopes_and_their_banks_only(
+    mocker: pytest_mock.MockerFixture,
+) -> None:
     ramp, shelf_link, road = area("floor_ramp", (0, 0)), area("link", (0, 1)), area("rim_road", (0, 2))
     scree, lane, berm = area("scree_collapse", (1, 0)), area("main_climb", (1, 1)), area("safety_berm", (1, 2))
     result = mocker.MagicMock()
     result.network.ramps.return_value = (ramp,)
     result.network.links.return_value = (shelf_link,)
     result.roads = (ramp, shelf_link, road)
-    result.featured.areas = (scree, lane, berm)
+    lane_bank, rubble = area("main_climb_bank", (2, 0)), area("rubble", (2, 1))
+    rubble_bank = area("rubble_bank", (2, 2))
+    result.featured.areas = (scree, lane, berm, lane_bank, rubble, rubble_bank)
+    result.rubble_slopes = ("rubble",)
     result.featured.heights = np.zeros(ramp.mask.shape)
     climb = mocker.MagicMock()
     climb.lane.name = "main_climb"
@@ -221,4 +226,5 @@ def test_open_ground_is_the_ramps_the_scree_and_the_lanes_only(mocker: pytest_mo
 
     mask = QuarryBuilder.open_ground(result)
 
-    np.testing.assert_array_equal(ramp.mask | shelf_link.mask | scree.mask | lane.mask, mask)
+    slopes = lane.mask | lane_bank.mask | rubble.mask | rubble_bank.mask
+    np.testing.assert_array_equal(ramp.mask | shelf_link.mask | scree.mask | slopes, mask)

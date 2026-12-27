@@ -21,7 +21,7 @@ def test_read(terrace_data: dict[str, Any], terrace: Terrace) -> None:
 @pytest.mark.parametrize(
     ("key", "value", "message"),
     [
-        ("face_slope", 2.5, f"face_slope: must be at most {LANDSCAPE_MAX_FACE_SLOPE}, is 2.5"),
+        ("face_slope", 5.8, f"face_slope: must be at most {LANDSCAPE_MAX_FACE_SLOPE}, is 5.8"),
         ("face_slope", 0.0, "face_slope: must be greater than 0, is 0.0"),
         ("face_rounding", -1.0, "face_rounding: must be at least 0, is -1.0"),
         ("face_rounding", 4.0, "face_rounding: must be less than half the narrowest face width (8.00 m), is 4.0"),
@@ -74,6 +74,10 @@ def test_read_rejects_bad_shelf_widths(key: str, value: Any, message: str, terra
     [
         ("spread_degrees", 0.0, "spread_degrees: must be greater than 0, is 0.0"),
         ("angle_degrees", "north", "angle_degrees: must be a number"),
+        ("extra_width", -0.5, "extra_width: must be at least 0, is -0.5"),
+        ("extra_width", "wide", "extra_width: must be a number"),
+        ("extra_width", float("nan"), "extra_width: must be finite"),
+        ("extra_width", float("inf"), "extra_width: must be finite"),
     ],
 )
 def test_read_rejects_bad_wide_spots(key: str, value: Any, message: str, terrace_data: dict[str, Any]) -> None:
@@ -83,6 +87,19 @@ def test_read_rejects_bad_wide_spots(key: str, value: Any, message: str, terrace
         read(terrace_data)
 
     assert f"{TERRACE_PATH}.shelf_width.wide_spots[1].{message}" == str(error_info.value)
+
+
+def test_read_takes_no_extra_width_by_default(terrace_data: dict[str, Any]) -> None:
+    assert [0.0, 0.0] == [spot.extra_width for spot in read(terrace_data).shelf_width.wide_spots]
+
+
+@pytest.mark.parametrize("extra_width", [0.0, 6.5])
+def test_an_extra_width_round_trips(extra_width: float, terrace_data: dict[str, Any]) -> None:
+    terrace_data["shelf_width"]["wide_spots"][0]["extra_width"] = extra_width
+    terrace = read(terrace_data)
+
+    assert extra_width == terrace.shelf_width.wide_spots[0].extra_width
+    assert terrace == read(TerraceWriter().write(terrace))
 
 
 def test_read_measures_the_rounding_against_the_narrower_face(terrace_data: dict[str, Any]) -> None:
@@ -112,7 +129,7 @@ def test_read_accepts_values_at_the_limits(key: str, value: float, terrace_data:
 
 def test_read_accepts_the_landscape_maximum_face_slope(terrace_data: dict[str, Any]) -> None:
     terrace_data["face_slope"] = LANDSCAPE_MAX_FACE_SLOPE
-    terrace_data["face_rounding"] = 2.0
+    terrace_data["face_rounding"] = 1.0
 
     assert LANDSCAPE_MAX_FACE_SLOPE == read(terrace_data).face_slope
 

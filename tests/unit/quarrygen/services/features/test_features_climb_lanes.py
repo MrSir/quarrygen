@@ -22,7 +22,9 @@ def lane_geometries(mocker: pytest_mock.MockerFixture) -> tuple[Any, ...]:
     return lanes
 
 
-def lane_builder(layout: QuarryLayout, parts: dict[str, Any], lanes: tuple[Any, ...]) -> FeatureSetBuilder:
+def lane_builder(
+    layout: QuarryLayout, parts: dict[str, Any], lanes: tuple[Any, ...], rubble_slopes: tuple[Any, ...] = ()
+) -> FeatureSetBuilder:
     assert layout.features is not None
     return FeatureSetBuilder(
         layout,
@@ -33,6 +35,7 @@ def lane_builder(layout: QuarryLayout, parts: dict[str, Any], lanes: tuple[Any, 
         parts["distance"],
         HEIGHT_GRID_SPACING,
         lanes,
+        rubble_slopes,
     )
 
 
@@ -121,3 +124,23 @@ def test_build_gaps_the_safety_berm_over_every_climb_lane(
     np.testing.assert_array_equal(expected, patched["gaps"][0].factor.call_args.args[0])
     np.testing.assert_array_equal(road_mask(), patched["gaps"][1].factor.call_args.args[0])
     assert patched["gaps"][0].factor.return_value == patched["SafetyBermFeature"].call_args.args[4]
+
+
+def test_build_puts_the_rubble_slopes_before_the_climb_lanes_and_gaps_only_the_safety_berm_over_them(
+    features_layout: QuarryLayout, mocker: pytest_mock.MockerFixture
+) -> None:
+    patched = lane_classes(mocker)
+    parts = collaborators(mocker)
+    gap = np.zeros(SHAPE, dtype=np.bool_)
+    gap[2, 0] = True
+    rubble_class = mocker.patch(f"{FEATURES}.RubbleSlopeFeature")
+    rubble_class.return_value.gap_mask.return_value = gap
+    geometry = mocker.MagicMock()
+
+    lane_builder(features_layout, parts, lane_geometries(mocker), (geometry,)).build(road_mask())
+
+    features = patched["FeatureSet"].call_args.args[0]
+    rubble_class.assert_called_once_with(geometry, parts["windows"])
+    assert (rubble_class.return_value, *patched["lane_features"]) == features[5:8]
+    assert bool(np.all(patched["gaps"][0].factor.call_args.args[0][gap])) is True
+    np.testing.assert_array_equal(road_mask(), patched["gaps"][1].factor.call_args.args[0])

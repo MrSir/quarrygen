@@ -4,7 +4,7 @@ from typing import Any
 import pytest
 
 from quarrygen.services.layout.layout_fields import LayoutFields, LayoutFormatError
-from quarrygen.services.layout.quarry_layout import Roads
+from quarrygen.services.layout.quarry_layout import RoadDetour, Roads, ShelfLoop
 from quarrygen.services.layout.roads_section import RoadsReader, RoadsWriter
 
 ROADS_PATH = "layout.roads"
@@ -59,6 +59,22 @@ def test_read_accepts_no_crossfall(roads_data: dict[str, Any], roads: Roads) -> 
         ),
         (("entrance_ramp", "face_offset"), None, "entrance_ramp.face_offset: must be a number"),
         (("shoulder",), [], "shoulder: must be an object"),
+        (("shoulder", "cut_slope"), 0.0, "shoulder.cut_slope: must be greater than 0, is 0.0"),
+        (("shoulder", "cut_slope"), None, "shoulder.cut_slope: must be a number"),
+        (("shelf_loop", "offset"), "in", "shelf_loop.offset: must be a number"),
+        (("shelf_loop", "offset"), float("nan"), "shelf_loop.offset: must be finite"),
+        (("shelf_loop", "fill_slope"), -1.0, "shelf_loop.fill_slope: must be greater than 0, is -1.0"),
+        (("shelf_loop", "detours"), {}, "shelf_loop.detours: must be a list"),
+        (
+            ("shelf_loop", "detours"),
+            [{"angle_degrees": 40.0, "spread_degrees": 0.0, "offset": 9.5}],
+            "shelf_loop.detours[0].spread_degrees: must be greater than 0, is 0.0",
+        ),
+        (
+            ("shelf_loop", "detours"),
+            [{"angle_degrees": 40.0, "spread_degrees": 12.0}],
+            "shelf_loop.detours[0].offset: missing",
+        ),
     ],
 )
 def test_read_rejects_bad_values(path: tuple[str, ...], value: Any, message: str, roads_data: dict[str, Any]) -> None:
@@ -106,6 +122,34 @@ def test_read_rejects_missing_values(path: tuple[str, ...], roads_data: dict[str
         read(roads_data)
 
     assert f"{ROADS_PATH}.{'.'.join(path)}: missing" == str(error_info.value)
+
+
+def test_read_takes_one_shoulder_slope_and_a_plain_shelf_loop_by_default(roads_data: dict[str, Any]) -> None:
+    result = read(roads_data)
+    loop = result.shelf_loop
+
+    assert (None, 0.0, (), None) == (result.shoulder.cut_slope, loop.offset, loop.detours, loop.fill_slope)
+    assert result.shoulder.slope == result.shoulder.steepest_cut()
+
+
+def test_the_cut_slope_the_loop_offset_its_detours_and_its_fill_slope_round_trip(roads_data: dict[str, Any]) -> None:
+    roads_data["shoulder"]["cut_slope"] = 4.6
+    roads_data["shelf_loop"].update({
+        "offset": -1.5,
+        "fill_slope": 4.5,
+        "detours": [
+            {"angle_degrees": 40.0, "spread_degrees": 12.0, "offset": 9.5},
+            {"angle_degrees": -172.0, "spread_degrees": 10.0, "offset": -8.0},
+        ],
+    })
+    roads = read(roads_data)
+
+    assert 4.6 == roads.shoulder.steepest_cut()
+    assert (
+        ShelfLoop(roads.shelf_loop.width, -1.5, (RoadDetour(40.0, 12.0, 9.5), RoadDetour(-172.0, 10.0, -8.0)), 4.5)
+        == roads.shelf_loop
+    )
+    assert roads_data == RoadsWriter().write(roads)
 
 
 def test_write(roads_data: dict[str, Any], roads: Roads) -> None:

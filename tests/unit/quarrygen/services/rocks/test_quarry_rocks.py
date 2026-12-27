@@ -36,7 +36,9 @@ def layout(**overrides: object) -> SimpleNamespace:
     heap = spoil_heap()
     values = {
         "rocks": rocks(),
-        "features": SimpleNamespace(spoil_heaps=SimpleNamespace(heaps=(heap,))),
+        "features": SimpleNamespace(
+            spoil_heaps=SimpleNamespace(heaps=(heap,)), rubble_slopes=(SimpleNamespace(name="rubble_slope"),)
+        ),
         "climbs": SimpleNamespace(lanes=(SimpleNamespace(name="main_climb"),)),
         "anchors": SimpleNamespace(
             courses=(
@@ -84,10 +86,11 @@ def test_on_floor_is_inside_the_lower_face_toe(offset: float, mocker: pytest_moc
     assert (offset > 0.0) == quarry_rocks(layout(), terrain).on_floor(np.array([1.0, 2.0]))
 
 
-def test_areas_mark_the_pads_the_lanes_the_courses_the_pick_up_run_and_the_anchors() -> None:
+def test_areas_mark_the_pads_the_lanes_the_rubble_slopes_the_courses_the_pick_up_run_and_the_anchors() -> None:
     features = (
         area(LAYOUT_START_PAD_KEY, 5, 5),
         area("main_climb", 5, 45),
+        area("rubble_slope", 25, 5),
         area("safety_berm", 5, 65),
     )
 
@@ -95,6 +98,7 @@ def test_areas_mark_the_pads_the_lanes_the_courses_the_pick_up_run_and_the_ancho
 
     assert mask[5, 5]
     assert mask[5, 45]
+    assert mask[25, 5]
     assert not mask[5, 65]
     assert mask[90, 20]
     assert mask[100, 60]

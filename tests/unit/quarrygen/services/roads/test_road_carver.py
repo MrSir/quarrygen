@@ -1,3 +1,5 @@
+import dataclasses
+
 import numpy as np
 import pytest
 
@@ -80,6 +82,33 @@ def carve(ground: FloatArray, protected: BoolArray | None = None, road: Road | N
         straight_road() if road is None else road,
         nothing_protected() if protected is None else protected,
     )
+
+
+def road_with_fill(fill_slope: float | None) -> Road:
+    return dataclasses.replace(straight_road(), fill_slope=fill_slope)
+
+
+def steepest_step(ground: FloatArray, shoulder: Shoulder, road: Road) -> float:
+    carved = RoadCarver(ROAD_CROSSFALL, shoulder).carve(ground, road, nothing_protected())
+    return float(np.max(np.abs(np.diff(cross_section(carved)))[int(HALF_WIDTH) + 1 :]))
+
+
+@pytest.mark.parametrize(("cut_slope", "expected"), [(None, SHOULDER_SLOPE), (4.0, 4.0), (0.5, 0.5)])
+def test_carve_cuts_into_high_ground_at_the_cut_slope(cut_slope: float | None, expected: float) -> None:
+    shoulder = Shoulder(SHOULDER_WIDTH, SHOULDER_SLOPE, cut_slope)
+
+    assert expected == pytest.approx(
+        steepest_step(level_ground(4.0 * CARVE_ROAD_HEIGHT), shoulder, road_with_fill(9.0))
+    )
+
+
+@pytest.mark.parametrize(("fill_slope", "expected"), [(None, SHOULDER_SLOPE), (4.0, 4.0), (0.75, 0.75)])
+def test_carve_fills_down_to_low_ground_at_the_fill_slope_of_the_road(
+    fill_slope: float | None, expected: float
+) -> None:
+    shoulder = Shoulder(SHOULDER_WIDTH, SHOULDER_SLOPE, 9.0)
+
+    assert expected == pytest.approx(steepest_step(low_ground(), shoulder, road_with_fill(fill_slope)))
 
 
 def cross_section(heights: FloatArray) -> FloatArray:

@@ -112,6 +112,34 @@ FEATURE_FLATNESS_TOLERANCE = 1e-6
 FEATURE_RUN_LENGTH = 40.0
 FEATURE_OUTER_SAMPLE_SHARE = 0.25
 
+RUBBLE_TEST = ("test_rubble", 0.0, 0, 2.0, 0.8, 6.0, 5.0, 3.0, 0.9, 0.5, 4.0, "Gravel")
+RUBBLE_GRID_SHAPE = (81, 101)
+RUBBLE_ORIGIN = (30.0, 40.0)
+RUBBLE_TOP_HEIGHT = 27.0
+RUBBLE_BOTTOM_HEIGHT = 15.0
+RUBBLE_FACE_WIDTH = 3.0
+RUBBLE_WALL_SLOPE = 4.6
+RUBBLE_WALL_ROUNDING = 0.8
+RUBBLE_WALL_SHELF_WIDTHS = (12.0, 13.0)
+RUBBLE_WALL_ANGLE = -170.0
+RUBBLE_WALL_UPPER = ("upper_rubble", RUBBLE_WALL_ANGLE, 0, -5.0, 0.78, 10.0, 5.0, 5.0, 0.9, 0.5, 4.0, "Gravel")
+RUBBLE_WALL_LOWER = ("lower_rubble", RUBBLE_WALL_ANGLE, 1, -5.0, 0.78, 10.0, 5.0, 5.0, 0.9, 0.5, 4.0, "Gravel")
+RUBBLE_CORE_TOLERANCE = 1e-6
+RUBBLE_LAYOUT_SLOPE = {
+    "name": "lower_rubble_slope",
+    "angle_degrees": -170.0,
+    "face": "lower",
+    "edge_offset": 1.0,
+    "slope": 0.78,
+    "width": 10.0,
+    "foot_radius": 5.0,
+    "crest_radius": 5.0,
+    "bank_slope": 0.9,
+    "berm_height": 0.5,
+    "berm_width": 4.0,
+    "surface": "Gravel",
+}
+
 FEATURES = "quarrygen.services.features.features"
 
 FEATURE_CLASSES = (
