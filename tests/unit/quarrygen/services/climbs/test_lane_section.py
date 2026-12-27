@@ -147,5 +147,27 @@ def test_outside_and_slope_distances_start_at_the_ends_of_the_arcs() -> None:
     np.testing.assert_allclose([2.0, 0.0, 3.0], section.slope_distances(stations), atol=1e-9)
 
 
-def test_bank_reach_is_the_run_of_the_whole_rise() -> None:
-    assert 15.0 / 0.9 == pytest.approx(slope(15.0, 0.7, 30.0, 11.0).bank_reach(0.9))
+def test_levels_are_the_top_and_the_bottom_height() -> None:
+    assert [17.0, 2.0] == slope(15.0, 0.7, 30.0, 11.0).levels().tolist()
+
+
+def test_spreads_grow_at_the_bank_slope_sideways_and_at_their_own_slopes_past_the_ends() -> None:
+    section = slope(15.0, 0.7, 30.0, 11.0)
+    middle = (section.crest_end() + section.foot_start()) / 2.0
+    stations = np.array([
+        section.crest_start(),
+        middle,
+        section.foot_end(),
+        middle,
+        section.crest_start() - 2.0,
+        section.foot_end() + 2.0,
+        section.crest_start() - 2.0,
+        section.foot_end() + 2.0,
+    ])
+    laterals = np.array([0.0, 0.0, 0.0, 4.0, 0.0, 0.0, 4.0, 4.0])
+
+    spreads = section.spreads(stations, laterals, 0.5, 3.0, 5.0)
+
+    np.testing.assert_allclose(
+        [0.0, 0.0, 0.0, 2.0, 6.0, 10.0, math.hypot(2.0, 6.0), math.hypot(2.0, 10.0)], spreads, atol=1e-9
+    )

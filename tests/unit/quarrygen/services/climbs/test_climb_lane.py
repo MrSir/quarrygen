@@ -1,10 +1,15 @@
+import dataclasses
+import math
+
 import numpy as np
 import pytest
 
+from quarrygen.constants import LANDSCAPE_MAX_FACE_SLOPE
 from quarrygen.services.climbs.climb_lane import ClimbLaneGeometry, LaneLine, LaneSection
 from quarrygen.services.geometry.arrays import FloatArray
 from quarrygen.services.layout.quarry_layout import ClimbLane, LaneFace
 from tests.constants.climbs import (
+    LANE_BANK_SLOPE,
     LANE_LATERAL_WEIGHTS,
     LANE_LATERALS,
     LANE_LINE_DIRECTION,
@@ -163,3 +168,36 @@ def test_geometry_footprint_is_the_width_strip_from_the_run_out_to_each_foot(
     station: float, lateral: float, margin: float, expected: bool
 ) -> None:
     assert [expected] == geometry().footprint(lane_points((station,), lateral), margin).tolist()
+
+
+def banked_geometry(bank_slope: float | None) -> ClimbLaneGeometry:
+    return dataclasses.replace(geometry(), lane=dataclasses.replace(LANE, bank_slope=bank_slope))
+
+
+@pytest.mark.parametrize(
+    ("ground", "rise"), [((2.0, 17.0), 15.0), ((5.0, 9.0), 15.0), ((0.0, 0.0), 17.0), ((40.0, 40.0), 38.0)]
+)
+def test_geometry_bank_reach_is_the_run_down_the_whole_relief_of_the_ground_and_the_lane(
+    ground: tuple[float, float], rise: float
+) -> None:
+    assert rise / LANE_BANK_SLOPE == pytest.approx(banked_geometry(LANE_BANK_SLOPE).bank_reach(np.array(ground)))
+
+
+def test_geometry_bank_reach_is_zero_without_a_bank() -> None:
+    assert 0.0 == banked_geometry(None).bank_reach(np.array([0.0, 40.0]))
+
+
+def test_geometry_bank_heights_fall_at_the_bank_slope_beside_and_steeply_past_the_foot() -> None:
+    foot, half_width = LANE_SECTIONS[1][2], LANE.width / 2.0
+    points = np.concatenate([
+        lane_points((foot, foot + 2.0), 0.0),
+        lane_points((foot,), half_width + 3.0),
+        lane_points((foot + 2.0,), half_width + 3.0),
+    ])
+    along, beside = 2.0 * LANDSCAPE_MAX_FACE_SLOPE, 3.0 * LANE_BANK_SLOPE
+    drops = [0.0, along, beside, math.hypot(along, beside)]
+
+    np.testing.assert_allclose(
+        [LANE_SECTIONS[1][4] - drop for drop in drops],
+        banked_geometry(LANE_BANK_SLOPE).bank_heights(points, LANE_BANK_SLOPE),
+    )

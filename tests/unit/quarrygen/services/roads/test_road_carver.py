@@ -8,6 +8,7 @@ from quarrygen.services.geometry.arrays import BoolArray, FloatArray
 from quarrygen.services.layout.quarry_layout import Shoulder
 from quarrygen.services.roads.road import FixedGrade, Road
 from quarrygen.services.roads.road_carver import GridWindows, RoadCarver, near_polyline
+from quarrygen.services.roads.road_footprint import RoadFootprint
 from tests.constants.geometry import GRID_SPACING
 from tests.constants.layout import FLOAT_TOLERANCE
 from tests.constants.roads import (
@@ -20,6 +21,15 @@ from tests.constants.roads import (
     CARVE_ROAD_START,
     CARVE_ROAD_WIDTH,
     CARVE_TERRAIN_GRADE,
+    FLAT_GROUND_HEIGHT,
+    FLAT_ROAD_HEIGHTS,
+    PARALLEL_GRID_SHAPE,
+    PARALLEL_GROUND_HEIGHT,
+    PARALLEL_ROAD_ROW,
+    PARALLEL_ROAD_WIDTH,
+    PARALLEL_ROADS,
+    PARALLEL_SEEDS,
+    PARALLEL_SHOULDER,
     ROAD_CROSSFALL,
     ROAD_SHOULDER,
     ROAD_SURFACES,
@@ -307,3 +317,71 @@ def test_near_polyline_marks_the_cells_within_reach_and_no_others() -> None:
     assert not mask[13, 10]
     assert not mask[10, 18]
     assert not mask[0, 0]
+
+
+def parallel_road(row: float, height: float) -> Road:
+    centreline = np.array([[-10.0, row], [PARALLEL_GRID_SHAPE[1] + 10.0, row]])
+    return Road("track", ROAD_SURFACES[0], centreline, PARALLEL_ROAD_WIDTH, FixedGrade(height, height))
+
+
+def carve_parallel(ground: float, first: Road, second: Road, shoulder: Shoulder) -> tuple[FloatArray, FloatArray]:
+    carver = RoadCarver(ROAD_CROSSFALL, shoulder)
+    before = carver.carve(np.full(PARALLEL_GRID_SHAPE, ground), first, np.zeros(PARALLEL_GRID_SHAPE, dtype=np.bool_))
+    protected = RoadFootprint(PARALLEL_GRID_SHAPE).area(first).mask
+    after = carver.carve(before, second, protected)
+    np.testing.assert_array_equal(before[protected], after[protected])
+    return before, after
+
+
+def steepest_down_the_grid(heights: FloatArray) -> float:
+    return float(np.max(np.abs(np.diff(heights, axis=0))))
+
+
+@pytest.mark.parametrize(("gap", "first_height", "second_height"), PARALLEL_ROADS)
+def test_carve_meets_a_protected_road_beside_it_without_a_sheer_step(
+    gap: float, first_height: float, second_height: float
+) -> None:
+    shoulder = Shoulder(*PARALLEL_SHOULDER)
+
+    _, carved = carve_parallel(
+        PARALLEL_GROUND_HEIGHT,
+        parallel_road(PARALLEL_ROAD_ROW, first_height),
+        parallel_road(PARALLEL_ROAD_ROW + gap, second_height),
+        shoulder,
+    )
+
+    assert steepest_down_the_grid(carved) <= shoulder.steepest_cut() + FLOAT_TOLERANCE
+
+
+@pytest.mark.parametrize("seed", range(PARALLEL_SEEDS))
+def test_carve_beside_a_protected_road_is_never_steeper_than_the_batters(seed: int) -> None:
+    source = np.random.default_rng(seed)
+    cut_slope, fill_slope = source.uniform(0.8, 5.7, 2)
+    ground, first_height = source.uniform(10.0, 20.0, 2)
+    gap = float(source.integers(11, 17))
+    room = max(cut_slope, fill_slope) * (gap - PARALLEL_ROAD_WIDTH - 1.0)
+    second_height = first_height + source.choice([-1.0, 1.0]) * room
+
+    _, carved = carve_parallel(
+        ground,
+        parallel_road(PARALLEL_ROAD_ROW, first_height),
+        parallel_road(PARALLEL_ROAD_ROW + gap, second_height),
+        Shoulder(PARALLEL_SHOULDER[0], fill_slope, cut_slope),
+    )
+
+    assert steepest_down_the_grid(carved) <= max(cut_slope, fill_slope) + SHOULDER_BLEND_MAX_GRADE
+
+
+@pytest.mark.parametrize("height", FLAT_ROAD_HEIGHTS)
+def test_carve_runs_the_batter_all_the_way_to_flat_ground(height: float) -> None:
+    ground = np.full(CARVE_GRID_SHAPE, FLAT_GROUND_HEIGHT)
+    road = dataclasses.replace(straight_road(), height_rule=FixedGrade(height, height))
+    edge = height - ROAD_CROSSFALL * HALF_WIDTH
+    change = FLAT_GROUND_HEIGHT - edge
+    run = SHOULDER_SLOPE * SHOULDER_STEPS
+
+    carved = cross_section(carve(ground, road=road))[int(HALF_WIDTH) :]
+
+    assert float(np.max(np.abs(np.diff(carved)))) <= SHOULDER_SLOPE + FLOAT_TOLERANCE
+    np.testing.assert_allclose(edge + np.clip(change, -run, run)[1:4], carved[1:4], atol=ROAD_CROSSFALL * HALF_WIDTH)
+    np.testing.assert_allclose(FLAT_GROUND_HEIGHT, carved[10:])

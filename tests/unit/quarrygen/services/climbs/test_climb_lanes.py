@@ -14,13 +14,18 @@ from quarrygen.services.layout.layout_fields import LayoutFormatError
 from quarrygen.services.layout.quarry_layout import ClimbLane, Climbs, LaneFace, QuarryLayout
 from quarrygen.services.roads.road_carver import GridWindows
 from tests.constants.climbs import (
+    HIGH_SLOPE_BANKS,
+    HIGH_SLOPE_GROUNDS,
     LANE_BANK_SLOPE,
     LANE_COORDINATE_SCALE,
     LANE_CREST_HILL_CASES,
     LANE_CREST_RADIUS,
     LANE_CREST_TOLERANCE,
     LANE_FACE_BOTTOMS,
+    LANE_FAR_FOOT_OFFSET,
+    LANE_GENTLE_HILL,
     LANE_GRID_SHAPE,
+    LANE_HIGH_SECTION,
     LANE_ORIGIN,
     LANE_ROAD_EDGE_FACTOR_LIMIT,
     LANE_ROAD_EDGE_OFFSET,
@@ -28,12 +33,14 @@ from tests.constants.climbs import (
     LANE_ROAD_FACTOR_SAMPLES,
     LANE_RUN_OUT_ROOMS,
     LANE_SECTIONS,
+    LANE_STEEP_HILL_CASES,
     LANE_SURVEY_FACES,
     LANE_SURVEY_SPACING,
     LANE_TERRAIN_TOP,
     LANE_TEST,
 )
 from tests.constants.layout import FLOAT_TOLERANCE
+from tests.whole_grid import WholeGridWindows
 
 CLIMB_LANES = "quarrygen.services.climbs.climb_lanes"
 SURVEY_LANE = ClimbLane(
@@ -187,10 +194,36 @@ def test_surveyor_section_takes_its_arcs_from_the_lane(mocker: pytest_mock.Mocke
 
 
 def test_surveyor_refuses_arcs_that_run_into_each_other_on_the_shelf(mocker: pytest_mock.MockerFixture) -> None:
-    lane_surveyor, _ = surveyor(mocker)
+    lane_surveyor, parts = surveyor(mocker)
+    parts["terrain"].evaluate.side_effect = lambda points: LANE_TERRAIN_TOP - LANE_GENTLE_HILL * points[..., 0]
 
     with pytest.raises(ValueError, match=f"^{SURVEY_LANE.name}: the upper slope ends"):
         lane_surveyor.survey(dataclasses.replace(SURVEY_LANE, foot_radius=40.0, crest_radius=8.5))
+
+
+@pytest.mark.parametrize(("hill", "grade"), LANE_STEEP_HILL_CASES)
+def test_surveyor_refuses_a_crest_that_never_meets_a_steeper_hillside(
+    hill: float, grade: float, mocker: pytest_mock.MockerFixture
+) -> None:
+    lane_surveyor, parts = surveyor(mocker)
+    parts["terrain"].evaluate.side_effect = lambda points: LANE_TERRAIN_TOP - hill * points[..., 0]
+    lane = dataclasses.replace(SURVEY_LANE, faces=SURVEY_LANE.faces[:1], grade=grade, crest_radius=LANE_CREST_RADIUS)
+
+    with pytest.raises(ValueError, match=f"^{SURVEY_LANE.name}: at grade {grade} the crest doesn't reach the ground"):
+        lane_surveyor.survey(lane)
+
+
+def test_surveyor_takes_the_crest_height_at_the_edge_when_the_lane_is_already_above_the_ground(
+    mocker: pytest_mock.MockerFixture,
+) -> None:
+    lane_surveyor, parts = surveyor(mocker)
+    parts["terrain"].evaluate.side_effect = lambda points: LANE_TERRAIN_TOP - LANE_GENTLE_HILL * points[..., 0]
+    lane = dataclasses.replace(SURVEY_LANE, faces=(LaneFace(0, LANE_FAR_FOOT_OFFSET),), crest_radius=LANE_CREST_RADIUS)
+
+    section = lane_surveyor.survey(lane).sections[0]
+
+    assert section.crest_start() > 0.0
+    assert LANE_TERRAIN_TOP == pytest.approx(section.top_height)
 
 
 def banked(lane_geometry: ClimbLaneGeometry) -> ClimbLaneGeometry:
@@ -208,6 +241,23 @@ def test_feature_apply_banks_the_ground_beside_the_lane_at_the_bank_slope() -> N
     beside = [grid_value(result.heights, x + 30.0, y + half_width + run) for run in (4.0, 6.0)]
     assert [7.0 - LANE_BANK_SLOPE * run for run in (4.0, 6.0)] == pytest.approx(beside)
     assert bool(np.all(result.heights >= ground)) is True
+
+
+@pytest.mark.parametrize("bank_slope", HIGH_SLOPE_BANKS)
+@pytest.mark.parametrize("ground", HIGH_SLOPE_GROUNDS)
+def test_feature_apply_banks_a_lane_the_same_as_over_the_whole_grid(ground: float, bank_slope: float) -> None:
+    lane = dataclasses.replace(geometry().lane, bank_slope=bank_slope)
+    subject = dataclasses.replace(geometry(), lane=lane, sections=(LaneSection(*LANE_HIGH_SECTION),))
+    heights = np.full(LANE_GRID_SHAPE, ground)
+
+    result, whole = (
+        ClimbLaneFeature(subject, far_from_roads(), windows(LANE_GRID_SHAPE)).apply(heights)
+        for windows in (GridWindows, WholeGridWindows)
+    )
+
+    np.testing.assert_allclose(whole.heights, result.heights, atol=FLOAT_TOLERANCE)
+    for expected, area in zip(whole.areas, result.areas, strict=True):
+        np.testing.assert_array_equal(expected.mask, area.mask)
 
 
 def test_feature_apply_returns_the_bank_as_its_own_area_beside_the_lane() -> None:

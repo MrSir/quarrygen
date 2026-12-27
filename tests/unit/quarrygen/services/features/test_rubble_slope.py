@@ -5,7 +5,7 @@ import numpy as np
 import pytest
 import pytest_mock
 
-from quarrygen.constants import BANK_AREA_MIN_RISE, LOWER_FACE_INDEX
+from quarrygen.constants import BANK_AREA_MIN_RISE, LANDSCAPE_MAX_FACE_SLOPE, LOWER_FACE_INDEX
 from quarrygen.services.climbs.climb_lane import LaneLine
 from quarrygen.services.climbs.lane_section import LaneSection
 from quarrygen.services.features.rubble_slope import (
@@ -17,15 +17,18 @@ from quarrygen.services.geometry.arrays import FloatArray
 from quarrygen.services.geometry.grid import vertex_grid
 from quarrygen.services.layout.quarry_layout import RubbleSlope
 from quarrygen.services.roads.road_carver import GridWindows
+from tests.constants.climbs import HIGH_SLOPE_BANKS, HIGH_SLOPE_GROUNDS
 from tests.constants.features import (
     RUBBLE_BOTTOM_HEIGHT,
     RUBBLE_FACE_WIDTH,
     RUBBLE_GRID_SHAPE,
+    RUBBLE_HIGH_SECTION,
     RUBBLE_ORIGIN,
     RUBBLE_TEST,
     RUBBLE_TOP_HEIGHT,
 )
 from tests.constants.layout import FLOAT_TOLERANCE
+from tests.whole_grid import WholeGridWindows
 
 SLOPE = RubbleSlope(*RUBBLE_TEST)
 ROW = int(RUBBLE_ORIGIN[1])
@@ -99,6 +102,60 @@ def test_apply_changes_the_ground_the_same_as_over_the_whole_grid() -> None:
     whole = subject.surface(points(), face()) + subject.berm(points())
 
     np.testing.assert_allclose(whole, applied().heights, atol=FLOAT_TOLERANCE)
+
+
+@pytest.mark.parametrize("bank_slope", HIGH_SLOPE_BANKS)
+@pytest.mark.parametrize("ground", HIGH_SLOPE_GROUNDS)
+def test_apply_banks_a_slope_far_from_the_ground_the_same_as_over_the_whole_grid(
+    ground: float, bank_slope: float
+) -> None:
+    slope = dataclasses.replace(SLOPE, bank_slope=bank_slope, foot_radius=0.0, crest_radius=0.0)
+    section = LaneSection(*RUBBLE_HIGH_SECTION, slope.slope)
+    subject = dataclasses.replace(geometry(slope), section=section)
+    heights = np.full(RUBBLE_GRID_SHAPE, ground)
+
+    result, whole = (
+        RubbleSlopeFeature(subject, windows(RUBBLE_GRID_SHAPE)).apply(heights)
+        for windows in (GridWindows, WholeGridWindows)
+    )
+
+    np.testing.assert_allclose(whole.heights, result.heights, atol=FLOAT_TOLERANCE)
+    for expected, area in zip(whole.areas, result.areas, strict=True):
+        np.testing.assert_array_equal(expected.mask, area.mask)
+
+
+@pytest.mark.parametrize("berm_width", [0.5, 4.0, 30.0])
+def test_apply_on_ground_level_with_the_slope_keeps_the_whole_berm(berm_width: float) -> None:
+    slope = dataclasses.replace(SLOPE, berm_width=berm_width, bank_slope=5.7)
+    subject = geometry(slope)
+    ground = subject.section.heights(subject.line.stations(points()))
+
+    result = RubbleSlopeFeature(subject, GridWindows(RUBBLE_GRID_SHAPE)).apply(ground)
+
+    np.testing.assert_allclose(ground + subject.berm(points()), result.heights, atol=FLOAT_TOLERANCE)
+
+
+@pytest.mark.parametrize(
+    ("ground", "rise"), [((15.0, 27.0), 12.0), ((20.0, 20.0), 12.0), ((0.0, 0.0), 27.0), ((60.0, 60.0), 45.0)]
+)
+def test_bank_reach_is_the_run_down_the_whole_relief_of_the_ground_and_the_slope(
+    ground: tuple[float, float], rise: float
+) -> None:
+    assert rise / SLOPE.bank_slope == pytest.approx(geometry().bank_reach(np.array(ground)))
+
+
+@pytest.mark.parametrize("bank_slope", [0.9, 5.7, 8.0])
+def test_the_cut_behind_the_crest_and_the_fill_past_the_foot_stand_at_the_landscape_limit(bank_slope: float) -> None:
+    subject = geometry(dataclasses.replace(SLOPE, bank_slope=bank_slope))
+    section = subject.section
+    behind, past = subject.line.points(np.array([section.crest_start() - 2.0, section.foot_end() + 2.0]))
+    steepest = max(bank_slope, LANDSCAPE_MAX_FACE_SLOPE)
+
+    cut = subject.surface(np.array([behind, past]), np.full(2, 1000.0))
+    fill = subject.surface(np.array([behind, past]), np.full(2, -1000.0))
+
+    assert [RUBBLE_TOP_HEIGHT + 2.0 * steepest, RUBBLE_BOTTOM_HEIGHT + 2.0 * bank_slope] == pytest.approx(cut.tolist())
+    assert [RUBBLE_TOP_HEIGHT - 2.0 * bank_slope, RUBBLE_BOTTOM_HEIGHT - 2.0 * steepest] == pytest.approx(fill.tolist())
 
 
 def test_apply_leaves_the_given_heights_unchanged() -> None:
