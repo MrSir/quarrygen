@@ -78,7 +78,7 @@ The lane's line is the outline's inward normal at the outline point nearest `ang
 
 - **Foot.** The lane starts `foot_offset` metres past the face's toe. Positive moves it out onto the ground below, as a fill. Give each face its own offset, so each foot clears the road below it.
 - **Slope.** From the foot it climbs at `grade` to the face's top height, cutting into the ground behind the top edge where it needs to.
-- **Arcs.** `foot_radius` and `crest_radius` replace the corners at the foot and the top with arcs, tangent to the slope and the level ground. An arc starts `radius × tan(angle / 2)` metres outside its corner. If the arcs of one slope, or of the two slopes of a lane, overlap, the build stops with an error.
+- **Arcs.** `foot_radius` and `crest_radius` replace the corners at the foot and the top with arcs, tangent to the slope and the level ground. An arc starts `radius × tan(angle / 2)` metres outside its corner. If the arcs of one slope, or of the two slopes of a lane, overlap, the build stops with an error. With a `crest_radius`, the upper slope runs up until its crest meets the hillside behind the edge; if it doesn't within 100 m of the outline, the build stops with an error.
 - **Banks.** With a `bank_slope`, the fill either side of the lane falls at that slope, which a lane standing in front of a steep wall needs.
 - **Run-out.** At the top it stays level for `run_out` metres.
 
@@ -97,7 +97,7 @@ Each lane also gives three anchors: `<lane>_start`, `<lane>_start_gate` and `<la
 
 ## Rubble slopes
 
-A rubble slope is a straight strip `width` wide down one face, square to the wall, for riding down with care. It starts `edge_offset` metres past the face's top edge, falls at `slope` to the face's toe height and is rounded by `crest_radius` and `foot_radius`, like a lane. Where the ground is higher than the slope it is cut, and where it is lower it is filled; both sides stand at `bank_slope`. The safety berm is cut away over it, and a lower one (`berm_height`, `berm_width`) stands just behind the crest.
+A rubble slope is a straight strip `width` wide down one face, square to the wall, for riding down with care. It starts `edge_offset` metres past the face's top edge, falls at `slope` to the face's toe height and is rounded by `crest_radius` and `foot_radius`, like a lane. Where the ground is higher than the slope it is cut, and where it is lower it is filled; both sides stand at `bank_slope`. Behind the crest the cut, and past the foot the fill, stands as steep as the steepest allowed face (5.7) instead, so a slope down one face leaves the other face alone. The safety berm is cut away over it, and a lower one (`berm_height`, `berm_width`) stands just behind the crest.
 
 ## Safety berm
 

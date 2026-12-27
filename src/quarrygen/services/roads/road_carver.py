@@ -6,8 +6,10 @@ from quarrygen.constants import HEIGHT_GRID_SPACING, SHOULDER_BLEND_MAX_GRADE
 from quarrygen.services.geometry.arrays import BoolArray, FloatArray
 from quarrygen.services.geometry.grid_sampler import GridSampler
 from quarrygen.services.geometry.polyline_distance import PolylineDistance, PolylineProjection
+from quarrygen.services.geometry.relief import relief
 from quarrygen.services.layout.quarry_layout import Shoulder
 from quarrygen.services.roads.road import Road
+from quarrygen.services.roads.slope_envelope import SlopeEnvelope
 
 
 @dataclass(frozen=True)
@@ -57,14 +59,17 @@ class RoadCarver:
         shaped = self._shape(terrain, edge_terrain, centre_heights, projection, road)
         reached = (projection.distances <= reach) & road.between_ends(window.points)
         on_road = reached & (projection.distances <= road.width / 2.0)
-        changed = on_road | (reached & ~protected[window.rows, window.columns])
-        carved[window.rows, window.columns] = np.where(changed, shaped, terrain)
+        fixed = protected[window.rows, window.columns] & ~on_road
+        beside = SlopeEnvelope(self._steepest(road), self._spacing).limit(terrain, shaped, fixed)
+        carved[window.rows, window.columns] = np.where(on_road, shaped, np.where(reached & ~fixed, beside, terrain))
         return carved
 
     def _reach(self, heights: FloatArray, road: Road) -> float:
-        relief = float(np.ptp(heights))
         gentlest = min(self._steepest_fill(road), self._shoulder.steepest_cut())
-        return road.width / 2.0 + self._shoulder.width + relief / gentlest
+        return road.width / 2.0 + self._shoulder.width + relief(heights, road.heights()) / gentlest
+
+    def _steepest(self, road: Road) -> float:
+        return max(self._steepest_fill(road), self._shoulder.steepest_cut())
 
     def _steepest_fill(self, road: Road) -> float:
         return self._shoulder.slope if road.fill_slope is None else road.fill_slope

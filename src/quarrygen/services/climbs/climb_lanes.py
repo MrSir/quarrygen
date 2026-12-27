@@ -3,11 +3,11 @@ import numpy as np
 from quarrygen.constants import (
     BANK_AREA_MIN_RISE,
     BANK_AREA_SUFFIX,
-    CLIMB_CREST_ITERATIONS,
     CLIMB_LANE_SAMPLE_SPACING,
     GEOMETRY_EPSILON,
     LAYOUT_CLIMBS_KEY,
     LAYOUT_ROOT_NAME,
+    LINE_SEARCH_ITERATIONS,
     NORMAL_LINE_REACH,
     TERRACE_FACE_COORDINATES,
     UPPER_FACE_INDEX,
@@ -59,7 +59,7 @@ class ClimbLaneSurveyor:
         edge = float(np.interp(top_coordinate, coordinates, stations))
         top_height = self.height(line, edge)
         if lane.crest_radius > 0.0 and face.face == UPPER_FACE_INDEX:
-            top_height = self.crest_height(lane, line, (edge, foot), (top_height, bottom_height))
+            top_height = self.crest_height(lane, line, (edge, foot), bottom_height)
         top = foot - (top_height - bottom_height) / lane.grade
         return LaneSection(
             top - curve_tangent(lane.crest_radius, lane.grade) - lane.run_out,
@@ -76,16 +76,35 @@ class ClimbLaneSurveyor:
     def height(self, line: LaneLine, station: float) -> float:
         return float(self._terrain.evaluate(line.points(np.array([station])))[0])
 
-    def crest_height(
-        self, lane: ClimbLane, line: LaneLine, ends: tuple[float, float], heights: tuple[float, float]
-    ) -> float:
+    def crest_height(self, lane: ClimbLane, line: LaneLine, ends: tuple[float, float], bottom_height: float) -> float:
         edge, foot = ends
-        top_height, bottom_height = heights
-        tangent = curve_tangent(lane.crest_radius, lane.grade)
-        for _ in range(CLIMB_CREST_ITERATIONS):
-            crest_start = foot - (top_height - bottom_height) / lane.grade - tangent
-            top_height = self.height(line, min(edge, crest_start))
-        return top_height
+        crest_foot = foot - curve_tangent(lane.crest_radius, lane.grade)
+        stations = np.append(np.arange(edge, -NORMAL_LINE_REACH, -self._spacing), -NORMAL_LINE_REACH)
+        rises = self._terrain.evaluate(line.points(stations)) - self._crest_heights(
+            lane, crest_foot, bottom_height, stations
+        )
+        reached = np.flatnonzero(rises <= 0.0)
+        if len(reached) == 0:
+            raise ValueError(
+                f"{lane.name}: at grade {lane.grade} the crest doesn't reach the ground within {NORMAL_LINE_REACH} m "
+                f"of the outline; use a steeper grade or a smaller foot offset"
+            )
+        first = int(reached[0])
+        if first == 0:
+            return self.height(line, edge)
+        above, below = float(stations[first]), float(stations[first - 1])
+        for _ in range(LINE_SEARCH_ITERATIONS):
+            middle = (above + below) / 2.0
+            lane_height = float(self._crest_heights(lane, crest_foot, bottom_height, np.asarray(middle)))
+            if self.height(line, middle) <= lane_height:
+                above = middle
+                continue
+            below = middle
+        return self.height(line, above)
+
+    @staticmethod
+    def _crest_heights(lane: ClimbLane, crest_foot: float, bottom_height: float, stations: FloatArray) -> FloatArray:
+        return np.asarray(bottom_height + lane.grade * (crest_foot - stations), dtype=np.float64)
 
     @staticmethod
     def check_order(lane: ClimbLane, sections: tuple[LaneSection, ...]) -> None:
@@ -105,7 +124,7 @@ class ClimbLaneFeature:
 
     def apply(self, heights: FloatArray) -> FeatureResult:
         lane = self._geometry.lane
-        reach = lane.width / 2.0 + max(lane.blend, self._geometry.bank_reach())
+        reach = lane.width / 2.0 + max(lane.blend, self._geometry.bank_reach(heights))
         window = self._windows.around(self._geometry.centreline(lane.blend), reach)
         terrain = heights[window.rows, window.columns]
         profile = self._geometry.profile(window.points)

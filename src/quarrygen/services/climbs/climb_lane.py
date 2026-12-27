@@ -3,9 +3,11 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from quarrygen.constants import LANDSCAPE_MAX_FACE_SLOPE
 from quarrygen.services.climbs.lane_section import LaneSection
 from quarrygen.services.geometry.arrays import BoolArray, FloatArray
 from quarrygen.services.geometry.falloff import cosine_falloff
+from quarrygen.services.geometry.relief import relief
 from quarrygen.services.layout.quarry_layout import ClimbLane
 
 
@@ -77,14 +79,16 @@ class ClimbLaneGeometry:
         stations = self.line.stations(points)
         lateral = np.maximum(self.line.laterals(points) - self.lane.width / 2.0, 0.0)
         banks = [
-            section.heights(stations) - bank_slope * np.hypot(lateral, section.slope_distances(stations))
+            section.heights(stations)
+            - section.spreads(stations, lateral, bank_slope, bank_slope, max(bank_slope, LANDSCAPE_MAX_FACE_SLOPE))
             for section in self.sections
         ]
         return np.asarray(np.max(np.stack(banks), axis=0), dtype=np.float64)
 
-    def bank_reach(self) -> float:
-        slope = self.lane.bank_slope
-        return 0.0 if slope is None else max(section.bank_reach(slope) for section in self.sections)
+    def bank_reach(self, heights: FloatArray) -> float:
+        if self.lane.bank_slope is None:
+            return 0.0
+        return relief(heights, *(section.levels() for section in self.sections)) / self.lane.bank_slope
 
     def lateral_weights(self, points: FloatArray) -> FloatArray:
         return cosine_falloff((self.line.laterals(points) - self.lane.width / 2.0) / self.lane.blend)

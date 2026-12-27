@@ -59,6 +59,8 @@ Every road has a centreline, a width, a surface and a height along its centrelin
 
 Roads are carved in this order: entrance road, rim road, shelf loop, the links, then the ramps. Once a road is carved, its footprint is **protected**: a later road's shoulders and batters leave it alone, though the later road's own surface still wins where the two overlap. That is how junctions stay clean: the rim road isn't dug up by the entrance road's shoulders, and a link meets the road above it without a step.
 
+Where a later road's batter would reach a protected road, it steepens before it gets there: next to that road the changed ground is at most as steep as the later road's steepest cut or fill slope, so the batter meets the road's edge without a sheer drop. If the two roads are too close for that slope, the remaining step stands at the later road's edge.
+
 ## Surface areas
 
 Each road also gives a `SurfaceArea`: its name, its surface (`roads.surfaces.road` for roads and links, `roads.surfaces.ramp` for the two ramps) and a mask of the vertices within half its width of the centreline, between its ends. In the surface map, road areas are painted last, roads first and ramps after them, so ramps win at the junctions and every road wins over every feature.

@@ -2,13 +2,19 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from quarrygen.constants import BANK_AREA_MIN_RISE, BANK_AREA_SUFFIX, TERRACE_FACE_COORDINATES
+from quarrygen.constants import (
+    BANK_AREA_MIN_RISE,
+    BANK_AREA_SUFFIX,
+    LANDSCAPE_MAX_FACE_SLOPE,
+    TERRACE_FACE_COORDINATES,
+)
 from quarrygen.services.climbs.climb_lane import LaneLine
 from quarrygen.services.climbs.climb_lanes import ClimbLaneSurveyor
 from quarrygen.services.climbs.lane_section import LaneSection, curve_tangent
 from quarrygen.services.features.feature import FeatureResult, replace_window, window_area
 from quarrygen.services.geometry.arrays import BoolArray, FloatArray
 from quarrygen.services.geometry.falloff import cosine_falloff
+from quarrygen.services.geometry.relief import relief
 from quarrygen.services.layout.quarry_layout import RubbleSlope
 from quarrygen.services.profile.pit_height_field import PitHeightField
 from quarrygen.services.roads.road_carver import GridWindow, GridWindows
@@ -36,9 +42,16 @@ class RubbleSlopeGeometry:
 
     def surface(self, points: FloatArray, terrain: FloatArray) -> FloatArray:
         stations = self.line.stations(points)
+        laterals = self.lateral_excess(points)
         plane = self.section.heights(stations)
-        spread = self.slope.bank_slope * np.hypot(self.lateral_excess(points), self.section.slope_distances(stations))
-        return np.asarray(np.clip(terrain, plane - spread, plane + spread), dtype=np.float64)
+        bank = self.slope.bank_slope
+        steepest = max(bank, LANDSCAPE_MAX_FACE_SLOPE)
+        fill = self.section.spreads(stations, laterals, bank, bank, steepest)
+        cut = self.section.spreads(stations, laterals, bank, steepest, bank)
+        return np.asarray(np.clip(terrain, plane - fill, plane + cut), dtype=np.float64)
+
+    def bank_reach(self, heights: FloatArray) -> float:
+        return relief(heights, self.section.levels()) / self.slope.bank_slope
 
     def berm(self, points: FloatArray) -> FloatArray:
         half_width = self.slope.berm_width / 2.0
@@ -84,7 +97,7 @@ class RubbleSlopeFeature:
         self._windows = windows
 
     def apply(self, heights: FloatArray) -> FeatureResult:
-        window = self.window()
+        window = self.window(max(self._geometry.bank_reach(heights), self._geometry.slope.berm_width / 2.0))
         terrain = heights[window.rows, window.columns]
         surface = self._geometry.surface(window.points, terrain)
         core = self._geometry.footprint(window.points)
@@ -103,14 +116,11 @@ class RubbleSlopeFeature:
             ),
         )
 
-    def window(self) -> GridWindow:
-        slope = self._geometry.slope
-        return self._windows.around(
-            self._geometry.centreline(), slope.width / 2.0 + self._geometry.section.bank_reach(slope.bank_slope)
-        )
+    def window(self, bank_reach: float) -> GridWindow:
+        return self._windows.around(self._geometry.centreline(), self._geometry.slope.width / 2.0 + bank_reach)
 
     def gap_mask(self, shape: tuple[int, ...]) -> BoolArray:
-        window = self.window()
+        window = self.window(0.0)
         mask = np.zeros(shape, dtype=np.bool_)
         mask[window.rows, window.columns] = self._geometry.footprint(window.points)
         return mask

@@ -62,13 +62,21 @@ class LaneSection:
             np.maximum(np.maximum(self.run_out_start - stations, stations - self.foot_end()), 0.0), dtype=np.float64
         )
 
+    def levels(self) -> FloatArray:
+        return np.array([self.top_height, self.bottom_height], dtype=np.float64)
+
+    def spreads(
+        self, stations: FloatArray, laterals: FloatArray, bank_slope: float, crest_slope: float, foot_slope: float
+    ) -> FloatArray:
+        along = crest_slope * np.maximum(self.crest_start() - stations, 0.0) + foot_slope * np.maximum(
+            stations - self.foot_end(), 0.0
+        )
+        return np.asarray(np.hypot(bank_slope * laterals, along), dtype=np.float64)
+
     def slope_distances(self, stations: FloatArray) -> FloatArray:
         return np.asarray(
             np.maximum(np.maximum(self.crest_start() - stations, stations - self.foot_end()), 0.0), dtype=np.float64
         )
-
-    def bank_reach(self, bank_slope: float) -> float:
-        return (self.top_height - self.bottom_height) / bank_slope
 
     def _on_crest(self, stations: FloatArray) -> BoolArray:
         return np.asarray((stations > self.crest_start()) & (stations < self.crest_end()), dtype=np.bool_)

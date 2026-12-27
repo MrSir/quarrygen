@@ -79,7 +79,7 @@ Each stage needs only the layout sections it uses. See [Layout File](Layout-File
 
 Each `Road` has a `name`, `surface`, `centreline` (an `(n, 2)` array), `width`, `heights()` along its centreline, `length()`, `is_closed()`, `point_at(station)` and `height_at(station)`.
 
-`RoadCarver(crossfall, shoulder).carve(heights, road, protected)` carves one road and leaves the cells in `protected` alone outside its own footprint.
+`RoadCarver(crossfall, shoulder).carve(heights, road, protected)` carves one road and leaves the cells in `protected` alone outside its own footprint, and grades its batters to meet them.
 
 ### Features and climb lanes (adds `features`, optional `climbs`)
 
