@@ -114,6 +114,7 @@ A bump along the rim and along the shelf's outer lip.
 | `rim_offset` | number | `-4.5` | How far past the rim edge, towards the pit, the bump's centre is. Negative moves it back from the edge. |
 | `lip_offset` | number | `2.0` | The same, for the shelf's outer lip (the top of the lower face). |
 | `gap_taper` | > 0 | `2.0` | Over how many metres the bump rises back to full height either side of a gap. |
+| `ramp_taper` | > 0, optional | `gap_taper` | Over how many metres the bump rises back where a ramp crosses the edge at ground level. |
 | `surface` | text | `"LooseDirt"` | The berm's surface. |
 
 ### `lobe_hollow`
@@ -254,6 +255,30 @@ See [Surfaces, Forest and Anchors](Surfaces-Forest-and-Anchors#forest-mask).
 | `viewpoints[].fence_offset` | number | `4.5` | How far back from the rim edge the fence line runs. |
 | `viewpoints[].sign_distance` | > 0 | `9.5` | How far from the rim point towards the trail the sign anchor is. |
 | `viewpoints[].sign_offset` | number | `1.8` | How far to the left of that line the sign anchor is. |
+
+## `walls` (optional)
+
+Read by `quarrygen walls`, not by `build`. The README explains how the sections are made.
+
+| Field | Range | Meaning |
+|---|---|---|
+| `seed` | whole number | Seeds the relief and the crest. |
+| `section_length` | 10-60 | Length wanted; each loop is cut into equal sections nearest to it. |
+| `spacing` | 0.1-2 | Largest grid cell. The grid is rounded up to whole 64-cell blocks. |
+| `stand_off` | 0-10 | Least distance in front of the terrain face. |
+| `back_depth` | 0.1-10 | How far the back lies behind the terrain face. |
+| `foot_depth` | 0-10 | How far the wall reaches below the toe. |
+| `crest_noise` | 0-1 | The top stands 0 to twice this above the lip. |
+| `crest_drop` | 0-1 | How much lower the back edge of the top is. |
+| `triangles` | 4 falling counts | Triangles of LOD0 to LOD3. |
+| `collision_tolerance` | 0-1 | Largest distance between the collision mesh and LOD0. |
+| `blasted.depth` | > 0, at most 3 | Average relief depth; the relief is at most twice as deep. |
+| `blasted.bed_height`, `block_width`, `facet_size` | 0.2-30 | Average sizes of the beds, blocks and fracture facets. |
+| `scanned.maps` | at least 1 | Relief map names, `<name>.json` in the folder given to the command. |
+| `scanned.patch_size` | 0.2-30 | Size of the blended patches. |
+| `sections` | list | `name`, `face`, `index` and `relief` (`generated` or `scanned`) of each section to build. |
+
+A wall must be 2-40 m high, and an edge that bends too tightly for the relief depth stops with an error.
 
 ## `cut_faces` (optional)
 

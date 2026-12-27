@@ -108,7 +108,7 @@ A cosine bump `height` high and `width` wide, running along two edges:
 
 It follows the noisy edges. Its steepest slope is π × height / width, and that must be at most `max_slope`, so the berm stays rideable. Its surface is painted only on the flat side of each edge, never on the face below.
 
-It is zero on every road footprint and rises back to full height over `gap_taper` metres. That leaves gaps where the ramps and links cross the edges. It is also cut away over each climb lane and over the scree collapse's stretch of edge, with the same taper.
+It is zero on every road footprint and rises back to full height over `gap_taper` metres. That leaves gaps where the ramps and links cross the edges. Where a ramp or its top link crosses an edge at ground level (within the berm's `height` of the uncarved ground), it rises over `ramp_taper` metres instead (optional, `gap_taper` when missing), measured straight, so the end of the berm fades out smoothly. It is also cut away over each climb lane and over the scree collapse's stretch of edge, with the same taper.
 
 ## Outer berm
 

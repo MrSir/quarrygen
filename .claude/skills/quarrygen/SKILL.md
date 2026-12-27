@@ -39,6 +39,8 @@ From the quarrygen folder run `poetry run quarrygen <command>`. From another fol
 
 - `outline <layout.json> [--spacing <metres>]`: the outline's control point count, segment count, length, area, bounding box and margins to the map edges. Use it after every outline change.
 - `build <layout.json> <build.json>`: runs the whole layout and writes the build file (README, Build file). Needs every section; about a minute for a 1 km map. A layout error, or an area start on ground steeper than `anchors.start_max_slope`, prints `error: ...` and exits with 1.
+- `walls <layout.json> <relief map folder> <output folder>`: builds the closed wall sections the `walls` section lists, one JSON file each with 4 LODs and a collision mesh.
+- `relief <mesh.json> <relief map.json> [--spacing <m>]`: projects a cliff mesh into a relief map for `walls.scanned.maps`.
 
 From Python, `quarrygen.services.build.quarry_build.build(layout)` returns the same `QuarryBuild`, and `quarrygen.services.build.build_file.to_json` / `load_build` write and read it.
 

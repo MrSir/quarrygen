@@ -27,6 +27,7 @@ from quarrygen.constants import (
     LAYOUT_ROOT_NAME,
     LAYOUT_SURFACES_KEY,
     LAYOUT_TERRACE_KEY,
+    LAYOUT_WALLS_KEY,
     OUTLINE_MIN_POINTS,
     PLAYABLE_BOUNDS_VALUE_COUNT,
 )
@@ -50,6 +51,7 @@ from quarrygen.services.layout.quarry_layout import (
     PlayableBounds,
     Point2,
     QuarryLayout,
+    QuarryWalls,
     Roads,
     Rocks,
     Surfaces,
@@ -59,6 +61,7 @@ from quarrygen.services.layout.roads_section import RoadsReader, RoadsWriter
 from quarrygen.services.layout.rocks_section import RocksReader, RocksWriter
 from quarrygen.services.layout.surfaces_section import SurfacesReader, SurfacesWriter
 from quarrygen.services.layout.terrace_section import TerraceReader, TerraceWriter
+from quarrygen.services.layout.walls_section import WallsReader, WallsWriter
 
 
 class LayoutReader:
@@ -75,6 +78,7 @@ class LayoutReader:
         anchors_reader: AnchorsReader | None = None,
         cut_faces_reader: CutFacesReader | None = None,
         rocks_reader: RocksReader | None = None,
+        walls_reader: WallsReader | None = None,
     ) -> None:
         self._terrace_reader = terrace_reader or TerraceReader()
         self._hillside_reader = hillside_reader or HillsideReader()
@@ -87,6 +91,7 @@ class LayoutReader:
         self._anchors_reader = anchors_reader or AnchorsReader()
         self._cut_faces_reader = cut_faces_reader or CutFacesReader()
         self._rocks_reader = rocks_reader or RocksReader()
+        self._walls_reader = walls_reader or WallsReader()
 
     def read_file(self, path: str | os.PathLike[str]) -> QuarryLayout:
         with open(path, encoding="utf-8") as layout_file:
@@ -117,6 +122,7 @@ class LayoutReader:
             self._playable_bounds(map_fields, map_size),
             self._cut_faces(fields),
             self._rocks(fields),
+            self._walls(fields),
         )
 
     @staticmethod
@@ -170,6 +176,11 @@ class LayoutReader:
         if not fields.has(LAYOUT_FOREST_KEY):
             return None
         return self._forest_reader.read(fields.section(LAYOUT_FOREST_KEY))
+
+    def _walls(self, fields: LayoutFields) -> QuarryWalls | None:
+        if not fields.has(LAYOUT_WALLS_KEY):
+            return None
+        return self._walls_reader.read(fields.section(LAYOUT_WALLS_KEY))
 
     def _cut_faces(self, fields: LayoutFields) -> CutFaces | None:
         if not fields.has(LAYOUT_CUT_FACES_KEY):
@@ -237,6 +248,7 @@ class LayoutWriter:
         anchors_writer: AnchorsWriter | None = None,
         cut_faces_writer: CutFacesWriter | None = None,
         rocks_writer: RocksWriter | None = None,
+        walls_writer: WallsWriter | None = None,
     ) -> None:
         self._terrace_writer = terrace_writer or TerraceWriter()
         self._hillside_writer = hillside_writer or HillsideWriter()
@@ -249,6 +261,7 @@ class LayoutWriter:
         self._anchors_writer = anchors_writer or AnchorsWriter()
         self._cut_faces_writer = cut_faces_writer or CutFacesWriter()
         self._rocks_writer = rocks_writer or RocksWriter()
+        self._walls_writer = walls_writer or WallsWriter()
 
     def write(self, layout: QuarryLayout) -> dict[str, Any]:
         return {
@@ -285,6 +298,8 @@ class LayoutWriter:
             sections[LAYOUT_FOREST_KEY] = self._forest_writer.write(layout.forest)
         if layout.anchors is not None:
             sections[LAYOUT_ANCHORS_KEY] = self._anchors_writer.write(layout.anchors)
+        if layout.walls is not None:
+            sections[LAYOUT_WALLS_KEY] = self._walls_writer.write(layout.walls)
         if layout.cut_faces is not None:
             sections[LAYOUT_CUT_FACES_KEY] = self._cut_faces_writer.write(layout.cut_faces)
         if layout.rocks is not None:

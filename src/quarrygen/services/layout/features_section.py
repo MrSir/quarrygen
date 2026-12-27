@@ -22,6 +22,7 @@ from quarrygen.constants import (
     LAYOUT_NAME_KEY,
     LAYOUT_OUTER_BERM_KEY,
     LAYOUT_RADIUS_KEY,
+    LAYOUT_RAMP_TAPER_KEY,
     LAYOUT_RIM_OFFSET_KEY,
     LAYOUT_ROUNDING_KEY,
     LAYOUT_RUBBLE_SLOPES_KEY,
@@ -76,6 +77,9 @@ class FeaturesReader:
             fields.number(LAYOUT_LIP_OFFSET_KEY),
             fields.positive_number(LAYOUT_GAP_TAPER_KEY),
             fields.text(LAYOUT_SURFACE_KEY),
+            fields.positive_number(
+                LAYOUT_RAMP_TAPER_KEY if fields.has(LAYOUT_RAMP_TAPER_KEY) else LAYOUT_GAP_TAPER_KEY
+            ),
         )
         self._check_berm_is_rideable(fields, berm)
         return berm
@@ -195,7 +199,7 @@ class FeaturesWriter:
 
     @staticmethod
     def _safety_berm(berm: SafetyBerm) -> dict[str, Any]:
-        return {
+        values: dict[str, Any] = {
             LAYOUT_HEIGHT_KEY: berm.height,
             LAYOUT_WIDTH_KEY: berm.width,
             LAYOUT_MAX_SLOPE_KEY: berm.max_slope,
@@ -204,6 +208,9 @@ class FeaturesWriter:
             LAYOUT_GAP_TAPER_KEY: berm.gap_taper,
             LAYOUT_SURFACE_KEY: berm.surface,
         }
+        if berm.ramp_taper != berm.gap_taper:
+            values[LAYOUT_RAMP_TAPER_KEY] = berm.ramp_taper
+        return values
 
     @staticmethod
     def _lobe_hollow(hollow: LobeHollow) -> dict[str, Any]:

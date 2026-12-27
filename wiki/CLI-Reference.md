@@ -1,10 +1,12 @@
 # CLI Reference
 
-quarrygen has two commands:
+quarrygen has four commands:
 
 ```
 quarrygen outline <layout.json> [--spacing <metres>]
 quarrygen build <layout.json> <build.json>
+quarrygen walls <layout.json> <relief maps folder> <output folder>
+quarrygen relief <mesh.json> <relief map.json> [--spacing <metres>]
 ```
 
 Run them through Poetry: `poetry run quarrygen …` from the quarrygen folder, or `poetry -P <quarrygen folder> run quarrygen …` from anywhere else. `quarrygen --help` and `quarrygen <command> --help` print the usage.
@@ -77,6 +79,26 @@ Before it writes anything, `build` also checks that every climb lane start and e
 ```
 error: anchor main_climb_start: ground slope <slope> is steeper than start_max_slope 0.05
 ```
+
+## `walls`
+
+Builds the wall sections listed in the layout's `walls` section and writes one JSON file per section, named after it, with 4 LODs and a collision mesh.
+
+| Argument | Meaning |
+|---|---|
+| `layout` | The layout JSON file. It needs a `walls` section. |
+| `relief_maps` | The folder holding the relief maps that scanned sections name. |
+| `output` | The folder to write to. It is created if it doesn't exist. |
+
+## `relief`
+
+Projects a cliff mesh flat into a relief map, which scanned wall sections take their shape from.
+
+| Argument or option | Default | Meaning |
+|---|---|---|
+| `mesh` | required | A JSON file with `vertices` in metres and `triangles`. |
+| `output` | required | The relief map JSON file to write. |
+| `--spacing` | see `--help` | The relief map's cell size in metres. |
 
 ## Paths
 

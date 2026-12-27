@@ -130,6 +130,12 @@ class LayoutFields:
             raise LayoutFormatError(self.child_path(key), "must be a whole number")
         return value
 
+    def number_between(self, key: str, lowest: float, highest: float) -> float:
+        value = self.number(key)
+        if not lowest <= value <= highest:
+            raise LayoutFormatError(self.child_path(key), f"must be between {lowest} and {highest}, is {value}")
+        return value
+
     def positive_pair(self, key: str) -> Point2:
         path = self.child_path(key)
         pair = self._point(self._required(key, list, "a list"), path)

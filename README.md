@@ -20,6 +20,8 @@ poetry install
 ```
 poetry run quarrygen outline <layout.json> [--spacing <metres>]
 poetry run quarrygen build <layout.json> <build.json>
+poetry run quarrygen walls <layout.json> <relief map folder> <output folder>
+poetry run quarrygen relief <mesh.json> <relief map.json> [--spacing <metres>]
 ```
 
 - `outline` prints the map size, the outline's control point and segment counts, its length and area, its bounding box and its margins to each map edge. `--spacing` is the polyline sample spacing, 1 m by default.
@@ -69,7 +71,7 @@ Errors print `error: <message>` and exit with 1: a missing file, invalid JSON, a
   "features": {
     "safety_berm": {
       "height": <m>, "width": <m>, "max_slope": <rise over run>,
-      "rim_offset": <m>, "lip_offset": <m>, "gap_taper": <m>, "surface": "<surface name>"
+      "rim_offset": <m>, "lip_offset": <m>, "gap_taper": <m>, "ramp_taper": <m, optional>, "surface": "<surface name>"
     },
     "lobe_hollow": {
       "centre": [<x m>, <y m>], "radius": <m>, "depth": <m>, "water_radius": <m>, "mud_width": <m>,
@@ -119,6 +121,14 @@ Errors print `error: <message>` and exit with 1: a missing file, invalid JSON, a
       "sign_distance": <m>, "sign_offset": <m>
     }, ...]
   },
+  "walls": {
+    "seed": <whole number>, "section_length": <10-60 m>, "spacing": <0.1-2 m>, "stand_off": <m>, "back_depth": <m>,
+    "foot_depth": <m>, "crest_noise": <0-1 m>, "crest_drop": <0-1 m>,
+    "triangles": [<LOD0>, <LOD1>, <LOD2>, <LOD3>], "collision_tolerance": <m>,
+    "blasted": { "depth": <m, at most 3>, "bed_height": <m>, "block_width": <m>, "facet_size": <m> },
+    "scanned": { "maps": ["<relief map name>", ...], "patch_size": <m> },
+    "sections": [{ "name": "<name>", "face": "upper" | "lower", "index": <n>, "relief": "generated" | "scanned" }, ...]
+  },
   "cut_faces": {
     "seed": <whole number>,
     "straight_pieces": [{ "name": "<mesh name>", "weight": <number above 0> }, ...], "in_corner_piece": "<mesh name>", "out_corner_piece": "<mesh name>",
@@ -157,7 +167,7 @@ Coordinates are metres, origin at the map's south-west corner, x east, y north. 
   - `entrance_ramp`: down the upper face from the rim to the shelf; `floor_ramp`: down the lower face from the shelf to the floor. A ramp starts at the outline point nearest `start_angle_degrees` (round the outline's centroid, counter-clockwise from east) and runs along the wall in `direction`, falling at `grade` from the face's top height to its toe height. Its centreline follows the line where the bare face is as high as the ramp, moved `face_offset` metres outwards (positive: into the wall, so the ramp sits in a cut; negative: out over the drop, so it sits on a fill).
   - Links: a level-ish road of the ramp's width and `link_length` long joins each ramp's top to the road above it (the rim road, or the shelf loop for the floor ramp) and the entrance ramp's foot to the shelf loop.
 - `features`: added to the heights after the roads, in this order: lobe hollow, scree collapse, spoil heaps, start pad, rubble slopes, climb lanes, safety berm, outer berm. Each returns its surface areas.
-  - `safety_berm`: a cosine bump `height` high and `width` wide along the rim and along the shelf's outer lip (the top of the lower face), following the noisy edges. Its centre is `rim_offset` / `lip_offset` metres past each edge towards the pit (negative: back from the edge). Its steepest slope, pi * height / width, must be at most `max_slope`. It is zero on every road footprint and rises back to full height over `gap_taper` metres, which leaves the gaps where the ramps and links cross. It is also cut away within `width / 2` plus that edge's offset of the scree collapse's stretch of edge, with the same taper, so the scree's top is not walled off.
+  - `safety_berm`: a cosine bump `height` high and `width` wide along the rim and along the shelf's outer lip (the top of the lower face), following the noisy edges. Its centre is `rim_offset` / `lip_offset` metres past each edge towards the pit (negative: back from the edge). Its steepest slope, pi * height / width, must be at most `max_slope`. It is zero on every road footprint and rises back to full height over `gap_taper` metres, which leaves the gaps where the ramps and links cross. Where a ramp or its top link crosses an edge at ground level (within the berm's `height` of the uncarved ground), it rises over `ramp_taper` metres instead (optional, `gap_taper` when missing), measured straight, so the end of the berm fades out smoothly. It is also cut away within `width / 2` plus that edge's offset of the scree collapse's stretch of edge, with the same taper, so the scree's top is not walled off.
   - `lobe_hollow`: a cosine bowl `depth` deep and `radius` wide round `centre`. Within `water_radius` is the `water` area; the ring from there out to `water_radius + mud_width` is the `mud` area. `water_radius` must be less than `radius`.
   - `scree_collapse`: a stretch `top_width` long of the top edge of one face, centred on the outline point nearest `angle_degrees`, falls at `slope` down to the face's toe height, cutting the face's rounded top and filling over its lower part and the ground below. The fan widens by `fan_spread` metres either side for every metre down, and blends into the face over a further `blend` metres.
   - `spoil_heaps`: each heap has a flat top of `top_radius` and sides falling at `slope` to the ground, with the top and toe rounded over `rounding`. A `long_side` makes the side round `angle_degrees` fall at its own `slope` instead, blended over `spread_degrees` either side, so its fall line there is a straight run at that slope.
@@ -166,6 +176,12 @@ Coordinates are metres, origin at the map's south-west corner, x east, y north. 
   - `rubble_slopes`: a straight slope `width` wide down one face, square to the wall. Its top is `edge_offset` metres past the face's top edge (negative: back from it), and it falls at `slope` to the face's toe height, rounded to an arc of `crest_radius` at the top and `foot_radius` at the bottom. Its sides are cut or filled at `bank_slope`. The safety berm is cut away over it, and a low one `berm_height` high and `berm_width` wide stands behind its crest. Areas: the slope's name, and the name plus `_bank` for the sides.
 - `climbs`: each lane is a straight strip `width` wide up the wall, along the outline's inward normal at the outline point nearest `angle_degrees` (so it is perpendicular to the wall). On each listed face it climbs at `grade` from its foot, `foot_offset` metres past the face's toe (positive: out onto the ground below, as a fill), to the face's top height, cutting into the ground behind the top edge where needed, then stays level for `run_out` metres. The sides and the ends blend into the terrain over `blend` metres. A lane over two faces leaves the shelf between them as it is. Lanes are added after the start pad and before the safety berm; the berm is cut away over each lane and `blend` beyond it, tapering back over its `gap_taper`. Road footprints are left as they are. The lane blends back to a road over `blend`, shortened to the room left between the road and the lane's slope, so the slope itself keeps its `grade` and the blend lies in the run-out (or past the foot). With a `foot_radius` or `crest_radius` the slope meets the ground in an arc, which is tangent to both, so the lane is longer than its straight part; the arcs run over any road they cross, and a slope too short for its arcs is an error. With a `bank_slope` the fill either side of the lane falls at that slope and gets its own area, the lane's name plus `_bank`. Each lane's area is the strip within `width / 2` of its line, from the start of the run-out to the foot, named after the lane.
 - `surfaces`: `names` is the full list of surface names an engine knows; every surface in the layout must be one of them, and the surface grid holds indices into this list. `zones` names the default surface by terrace zone: `outside` the pit, on the `face`s, on the `shelf` and on the `floor`. The surface map applies, in order (later wins): the zones, every feature area (lobe, scree, heaps, start pad, climb lanes, safety berm, outer berm), then every road area (roads, then ramps).
+- `walls`: closed rock-wall meshes along the toe and lip of a face, written by `quarrygen walls`, not by `build`. Each loop is cut into equal sections of about `section_length`; `sections` lists the ones to build, by `face`, `index` (from the loop's start) and `relief`.
+  - Shape: the surface runs from the toe (`foot_depth` below the ground) to the lip (up to twice `crest_noise` above it), `stand_off` plus the relief in front of the terrain. The back is `back_depth` behind it, its top `crest_drop` lower. The relief depends only on the distance along the wall and the height, so neighbours share their edge vertices exactly.
+  - `relief` is `generated` (`blasted`: swells, facets, beds and blocks, on average `depth` deep, at most twice that) or `scanned` (random mirrored patches of the `scanned.maps` relief maps, blended).
+  - The surface is a grid finer than `spacing`, reduced by longest-edge bisection to the 4 `triangles` counts (LOD0 to LOD3). A count too low to close the section is exceeded. `collision` is the coarsest such mesh within `collision_tolerance` of LOD0 at every grid point.
+  - A section file holds `format_version`, `name`, `lods` and `collision`; each mesh has `vertices` (metres on the map), `normals`, `uvs` (metres along and up the wall) and `triangles` (counter-clockwise from outside).
+  - `quarrygen relief` turns a cliff mesh (`vertices` in metres, `triangles`) into a relief map: projected flat from its front, cropped, holes filled, and shapes wider than about 4 m removed.
 - `cut_faces`: rock-face pieces laid over both faces. The toe line of each face is walked at `piece_width - overlap`. A piece is tilted back so that its back plane runs from `sink` below the toe to `tuck` below the lip, `toe_standoff` in front of the Landscape at the toe and `lip_standoff` at the lip (negative sits behind it, which closes the slit under the lip); a face longer than about one `piece_height` is covered by a stack, the bottom edge of each upper level tucked `bottom_setback` back so it does not overhang the one below. A span above a ramp starts `bottom_setback` behind the Landscape so its bottom edge is buried, and a side standing more than `max_hover` above the Landscape is trimmed off. A wall turning by at least `corner_threshold_degrees` within one piece takes a corner piece. With `toe_wall_height` above 0 every span that starts at the toe also gets an upright box of that height (the toe wall), its front `toe_wall_standoff` in front of the back plane at the ground, so a face cannot be ridden up; it is in real metres whatever the piece's scale, and is left out where it would touch blocked ground. A span whose footprint, widened by `clearance`, touches a ramp or its links, the scree collapse or a climb lane gets no piece. Mesh names are names only; a piece's origin is at the bottom centre of its back plane. Missing means no pieces.
 - `rocks`: seeded boulder piles along both face toes, round the listed spoil heaps and loose on the floor, kept off roads, ramps, climb lanes, the start pad, the lobe hollow, course and pick-up lines and the trail. Fields in the wiki's [Layout Parameters](wiki/Layout-Parameters.md). Missing means no rocks.
 - `forest`: the forest mask is 1 where a vertex is farther outside the outline than the rim road's `offset`, and 0 everywhere else. It is also 0 within `road_clearance` of every road footprint and both berms, within `width / 2 + clearance` of the trail and of each viewpoint's spur, and within `radius` of each viewpoint.
@@ -183,10 +199,10 @@ Coordinates are metres, origin at the map's south-west corner, x east, y north. 
 ## Layout
 ```
 src/quarrygen/
-  cli/app.py          Typer CLI: outline, build
+  cli/app.py          Typer CLI: outline, build, walls, relief
   constants.py        shared generic constants
   units.py            unit conversions
-  services/<name>/    pure-Python core: geometry, layout, outline, profile, roads, features, climbs, surfaces, forest, faces, anchors, build
+  services/<name>/    pure-Python core: geometry, layout, outline, profile, roads, features, climbs, surfaces, forest, faces, walls, anchors, build
 ```
 
 Python API:

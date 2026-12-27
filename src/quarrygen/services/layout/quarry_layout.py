@@ -150,6 +150,7 @@ class SafetyBerm:
     lip_offset: float
     gap_taper: float
     surface: str
+    ramp_taper: float
 
     def edge_offset(self, face: int) -> float:
         return (self.rim_offset, self.lip_offset)[face]
@@ -444,6 +445,45 @@ class Anchors:
 
 
 @dataclass(frozen=True)
+class BlastedWall:
+    depth: float
+    bed_height: float
+    block_width: float
+    facet_size: float
+
+
+@dataclass(frozen=True)
+class ScannedWall:
+    maps: tuple[str, ...]
+    patch_size: float
+
+
+@dataclass(frozen=True)
+class WallSectionSpot:
+    name: str
+    face: int
+    index: int
+    relief: str
+
+
+@dataclass(frozen=True)
+class QuarryWalls:
+    seed: int
+    section_length: float
+    spacing: float
+    stand_off: float
+    back_depth: float
+    foot_depth: float
+    crest_noise: float
+    crest_drop: float
+    triangles: tuple[int, ...]
+    collision_tolerance: float
+    blasted: BlastedWall
+    scanned: ScannedWall
+    sections: tuple[WallSectionSpot, ...]
+
+
+@dataclass(frozen=True)
 class QuarryLayout:
     map_size: MapSize
     outline: tuple[Point2, ...]
@@ -459,3 +499,4 @@ class QuarryLayout:
     playable_bounds: PlayableBounds | None = None
     cut_faces: CutFaces | None = None
     rocks: Rocks | None = None
+    walls: QuarryWalls | None = None

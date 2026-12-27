@@ -1,6 +1,7 @@
 import numpy as np
 
 from quarrygen.constants import (
+    BERM_CROSSING_ROADS,
     HEIGHT_GRID_SPACING,
     LAYOUT_FEATURES_KEY,
     LAYOUT_MAP_KEY,
@@ -13,13 +14,13 @@ from quarrygen.services.features.feature import Feature, FeatureResult
 from quarrygen.services.features.lobe_hollow import LobeHollowFeature
 from quarrygen.services.features.outer_berm import OuterBermFeature
 from quarrygen.services.features.rubble_slope import RubbleSlopeFeature, RubbleSlopeGeometry, RubbleSlopeSurveyor
-from quarrygen.services.features.safety_berm import BermGaps, SafetyBermFeature
+from quarrygen.services.features.safety_berm import BermGaps, RampGaps, SafetyBermFeature
 from quarrygen.services.features.scree_collapse import EdgeSection, FaceTopEdge, ScreeCollapseFeature
 from quarrygen.services.features.spoil_heap import SpoilHeapFeature
 from quarrygen.services.features.start_pad import StartPadFeature
 from quarrygen.services.geometry.arrays import BoolArray, FloatArray
 from quarrygen.services.geometry.grid import vertex_grid
-from quarrygen.services.geometry.mask_distance import MaskDistance
+from quarrygen.services.geometry.mask_distance import MaskDistance, SmoothMaskDistance
 from quarrygen.services.layout.layout_fields import LayoutFormatError
 from quarrygen.services.layout.quarry_layout import EdgeNoise, Features, PlayableBounds, QuarryLayout
 from quarrygen.services.outline.outline_sampler import sample_outline
@@ -56,6 +57,7 @@ class FeatureSetBuilder:
         spacing: float = HEIGHT_GRID_SPACING,
         lanes: tuple[ClimbLaneGeometry, ...] = (),
         rubble_slopes: tuple[RubbleSlopeGeometry, ...] = (),
+        ramps: tuple[SurfaceArea, ...] = (),
     ) -> None:
         self._layout = layout
         self._features = features
@@ -66,6 +68,7 @@ class FeatureSetBuilder:
         self._spacing = spacing
         self._lanes = lanes
         self._rubble_slopes = rubble_slopes
+        self._ramps = ramps
 
     def build(self, road_mask: BoolArray) -> FeatureSet:
         features = self._features
@@ -149,6 +152,9 @@ class FeatureSetBuilder:
             sample_outline(self._layout.outline),
             berm.width / 2.0 + abs(berm.rim_offset) + noise + self._spacing,
             BermGaps(berm.gap_taper, self._distance).factor(road_mask),
+            RampGaps(
+                _union(self._ramps, road_mask.shape), berm.ramp_taper, berm.height, SmoothMaskDistance(self._spacing)
+            ),
             self._windows,
         )
 
@@ -174,6 +180,7 @@ def feature_set(
         spacing,
         _lanes(layout) if lanes is None else lanes,
         tuple(surveyor.survey(slope) for slope in features.rubble_slopes),
+        tuple(area for area in areas if area.name in BERM_CROSSING_ROADS),
     )
     return builder.build(_union(areas, shape))
 
