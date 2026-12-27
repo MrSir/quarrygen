@@ -24,6 +24,7 @@ from quarrygen.constants import (
     LAYOUT_RADIUS_KEY,
     LAYOUT_RIM_OFFSET_KEY,
     LAYOUT_ROUNDING_KEY,
+    LAYOUT_RUBBLE_SLOPES_KEY,
     LAYOUT_SAFETY_BERM_KEY,
     LAYOUT_SCREE_COLLAPSE_KEY,
     LAYOUT_SLOPE_KEY,
@@ -51,6 +52,7 @@ from quarrygen.services.layout.quarry_layout import (
     SpoilHeaps,
     StartPad,
 )
+from quarrygen.services.layout.rubble_slopes_section import RubbleSlopesReader, RubbleSlopesWriter
 
 
 class FeaturesReader:
@@ -62,6 +64,7 @@ class FeaturesReader:
             self._spoil_heaps(fields.section(LAYOUT_SPOIL_HEAPS_KEY)),
             self._start_pad(fields.section(LAYOUT_START_PAD_KEY)),
             self._outer_berm(fields.section(LAYOUT_OUTER_BERM_KEY)),
+            RubbleSlopesReader().read(fields),
         )
 
     def _safety_berm(self, fields: LayoutFields) -> SafetyBerm:
@@ -178,7 +181,7 @@ class FeaturesReader:
 
 class FeaturesWriter:
     def write(self, features: Features) -> dict[str, Any]:
-        return {
+        values: dict[str, Any] = {
             LAYOUT_SAFETY_BERM_KEY: self._safety_berm(features.safety_berm),
             LAYOUT_LOBE_HOLLOW_KEY: self._lobe_hollow(features.lobe_hollow),
             LAYOUT_SCREE_COLLAPSE_KEY: self._scree_collapse(features.scree_collapse),
@@ -186,6 +189,9 @@ class FeaturesWriter:
             LAYOUT_START_PAD_KEY: self._start_pad(features.start_pad),
             LAYOUT_OUTER_BERM_KEY: self._outer_berm(features.outer_berm),
         }
+        if features.rubble_slopes:
+            values[LAYOUT_RUBBLE_SLOPES_KEY] = RubbleSlopesWriter().write(features.rubble_slopes)
+        return values
 
     @staticmethod
     def _safety_berm(berm: SafetyBerm) -> dict[str, Any]:

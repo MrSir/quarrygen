@@ -36,11 +36,11 @@ Errors print `error: <message>` and exit with 1: a missing file, invalid JSON, a
   "terrace": {
     "floor_height": <m>,
     "bench_heights": [<upper bench m>, <lower bench m>],
-    "face_slope": <rise over run, at most 2.0>,
+    "face_slope": <rise over run, at most 5.7>,
     "face_rounding": <m>,
     "shelf_width": {
       "min": <m>, "max": <m>,
-      "wide_spots": [{ "angle_degrees": <deg>, "spread_degrees": <deg> }, ...]
+      "wide_spots": [{ "angle_degrees": <deg>, "spread_degrees": <deg>, "extra_width": <m, optional> }, ...]
     }
   },
   "hillside": { "grade": <rise over run>, "uphill_direction": [<x>, <y>] },
@@ -51,12 +51,15 @@ Errors print `error: <message>` and exit with 1: a missing file, invalid JSON, a
   "roads": {
     "surfaces": { "road": "<surface name>", "ramp": "<surface name>" },
     "crossfall": <rise over run>,
-    "shoulder": { "width": <m>, "slope": <rise over run> },
+    "shoulder": { "width": <m>, "slope": <rise over run>, "cut_slope": <rise over run, optional> },
     "smoothing_length": <m>,
     "link_length": <m>,
     "rim_road": { "width": <m>, "offset": <m> },
     "entrance_road": { "width": <m>, "points": [[<x m>, <y m>], ...] },
-    "shelf_loop": { "width": <m> },
+    "shelf_loop": {
+      "width": <m>, "offset": <m, optional>, "fill_slope": <rise over run, optional>,
+      "detours": [{ "angle_degrees": <deg>, "spread_degrees": <deg>, "offset": <m> }, ...] (optional)
+    },
     "entrance_ramp": {
       "width": <m>, "grade": <rise over run>, "start_angle_degrees": <deg>,
       "direction": "clockwise" | "counterclockwise", "face_offset": <m>
@@ -86,13 +89,19 @@ Errors print `error: <message>` and exit with 1: a missing file, invalid JSON, a
     "start_pad": { "centre": [<x m>, <y m>], "radius": <m>, "blend": <m>, "surface": "<surface name>" },
     "outer_berm": {
       "width": <m>, "curve_length": <m>, "slope": <rise over run>, "gap_taper": <m>, "surface": "<surface name>"
-    }
+    },
+    "rubble_slopes": [{
+      "name": "<area name>", "angle_degrees": <deg>, "face": "upper" | "lower", "edge_offset": <m>,
+      "slope": <rise over run>, "width": <m>, "foot_radius": <m>, "crest_radius": <m>, "bank_slope": <rise over run>,
+      "berm_height": <m>, "berm_width": <m>, "surface": "<surface name>"
+    }, ...] (optional)
   },
   "climbs": {
     "lanes": [{
       "name": "<area name>", "angle_degrees": <deg>,
       "faces": [{ "face": "upper" | "lower", "foot_offset": <m> }, ...],
-      "grade": <rise over run>, "width": <m>, "blend": <m>, "run_out": <m>, "run_in": <m>, "surface": "<surface name>"
+      "grade": <rise over run>, "width": <m>, "blend": <m>, "run_out": <m>, "run_in": <m>, "surface": "<surface name>",
+      "foot_radius": <m, optional>, "crest_radius": <m, optional>, "bank_slope": <rise over run, optional>
     }, ...]
   },
   "surfaces": {
@@ -138,23 +147,24 @@ Coordinates are metres, origin at the map's south-west corner, x east, y north. 
 `terrace`, `hillside`, `edge_noise`, `roads`, `features`, `climbs`, `surfaces`, `forest`, `cut_faces`, `rocks` and `anchors` are optional; heights need `terrace`, roads need `terrace` and `roads`, features need all three (climb lanes are added when `climbs` is there), and `build` needs every section except `cut_faces` and `rocks`.
 
 - `terrace`: the floor is level at `floor_height`; the shelf is level one lower bench above it; the rim is one upper bench above the shelf. Each face starts `face_rounding` metres inside the outline, falls at `face_slope`, and has its top and toe rounded over `face_rounding` metres either side. The rounding must be less than half the narrowest face width, and `shelf_width.min` at least twice the rounding.
-- `shelf_width`: the shelf is `min` wide and widens towards `max` at each wide spot, a bump centred on `angle_degrees` (counter-clockwise from east, round the outline's centroid) with a spread of `spread_degrees`.
+- `shelf_width`: the shelf is `min` wide and widens towards `max` at each wide spot, a bump centred on `angle_degrees` (counter-clockwise from east, round the outline's centroid) with a spread of `spread_degrees`. `extra_width` adds more metres at that spot, beyond `max`.
 - `hillside`: the ground and the rim rise at `grade` towards `uphill_direction`, from zero at the outline's lowest point, so the upper face grows taller uphill. The shelf and the floor stay level. Missing means flat.
 - `edge_noise`: seeded 2D value noise. `distance` is added to the signed distance, so every edge wanders; `face` is added to the heights on the faces only, fading to zero at their tops and toes. Missing means no noise.
-- `roads`: five roads are laid out from the bare pit and carved into its heights. Each road is level side to side apart from a crown that falls at `crossfall` from its centreline to each edge. Beyond each edge a shoulder blends back to the terrain over `shoulder.width` and is never steeper than `shoulder.slope` or the terrain beside it: the linear blend takes up a step at the edge of at most 5 % of the shoulder width, and a cut or fill batter at `shoulder.slope` takes up the rest, so a road on a face sits in a cut on one side and on a fill on the other. `surfaces.road` names the surface of every road and link, `surfaces.ramp` that of the two ramps.
+- `roads`: five roads are laid out from the bare pit and carved into its heights. Each road is level side to side apart from a crown that falls at `crossfall` from its centreline to each edge. Beyond each edge a shoulder blends back to the terrain over `shoulder.width` and is never steeper than `shoulder.slope` or the terrain beside it: the linear blend takes up a step at the edge of at most 5 % of the shoulder width, and a cut or fill batter at `shoulder.slope` takes up the rest (at `shoulder.cut_slope` where the ground rises, if it is given), so a road on a face sits in a cut on one side and on a fill on the other. `surfaces.road` names the surface of every road and link, `surfaces.ramp` that of the two ramps.
   - `rim_road`: a closed road `offset` metres outside the outline, following the ground smoothed over `smoothing_length`.
   - `entrance_road`: from the first point (normally on the map edge) through the others to the nearest point of the rim road's centreline, following the ground smoothed.
-  - `shelf_loop`: a closed, level road along the middle of the level shelf.
+  - `shelf_loop`: a closed, level road along the middle of the level shelf, moved `offset` metres towards the pit (negative: towards the wall). Each `detours` entry moves it by its own `offset` round `angle_degrees`, fading over `spread_degrees`. Its optional `fill_slope` replaces `shoulder.slope` where the ground falls beside it.
   - `entrance_ramp`: down the upper face from the rim to the shelf; `floor_ramp`: down the lower face from the shelf to the floor. A ramp starts at the outline point nearest `start_angle_degrees` (round the outline's centroid, counter-clockwise from east) and runs along the wall in `direction`, falling at `grade` from the face's top height to its toe height. Its centreline follows the line where the bare face is as high as the ramp, moved `face_offset` metres outwards (positive: into the wall, so the ramp sits in a cut; negative: out over the drop, so it sits on a fill).
   - Links: a level-ish road of the ramp's width and `link_length` long joins each ramp's top to the road above it (the rim road, or the shelf loop for the floor ramp) and the entrance ramp's foot to the shelf loop.
-- `features`: added to the heights after the roads, in this order: lobe hollow, scree collapse, spoil heaps, start pad, safety berm, outer berm. Each returns its surface areas.
+- `features`: added to the heights after the roads, in this order: lobe hollow, scree collapse, spoil heaps, start pad, rubble slopes, climb lanes, safety berm, outer berm. Each returns its surface areas.
   - `safety_berm`: a cosine bump `height` high and `width` wide along the rim and along the shelf's outer lip (the top of the lower face), following the noisy edges. Its centre is `rim_offset` / `lip_offset` metres past each edge towards the pit (negative: back from the edge). Its steepest slope, pi * height / width, must be at most `max_slope`. It is zero on every road footprint and rises back to full height over `gap_taper` metres, which leaves the gaps where the ramps and links cross. It is also cut away within `width / 2` plus that edge's offset of the scree collapse's stretch of edge, with the same taper, so the scree's top is not walled off.
   - `lobe_hollow`: a cosine bowl `depth` deep and `radius` wide round `centre`. Within `water_radius` is the `water` area; the ring from there out to `water_radius + mud_width` is the `mud` area. `water_radius` must be less than `radius`.
   - `scree_collapse`: a stretch `top_width` long of the top edge of one face, centred on the outline point nearest `angle_degrees`, falls at `slope` down to the face's toe height, cutting the face's rounded top and filling over its lower part and the ground below. The fan widens by `fan_spread` metres either side for every metre down, and blends into the face over a further `blend` metres.
   - `spoil_heaps`: each heap has a flat top of `top_radius` and sides falling at `slope` to the ground, with the top and toe rounded over `rounding`. A `long_side` makes the side round `angle_degrees` fall at its own `slope` instead, blended over `spread_degrees` either side, so its fall line there is a straight run at that slope.
   - `start_pad`: the heights within `radius` of `centre` are set to the height at the centre, blending back to the terrain over `blend`.
   - `outer_berm`: within `width` of every map edge the ground rises towards the edge: the slope grows from 0 to `slope` over the first `curve_length` metres and then stays at `slope`. Like the safety berm it is cut away over road footprints, with a `gap_taper`, so the entrance road comes through it.
-- `climbs`: each lane is a straight strip `width` wide up the wall, along the outline's inward normal at the outline point nearest `angle_degrees` (so it is perpendicular to the wall). On each listed face it climbs at `grade` from its foot, `foot_offset` metres past the face's toe (positive: out onto the ground below, as a fill), to the face's top height, cutting into the ground behind the top edge where needed, then stays level for `run_out` metres. The sides and the ends blend into the terrain over `blend` metres. A lane over two faces leaves the shelf between them as it is. Lanes are added after the start pad and before the safety berm; the berm is cut away over each lane and `blend` beyond it, tapering back over its `gap_taper`. Road footprints are left as they are. The lane blends back to a road over `blend`, shortened to the room left between the road and the lane's slope, so the slope itself keeps its `grade` and the blend lies in the run-out (or past the foot). Each lane's area is the strip within `width / 2` of its line, from the start of the run-out to the foot, named after the lane.
+  - `rubble_slopes`: a straight slope `width` wide down one face, square to the wall. Its top is `edge_offset` metres past the face's top edge (negative: back from it), and it falls at `slope` to the face's toe height, rounded to an arc of `crest_radius` at the top and `foot_radius` at the bottom. Its sides are cut or filled at `bank_slope`. The safety berm is cut away over it, and a low one `berm_height` high and `berm_width` wide stands behind its crest. Areas: the slope's name, and the name plus `_bank` for the sides.
+- `climbs`: each lane is a straight strip `width` wide up the wall, along the outline's inward normal at the outline point nearest `angle_degrees` (so it is perpendicular to the wall). On each listed face it climbs at `grade` from its foot, `foot_offset` metres past the face's toe (positive: out onto the ground below, as a fill), to the face's top height, cutting into the ground behind the top edge where needed, then stays level for `run_out` metres. The sides and the ends blend into the terrain over `blend` metres. A lane over two faces leaves the shelf between them as it is. Lanes are added after the start pad and before the safety berm; the berm is cut away over each lane and `blend` beyond it, tapering back over its `gap_taper`. Road footprints are left as they are. The lane blends back to a road over `blend`, shortened to the room left between the road and the lane's slope, so the slope itself keeps its `grade` and the blend lies in the run-out (or past the foot). With a `foot_radius` or `crest_radius` the slope meets the ground in an arc, which is tangent to both, so the lane is longer than its straight part; the arcs run over any road they cross, and a slope too short for its arcs is an error. With a `bank_slope` the fill either side of the lane falls at that slope and gets its own area, the lane's name plus `_bank`. Each lane's area is the strip within `width / 2` of its line, from the start of the run-out to the foot, named after the lane.
 - `surfaces`: `names` is the full list of surface names an engine knows; every surface in the layout must be one of them, and the surface grid holds indices into this list. `zones` names the default surface by terrace zone: `outside` the pit, on the `face`s, on the `shelf` and on the `floor`. The surface map applies, in order (later wins): the zones, every feature area (lobe, scree, heaps, start pad, climb lanes, safety berm, outer berm), then every road area (roads, then ramps).
 - `cut_faces`: rock-face pieces laid over both faces. The toe line of each face is walked at `piece_width - overlap`. A piece is tilted back so that its back plane runs from `sink` below the toe to `tuck` below the lip, `toe_standoff` in front of the Landscape at the toe and `lip_standoff` at the lip (negative sits behind it, which closes the slit under the lip); a face longer than about one `piece_height` is covered by a stack, the bottom edge of each upper level tucked `bottom_setback` back so it does not overhang the one below. A span above a ramp starts `bottom_setback` behind the Landscape so its bottom edge is buried, and a side standing more than `max_hover` above the Landscape is trimmed off. A wall turning by at least `corner_threshold_degrees` within one piece takes a corner piece. With `toe_wall_height` above 0 every span that starts at the toe also gets an upright box of that height (the toe wall), its front `toe_wall_standoff` in front of the back plane at the ground, so a face cannot be ridden up; it is in real metres whatever the piece's scale, and is left out where it would touch blocked ground. A span whose footprint, widened by `clearance`, touches a ramp or its links, the scree collapse or a climb lane gets no piece. Mesh names are names only; a piece's origin is at the bottom centre of its back plane. Missing means no pieces.
 - `rocks`: seeded boulder piles along both face toes, round the listed spoil heaps and loose on the floor, kept off roads, ramps, climb lanes, the start pad, the lobe hollow, course and pick-up lines and the trail. Fields in the wiki's [Layout Parameters](wiki/Layout-Parameters.md). Missing means no rocks.

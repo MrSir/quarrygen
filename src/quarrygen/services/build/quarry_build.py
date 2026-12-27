@@ -6,6 +6,7 @@ import numpy as np
 from quarrygen.constants import (
     ANCHOR_NAME_SEPARATOR,
     ANCHOR_START_SUFFIX,
+    BANK_AREA_SUFFIX,
     HEIGHT_GRID_SPACING,
     LAYOUT_ANCHORS_KEY,
     LAYOUT_CUT_FACES_KEY,
@@ -98,6 +99,7 @@ class TerrainResult:
     lanes: tuple[ClimbLaneGeometry, ...]
     featured: FeatureResult
     trails: tuple[SurfaceArea, ...] = ()
+    rubble_slopes: tuple[str, ...] = ()
 
 
 class QuarryBuilder:
@@ -185,7 +187,8 @@ class QuarryBuilder:
     @staticmethod
     def open_ground(result: TerrainResult) -> BoolArray:
         open_roads = {road.name for road in (*result.network.ramps(), *result.network.links())}
-        open_features = {LAYOUT_SCREE_COLLAPSE_KEY, *(lane.lane.name for lane in result.lanes)}
+        slopes = (*(lane.lane.name for lane in result.lanes), *result.rubble_slopes)
+        open_features = {LAYOUT_SCREE_COLLAPSE_KEY, *slopes, *(name + BANK_AREA_SUFFIX for name in slopes)}
         mask = np.zeros(result.featured.heights.shape, dtype=np.bool_)
         for area in result.roads:
             if area.name in open_roads:
@@ -201,7 +204,9 @@ class QuarryBuilder:
         roads = road_areas(network, carved.shape, self._spacing)
         lanes = climb_lanes(self._layout)
         featured = feature_set(self._layout, roads, carved.shape, self._spacing, lanes).apply(carved)
-        return TerrainResult(network, roads, lanes, featured)
+        features = self._layout.features
+        rubble = () if features is None else tuple(slope.name for slope in features.rubble_slopes)
+        return TerrainResult(network, roads, lanes, featured, rubble_slopes=rubble)
 
     def with_trail(self, result: TerrainResult, paths: ForestPaths) -> TerrainResult:
         carved = TrailCarver(self._forest(), self._roads().crossfall, self._spacing).carve(

@@ -110,6 +110,12 @@ class LayoutFields:
             raise LayoutFormatError(path, "must be a non-empty string")
         return value
 
+    def optional_number(self, key: str, default: float) -> float:
+        return self.number(key) if self.has(key) else default
+
+    def optional_non_negative_number(self, key: str, default: float) -> float:
+        return self.non_negative_number(key) if self.has(key) else default
+
     def number_strictly_between(self, key: str, lowest: float, highest: float) -> float:
         value = self.number(key)
         if not lowest < value < highest:

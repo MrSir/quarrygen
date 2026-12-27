@@ -25,6 +25,7 @@ class PlayableBounds:
 class WideSpot:
     angle_degrees: float
     spread_degrees: float
+    extra_width: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -84,6 +85,10 @@ class RoadSurfaces:
 class Shoulder:
     width: float
     slope: float
+    cut_slope: float | None = None
+
+    def steepest_cut(self) -> float:
+        return self.slope if self.cut_slope is None else self.cut_slope
 
 
 @dataclass(frozen=True)
@@ -99,8 +104,18 @@ class EntranceRoad:
 
 
 @dataclass(frozen=True)
+class RoadDetour:
+    angle_degrees: float
+    spread_degrees: float
+    offset: float
+
+
+@dataclass(frozen=True)
 class ShelfLoop:
     width: float
+    offset: float = 0.0
+    detours: tuple[RoadDetour, ...] = ()
+    fill_slope: float | None = None
 
 
 @dataclass(frozen=True)
@@ -204,6 +219,22 @@ class OuterBerm:
 
 
 @dataclass(frozen=True)
+class RubbleSlope:
+    name: str
+    angle_degrees: float
+    face: int
+    edge_offset: float
+    slope: float
+    width: float
+    foot_radius: float
+    crest_radius: float
+    bank_slope: float
+    berm_height: float
+    berm_width: float
+    surface: str
+
+
+@dataclass(frozen=True)
 class Features:
     safety_berm: SafetyBerm
     lobe_hollow: LobeHollow
@@ -211,6 +242,7 @@ class Features:
     spoil_heaps: SpoilHeaps
     start_pad: StartPad
     outer_berm: OuterBerm
+    rubble_slopes: tuple[RubbleSlope, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -230,6 +262,9 @@ class ClimbLane:
     run_out: float
     run_in: float
     surface: str
+    foot_radius: float = 0.0
+    crest_radius: float = 0.0
+    bank_slope: float | None = None
 
 
 @dataclass(frozen=True)

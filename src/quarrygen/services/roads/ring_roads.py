@@ -8,7 +8,9 @@ from quarrygen.constants import (
     NORMAL_LINE_REACH,
     TERRACE_SHELF_CENTRE_COORDINATE,
 )
-from quarrygen.services.geometry.arrays import FloatArray
+from quarrygen.services.geometry.angle_spot import angle_spot_weight
+from quarrygen.services.geometry.arrays import FloatArray, IndexArray
+from quarrygen.services.geometry.polygon import polar_angles
 from quarrygen.services.layout.quarry_layout import Roads
 from quarrygen.services.profile.pit_height_field import PitHeightField
 from quarrygen.services.roads.normal_lines import NormalLines, NormalLineSearch
@@ -56,11 +58,21 @@ class RingRoadBuilder:
             np.full(self._lines.count, -NORMAL_LINE_REACH),
             np.full(self._lines.count, NORMAL_LINE_REACH),
         )
+        offsets = offsets + self._shelf_loop_shifts(indices)
         road = Road(
             LAYOUT_SHELF_LOOP_KEY,
             self._roads.surfaces.road,
             self._paths.ring(offsets),
             self._roads.shelf_loop.width,
             FixedGrade(shelf_height, shelf_height),
+            self._roads.shelf_loop.fill_slope,
         )
         return RingRoad(road, offsets)
+
+    def _shelf_loop_shifts(self, indices: IndexArray) -> FloatArray:
+        loop = self._roads.shelf_loop
+        angles = polar_angles(self._lines.points(indices, np.zeros(len(indices))), self._terrain.pit_centre)
+        shifts = np.full(len(indices), loop.offset)
+        for detour in loop.detours:
+            shifts += detour.offset * angle_spot_weight(angles, detour.angle_degrees, detour.spread_degrees)
+        return shifts

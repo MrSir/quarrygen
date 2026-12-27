@@ -8,10 +8,11 @@ from quarrygen.constants import (
     LAYOUT_ROOT_NAME,
 )
 from quarrygen.services.climbs.climb_lane import ClimbLaneGeometry
-from quarrygen.services.climbs.climb_lanes import ClimbLaneFeature, climb_lanes
+from quarrygen.services.climbs.climb_lanes import ClimbLaneFeature, ClimbLaneSurveyor, climb_lanes
 from quarrygen.services.features.feature import Feature, FeatureResult
 from quarrygen.services.features.lobe_hollow import LobeHollowFeature
 from quarrygen.services.features.outer_berm import OuterBermFeature
+from quarrygen.services.features.rubble_slope import RubbleSlopeFeature, RubbleSlopeGeometry, RubbleSlopeSurveyor
 from quarrygen.services.features.safety_berm import BermGaps, SafetyBermFeature
 from quarrygen.services.features.scree_collapse import EdgeSection, FaceTopEdge, ScreeCollapseFeature
 from quarrygen.services.features.spoil_heap import SpoilHeapFeature
@@ -54,6 +55,7 @@ class FeatureSetBuilder:
         distance: MaskDistance,
         spacing: float = HEIGHT_GRID_SPACING,
         lanes: tuple[ClimbLaneGeometry, ...] = (),
+        rubble_slopes: tuple[RubbleSlopeGeometry, ...] = (),
     ) -> None:
         self._layout = layout
         self._features = features
@@ -63,18 +65,23 @@ class FeatureSetBuilder:
         self._distance = distance
         self._spacing = spacing
         self._lanes = lanes
+        self._rubble_slopes = rubble_slopes
 
     def build(self, road_mask: BoolArray) -> FeatureSet:
         features = self._features
         scree = self._scree_section()
         lanes = self._climb_lanes(road_mask)
+        rubble = tuple(RubbleSlopeFeature(geometry, self._windows) for geometry in self._rubble_slopes)
         return FeatureSet((
             LobeHollowFeature(features.lobe_hollow, self._windows),
             self._scree_collapse(scree),
             *self._spoil_heaps(),
             StartPadFeature(features.start_pad, self._windows, self._spacing),
+            *rubble,
             *lanes,
-            self._safety_berm(road_mask | self._scree_gap(scree, road_mask.shape) | self._lane_gaps(lanes, road_mask)),
+            self._safety_berm(
+                road_mask | self._scree_gap(scree, road_mask.shape) | self._slope_gaps((*lanes, *rubble), road_mask)
+            ),
             self._outer_berm(road_mask),
         ))
 
@@ -85,10 +92,10 @@ class FeatureSetBuilder:
         )
 
     @staticmethod
-    def _lane_gaps(lanes: tuple[ClimbLaneFeature, ...], road_mask: BoolArray) -> BoolArray:
+    def _slope_gaps(slopes: tuple[ClimbLaneFeature | RubbleSlopeFeature, ...], road_mask: BoolArray) -> BoolArray:
         mask = np.zeros(road_mask.shape, dtype=np.bool_)
-        for lane in lanes:
-            mask |= lane.gap_mask(road_mask.shape)
+        for slope in slopes:
+            mask |= slope.gap_mask(road_mask.shape)
         return mask
 
     def _scree_section(self) -> EdgeSection:
@@ -156,6 +163,7 @@ def feature_set(
     features = _features(layout)
     terrain = pit_height_field(layout)
     lines = NormalLines(sample_outline(layout.outline))
+    surveyor = RubbleSlopeSurveyor(terrain, ClimbLaneSurveyor(terrain, lines))
     builder = FeatureSetBuilder(
         layout,
         features,
@@ -165,6 +173,7 @@ def feature_set(
         MaskDistance(spacing),
         spacing,
         _lanes(layout) if lanes is None else lanes,
+        tuple(surveyor.survey(slope) for slope in features.rubble_slopes),
     )
     return builder.build(_union(areas, shape))
 

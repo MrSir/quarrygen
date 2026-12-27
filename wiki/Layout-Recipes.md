@@ -24,8 +24,8 @@ The fixture's positions (heaps, pad, lobe, courses, trail points, benchmark `to`
 
 - **Add a bay or a lobe to the rim:** add outline points. The spline passes through every point, so three or four points close together make a tight bend. Keep consecutive points apart and don't let the curve cross itself.
 - **Make the pit deeper:** raise `terrace.bench_heights`. Both faces get longer at the same `face_slope`, so the pit floor gets smaller. Check that the ramps still fit (see below).
-- **Make the walls gentler or steeper:** change `terrace.face_slope`, at most `2.0`. If you lower it a lot, the faces get wider and the floor smaller.
-- **Widen the shelf in one place:** add an entry to `terrace.shelf_width.wide_spots` with the direction and spread, and raise `shelf_width.max` if needed.
+- **Make the walls gentler or steeper:** change `terrace.face_slope`, at most `5.7`. For steep walls also lower `terrace.face_rounding`, set `roads.shoulder.cut_slope` to the same slope, and move the lanes' `foot_offset`s, because the toe moves back. If you lower it a lot, the faces get wider and the floor smaller.
+- **Widen the shelf in one place:** add an entry to `terrace.shelf_width.wide_spots` with the direction and spread, and raise `shelf_width.max` or give the spot an `extra_width` if needed.
 - **Make the edges less regular:** raise `edge_noise.distance.amplitude` (the edges wander further) or lower its `wavelength` (they wander more often). Set the amplitude to `0` to turn the noise off without removing the section.
 - **Try another look with the same shape:** change `edge_noise.distance.seed` and `edge_noise.face.seed`.
 

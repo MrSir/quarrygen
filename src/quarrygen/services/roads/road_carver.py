@@ -54,7 +54,7 @@ class RoadCarver:
         centre_heights = np.interp(projection.stations, road.stations(), road.heights())
         edge_points = self._edge_points(window.points, projection, road)
         edge_terrain = GridSampler(heights, self._spacing).sample(edge_points)
-        shaped = self._shape(terrain, edge_terrain, centre_heights, projection, road.width / 2.0)
+        shaped = self._shape(terrain, edge_terrain, centre_heights, projection, road)
         reached = (projection.distances <= reach) & road.between_ends(window.points)
         on_road = reached & (projection.distances <= road.width / 2.0)
         changed = on_road | (reached & ~protected[window.rows, window.columns])
@@ -63,7 +63,11 @@ class RoadCarver:
 
     def _reach(self, heights: FloatArray, road: Road) -> float:
         relief = float(np.ptp(heights))
-        return road.width / 2.0 + self._shoulder.width + relief / self._shoulder.slope
+        gentlest = min(self._steepest_fill(road), self._shoulder.steepest_cut())
+        return road.width / 2.0 + self._shoulder.width + relief / gentlest
+
+    def _steepest_fill(self, road: Road) -> float:
+        return self._shoulder.slope if road.fill_slope is None else road.fill_slope
 
     @staticmethod
     def _edge_points(points: FloatArray, projection: PolylineProjection, road: Road) -> FloatArray:
@@ -81,13 +85,16 @@ class RoadCarver:
         edge_terrain: FloatArray,
         centre_heights: FloatArray,
         projection: PolylineProjection,
-        half_width: float,
+        road: Road,
     ) -> FloatArray:
+        half_width = road.width / 2.0
         surface = centre_heights - self._crossfall * np.minimum(projection.distances, half_width)
         edge = np.maximum(projection.distances - half_width, 0.0)
-        limit = self._shoulder.slope * edge
         offset = self._blend(terrain - surface, edge_terrain - surface, edge)
-        return np.asarray(surface + np.clip(offset, -limit, limit), dtype=np.float64)
+        return np.asarray(
+            surface + np.clip(offset, -self._steepest_fill(road) * edge, self._shoulder.steepest_cut() * edge),
+            dtype=np.float64,
+        )
 
     def _blend(self, difference: FloatArray, edge_difference: FloatArray, edge: FloatArray) -> FloatArray:
         cap = self._shoulder.width * SHOULDER_BLEND_MAX_GRADE

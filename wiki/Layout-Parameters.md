@@ -30,13 +30,14 @@ The bare pit's height profile across its walls. See [Terrace Profile](Terrace-Pr
 |---|---|---|---|
 | `floor_height` | number | `2.0` | The height of the flat pit floor. |
 | `bench_heights` | two numbers > 0 | `[15.0, 12.0]` | The upper bench (rim down to shelf) and the lower bench (shelf down to floor). The shelf is level at `floor_height + bench_heights[1]`, and the rim at the outline's lowest point is `bench_heights[0]` above the shelf. |
-| `face_slope` | > 0, at most 2.0 | `1.5` | How steeply both faces fall, rise over run. `2.0` is about 63°. |
+| `face_slope` | > 0, at most 5.7 | `1.5` | How steeply both faces fall, rise over run. `5.7` is about 80°. On a 1 m grid a steep face is only a few vertices wide, so its ground texture stretches. |
 | `face_rounding` | ≥ 0 | `3.0` | Each face starts this far inside the outline, and its top and toe are rounded over this distance either side. It must be less than half the narrowest face width. |
 | `shelf_width.min` | > 0 | `18.0` | The shelf's width away from the wide spots. At least twice `face_rounding`. |
 | `shelf_width.max` | > 0 | `21.0` | The shelf's width at the centre of each wide spot. At least `min`. |
 | `shelf_width.wide_spots[]` | list | | Places where the shelf widens. Can be empty. |
 | `…wide_spots[].angle_degrees` | number | `-90.0` | Where the wide spot is centred, round the outline's centroid. |
 | `…wide_spots[].spread_degrees` | > 0 | `25.0` | How far either side of the centre the widening reaches. |
+| `…wide_spots[].extra_width` | ≥ 0, optional | `6.0` | Metres added at the centre of this spot, beyond `max`. |
 
 ## `hillside` (optional)
 
@@ -73,6 +74,7 @@ Five roads, laid out from the bare pit and carved into its heights. See [Roads a
 | `crossfall` | [0, 1) | `0.02` | How steeply each road falls from its centreline to each edge (a crown). `0` is flat side to side. |
 | `shoulder.width` | > 0 | `4.0` | How far beyond each road edge the shoulder blends back to the terrain. |
 | `shoulder.slope` | > 0 | `1.5` | The steepest the shoulder's cut or fill batter may be. |
+| `shoulder.cut_slope` | > 0, optional | `4.6` | The steepest cut batter, where the ground rises beside the road. Without it, `shoulder.slope`. Set it to `face_slope` or roads flatten steep walls beside them. |
 | `smoothing_length` | > 0 | `30.0` | Over how many metres the ground is smoothed under the rim and entrance roads, so they follow the ground without its bumps. |
 | `link_length` | > 0 | `30.0` | The length of each ramp link. |
 | `rim_road.width` | > 0 | `8.0` | Width of the closed road round the pit. |
@@ -80,6 +82,9 @@ Five roads, laid out from the bare pit and carved into its heights. See [Roads a
 | `entrance_road.width` | > 0 | `8.0` | Width of the road in from the map edge. |
 | `entrance_road.points` | at least 1 point | `[[250, 0], [252, 60]]` | The road runs from the first point (normally on the map edge) through the others, then to the nearest point of the rim road's centreline. |
 | `shelf_loop.width` | > 0 | `8.0` | Width of the closed, level road along the middle of the shelf. |
+| `shelf_loop.offset` | number, optional | `-1.5` | Moves the loop off the middle of the shelf. Positive is towards the pit. |
+| `shelf_loop.fill_slope` | > 0, optional | `4.6` | The steepest fill batter beside the loop. Without it, `shoulder.slope`. Set it to `face_slope` where the loop runs close to the lip of a steep wall. |
+| `shelf_loop.detours[]` | list, optional | | Places where the loop moves further, each with `angle_degrees`, `spread_degrees` (> 0) and `offset`, for example round the foot of a climb lane. |
 | `entrance_ramp` | ramp | | The ramp down the upper face, from the rim to the shelf. |
 | `floor_ramp` | ramp | | The ramp down the lower face, from the shelf to the floor. |
 
@@ -179,6 +184,23 @@ A rising band along every map edge that keeps riders on the map.
 | `gap_taper` | > 0 | `30.0` | Over how many metres the berm rises back either side of a road, so the entrance road comes through it. |
 | `surface` | text | `"Rock"` | The berm's surface. |
 
+### `rubble_slopes` (optional)
+
+Slopes that can be ridden down with care. See [Features and Climb Lanes](Features-and-Climb-Lanes#rubble-slopes).
+
+| Field | Rule | Example | Meaning |
+|---|---|---|---|
+| `name` | text, unique | `"upper_rubble_slope"` | The area name. The banks get the name plus `_bank`. |
+| `angle_degrees` | number | `-171.0` | Where along the wall. |
+| `face` | `"upper"` or `"lower"` | `"upper"` | The face it goes down. |
+| `edge_offset` | number | `-7.0` | How far past the face's top edge the slope starts. Negative cuts it back into the ground behind. |
+| `slope` | (0, 1) | `0.78` | How steeply it falls. |
+| `width` | > 0 | `10.0` | Width of the slope between its banks. |
+| `foot_radius`, `crest_radius` | ≥ 0 | `10.0`, `6.0` | Radius of the arc at the bottom and the top. |
+| `bank_slope` | > 0 | `0.9` | How steeply its sides are cut or filled. |
+| `berm_height`, `berm_width` | ≥ 0, > 0 | `0.5`, `4.0` | The low berm behind its crest, in place of the safety berm. |
+| `surface` | text | `"Gravel"` | Its surface. |
+
 ## `climbs`
 
 Straight lanes up the faces at a set grade. See [Features and Climb Lanes](Features-and-Climb-Lanes#climb-lanes).
@@ -197,6 +219,9 @@ Straight lanes up the faces at a set grade. See [Features and Climb Lanes](Featu
 | `lanes[].run_out` | ≥ 0 | `6.0` | Length of the level stretch at the top of each face. |
 | `lanes[].run_in` | ≥ 0 | `12.0` | How far past the lowest foot the `<lane>_start` anchor is. |
 | `lanes[].surface` | text | `"LooseDirt"` | The lane's surface. |
+| `lanes[].foot_radius` | ≥ 0, optional | `30.0` | Radius of the arc at the foot of each slope. `0` is a sharp corner. |
+| `lanes[].crest_radius` | ≥ 0, optional | `11.0` | Radius of the arc at the top of each slope. |
+| `lanes[].bank_slope` | > 0, optional | `0.9` | How steeply the fill either side of the lane falls. Without it the sides blend over `blend`. |
 
 ## `surfaces`
 

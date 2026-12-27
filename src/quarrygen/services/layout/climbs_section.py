@@ -2,11 +2,14 @@ from typing import Any
 
 from quarrygen.constants import (
     LAYOUT_ANGLE_DEGREES_KEY,
+    LAYOUT_BANK_SLOPE_KEY,
     LAYOUT_BLEND_KEY,
+    LAYOUT_CREST_RADIUS_KEY,
     LAYOUT_FACE_KEY,
     LAYOUT_FACE_NAMES,
     LAYOUT_FACES_KEY,
     LAYOUT_FOOT_OFFSET_KEY,
+    LAYOUT_FOOT_RADIUS_KEY,
     LAYOUT_GRADE_KEY,
     LAYOUT_LANES_KEY,
     LAYOUT_NAME_KEY,
@@ -39,6 +42,9 @@ class ClimbsReader:
             fields.non_negative_number(LAYOUT_RUN_OUT_KEY),
             fields.non_negative_number(LAYOUT_RUN_IN_KEY),
             fields.text(LAYOUT_SURFACE_KEY),
+            fields.optional_non_negative_number(LAYOUT_FOOT_RADIUS_KEY, 0.0),
+            fields.optional_non_negative_number(LAYOUT_CREST_RADIUS_KEY, 0.0),
+            fields.positive_number(LAYOUT_BANK_SLOPE_KEY) if fields.has(LAYOUT_BANK_SLOPE_KEY) else None,
         )
 
     @staticmethod
@@ -67,7 +73,7 @@ class ClimbsWriter:
         }
 
     def _lane(self, lane: ClimbLane) -> dict[str, Any]:
-        return {
+        values: dict[str, Any] = {
             LAYOUT_NAME_KEY: lane.name,
             LAYOUT_ANGLE_DEGREES_KEY: lane.angle_degrees,
             LAYOUT_FACES_KEY: [self._face(face) for face in lane.faces],
@@ -78,3 +84,10 @@ class ClimbsWriter:
             LAYOUT_RUN_IN_KEY: lane.run_in,
             LAYOUT_SURFACE_KEY: lane.surface,
         }
+        if lane.foot_radius > 0.0:
+            values[LAYOUT_FOOT_RADIUS_KEY] = lane.foot_radius
+        if lane.crest_radius > 0.0:
+            values[LAYOUT_CREST_RADIUS_KEY] = lane.crest_radius
+        if lane.bank_slope is not None:
+            values[LAYOUT_BANK_SLOPE_KEY] = lane.bank_slope
+        return values

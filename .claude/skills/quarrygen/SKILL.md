@@ -20,7 +20,7 @@ Sections, each optional on its own, each building on the ones above it:
 | `map`, `outline` | Map size; the rim outline, a closed centripetal Catmull-Rom spline through the points |
 | `terrace`, `hillside`, `edge_noise` | The bare pit's heights from the signed distance |
 | `roads` | Rim road, entrance road, shelf loop, two ramps and their links, carved in |
-| `features` | Berms, lobe hollow, scree collapse, spoil heaps, start pad, outer berm |
+| `features` | Berms, lobe hollow, scree collapse, spoil heaps, start pad, rubble slopes, outer berm |
 | `climbs` | Straight climb lanes up one or both faces at a set grade |
 | `surfaces` | The engine's surface names and the default surface per terrace zone |
 | `forest` | Forest mask clearances, the trail and the viewpoints |

@@ -103,6 +103,8 @@ class QuarryRocks:
         }
         if self._layout.climbs is not None:
             names |= {lane.name for lane in self._layout.climbs.lanes}
+        if self._layout.features is not None:
+            names |= {slope.name for slope in self._layout.features.rubble_slopes}
         mask = np.zeros(shape, dtype=np.bool_)
         for area in features:
             if area.name in names:

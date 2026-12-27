@@ -50,6 +50,7 @@ class Road:
     centreline: FloatArray
     width: float
     height_rule: HeightRule
+    fill_slope: float | None = None
 
     def heights(self) -> FloatArray:
         return self.height_rule.heights(self.centreline)

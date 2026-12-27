@@ -78,20 +78,26 @@ The lane's line is the outline's inward normal at the outline point nearest `ang
 
 - **Foot.** The lane starts `foot_offset` metres past the face's toe. Positive moves it out onto the ground below, as a fill. Give each face its own offset, so each foot clears the road below it.
 - **Slope.** From the foot it climbs at `grade` to the face's top height, cutting into the ground behind the top edge where it needs to.
+- **Arcs.** `foot_radius` and `crest_radius` replace the corners at the foot and the top with arcs, tangent to the slope and the level ground. An arc starts `radius × tan(angle / 2)` metres outside its corner. If the arcs of one slope, or of the two slopes of a lane, overlap, the build stops with an error.
+- **Banks.** With a `bank_slope`, the fill either side of the lane falls at that slope, which a lane standing in front of a steep wall needs.
 - **Run-out.** At the top it stays level for `run_out` metres.
 
 A lane over two faces leaves the shelf between them as it is. The sides and ends blend into the terrain over `blend` metres.
 
 ### Roads and berms
 
-- **Roads win.** Lanes never change a road footprint. Where a lane meets a road, it blends back to the road's heights over `blend` metres. That blend is shortened to the room left between the road and the lane's slope, so it always lies in the run-out (or past the foot), and the slope itself keeps its `grade` right to the top. With `blend` metres of room or more, it is the full blend.
+- **Roads win, except over an arc.** Lanes change a road footprint only where the arc of a foot or crest crosses it, because cutting the arc would leave a step. Move the road with `shelf_loop.detours` so it crosses where the arc is low. Where a lane meets a road, it blends back to the road's heights over `blend` metres. That blend is shortened to the room left between the road and the lane's slope, so it always lies in the run-out (or past the foot), and the slope itself keeps its `grade` right to the top. With `blend` metres of room or more, it is the full blend.
 - **The safety berm is cut away** over each lane and `blend` metres beyond it, tapering back over the berm's `gap_taper`, so the lane isn't walled off at the rim or the shelf lip.
 
 ### Area and anchors
 
-Each lane's surface area is the strip within `width / 2` of its line, from the start of the run-out to the foot, named after the lane. Its side blends are not part of the area.
+Each lane's surface area is the strip within `width / 2` of its line, from the start of the run-out to the end of the foot, named after the lane. Its side blends are not part of the area; banks have their own, `<lane>_bank`.
 
 Each lane also gives three anchors: `<lane>_start`, `<lane>_start_gate` and `<lane>_top_gate`. See [Surfaces, Forest and Anchors](Surfaces-Forest-and-Anchors#anchors).
+
+## Rubble slopes
+
+A rubble slope is a straight strip `width` wide down one face, square to the wall, for riding down with care. It starts `edge_offset` metres past the face's top edge, falls at `slope` to the face's toe height and is rounded by `crest_radius` and `foot_radius`, like a lane. Where the ground is higher than the slope it is cut, and where it is lower it is filled; both sides stand at `bank_slope`. The safety berm is cut away over it, and a lower one (`berm_height`, `berm_width`) stands just behind the crest.
 
 ## Safety berm
 
@@ -100,7 +106,7 @@ A cosine bump `height` high and `width` wide, running along two edges:
 - **the rim**, centred `rim_offset` metres past the rim edge towards the pit (negative: back from the edge);
 - **the shelf's outer lip** (the top of the lower face), centred `lip_offset` metres past it.
 
-It follows the noisy edges. Its steepest slope is π × height / width, and that must be at most `max_slope`, so the berm stays rideable.
+It follows the noisy edges. Its steepest slope is π × height / width, and that must be at most `max_slope`, so the berm stays rideable. Its surface is painted only on the flat side of each edge, never on the face below.
 
 It is zero on every road footprint and rises back to full height over `gap_taper` metres. That leaves gaps where the ramps and links cross the edges. It is also cut away over each climb lane and over the scree collapse's stretch of edge, with the same taper.
 

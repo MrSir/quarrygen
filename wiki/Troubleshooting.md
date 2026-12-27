@@ -53,7 +53,7 @@ A self-intersecting outline isn't reported, but gives a broken pit. Check the sh
 
 | Message | Fix |
 |---|---|
-| `layout.terrace.face_slope: must be at most 2.0, is X` | Faces steeper than 2:1 aren't supported. |
+| `layout.terrace.face_slope: must be at most 5.7, is X` | Faces steeper than about 80° aren't supported. |
 | `layout.terrace.face_rounding: must be less than half the narrowest face width (W m), is X` | Lower `face_rounding`, lower `face_slope`, or raise the lower bench height (a taller face is wider). |
 | `layout.terrace.shelf_width.max: must be at least min (A), is B` | Swap or fix the values. |
 | `layout.terrace.shelf_width.min: must be at least twice the face rounding (A), is B` | Widen the shelf or lower `face_rounding`. |
@@ -87,6 +87,8 @@ A self-intersecting outline isn't reported, but gives a broken pit. Check the sh
 
 | Message | Fix |
 |---|---|
+| `<name>: a slope of H m at grade G is too short for a crest radius …` | The arcs of a climb lane or rubble slope need more height than the face has. Use smaller radii. |
+| `<lane>: the upper slope ends X m past the start of the lower one` | The foot arc on the shelf reaches the crest of the lower slope. Use smaller radii, move a `foot_offset`, or widen the shelf there with `extra_width`. |
 | `anchor <name>: ground slope S is steeper than start_max_slope M` | A climb lane start or a course's first point is on a slope. Move it, put a `start_pad` under it, change the lane's `run_in` or `foot_offset`, or raise `start_max_slope`. |
 | `layout.anchors.pick_up.heap: names no spoil heap: 'X'` | Use the `name` of a heap in `features.spoil_heaps.heaps`. |
 | `layout.anchors.pick_up.heap: spoil heap 'X' has no long_side` | Give that heap a `long_side`. |
