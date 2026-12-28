@@ -1,5 +1,5 @@
 FEATURES_LAYOUT_FILE = "terraced_circle_features_layout.json"
-FEATURE_SAFETY_BERM = (1.5, 8.0, 0.6, -4.5, 2.0, 2.0, "LooseDirt")
+FEATURE_SAFETY_BERM = (1.5, 8.0, 0.6, -4.5, 2.0, 2.0, "LooseDirt", 2.0)
 FEATURE_LOBE_HOLLOW = ((275.0, 215.0), 15.0, 1.5, 6.0, 6.0, "MudDeep", "MudShallow")
 FEATURE_SCREE_COLLAPSE = (0.0, 1, 14.0, 0.75, 0.5, 3.0, "Gravel")
 FEATURE_SCREE_FACE_NAME = "lower"
@@ -38,7 +38,7 @@ FEATURE_GRID_SHAPE = (41, 61)
 FEATURE_FLOOR_HEIGHT = 2.0
 FEATURE_SHELF_HEIGHT = 14.0
 FEATURE_FACE_SLOPE = 1.5
-BERM_TEST = (1.5, 8.0, 0.6, -4.0, 2.0, 2.0, "LooseDirt")
+BERM_TEST = (1.5, 8.0, 0.6, -4.0, 2.0, 2.0, "LooseDirt", 6.0)
 BERM_RIM_EDGE_X = 12.0
 BERM_LIP_EDGE_X = 30.0
 BERM_GAP_ROWS = 10

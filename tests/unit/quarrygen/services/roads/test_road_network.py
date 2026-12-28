@@ -8,17 +8,18 @@ import pytest_mock
 from quarrygen.constants import HEIGHT_GRID_SPACING
 from quarrygen.services.geometry.arrays import BoolArray, FloatArray
 from quarrygen.services.layout.layout_fields import LayoutFormatError
-from quarrygen.services.layout.quarry_layout import QuarryLayout, Roads, Terrace
+from quarrygen.services.layout.quarry_layout import QuarryLayout, RampBench, Roads, Terrace
 from quarrygen.services.roads.ramp_builder import RampRoads, RampSpec
 from quarrygen.services.roads.road_network import (
     RoadNetwork,
     RoadNetworkBuilder,
     RoadNetworkCarver,
+    bench_areas,
     heights_with_roads,
     road_areas,
     road_network,
 )
-from tests.constants.roads import ROAD_LINK_LENGTH
+from tests.constants.roads import RAMP_BENCH, ROAD_LINK_LENGTH
 from tests.constants.terrain import COARSE_HEIGHT_SPACING
 
 ROAD_NETWORK = "quarrygen.services.roads.road_network"
@@ -210,7 +211,8 @@ def test_carve_carves_in_order_and_protects_each_carved_footprint(mocker: pytest
     footprint = mocker.MagicMock()
     footprint.area.side_effect = lambda road: mocker.MagicMock(mask=masks[roads.index(road)])
     network_mock = mocker.MagicMock()
-    network_mock.carve_order.return_value = tuple(roads)
+    network_mock.carved_roads.return_value = tuple(roads)
+    network_mock.resurfaced_roads.return_value = ()
 
     result = RoadNetworkCarver(carver, footprint).carve(np.zeros((2, 2)), network_mock)
 
@@ -220,6 +222,50 @@ def test_carve_carves_in_order_and_protects_each_carved_footprint(mocker: pytest
         (roads[2], [[True, True], [False, False]]),
     ] == seen
     np.testing.assert_allclose(np.full((2, 2), 3.0), result)
+    carver.resurface.assert_not_called()
+
+
+def test_carve_lays_the_resurfaced_roads_in_order_after_every_carve(mocker: pytest_mock.MockerFixture) -> None:
+    calls: list[str] = []
+
+    def carve(heights: FloatArray, road: str, _: BoolArray) -> FloatArray:
+        calls.append(f"carve {road}")
+        return heights + 1.0
+
+    def resurface(heights: FloatArray, road: str) -> FloatArray:
+        calls.append(f"resurface {road}")
+        return heights * 2.0
+
+    carver = mocker.MagicMock()
+    carver.carve.side_effect = carve
+    carver.resurface.side_effect = resurface
+    footprint = mocker.MagicMock()
+    footprint.area.return_value.mask = np.zeros((2, 2), dtype=np.bool_)
+    network_mock = mocker.MagicMock()
+    network_mock.carved_roads.return_value = ("rim", "bench")
+    network_mock.resurfaced_roads.return_value = ("rim", "ramp")
+
+    result = RoadNetworkCarver(carver, footprint).carve(np.zeros((2, 2)), network_mock)
+
+    assert ["carve rim", "carve bench", "resurface rim", "resurface ramp"] == calls
+    np.testing.assert_allclose(np.full((2, 2), 8.0), result)
+
+
+def test_carved_roads_replace_the_ramps_and_links_by_their_benches(mocker: pytest_mock.MockerFixture) -> None:
+    roads = named_roads(mocker)
+    benches = (mocker.MagicMock(), mocker.MagicMock())
+    benched = dataclasses.replace(network(roads), benches=benches)
+
+    assert (roads["entrance_road"], roads["rim_road"], roads["shelf_loop"], benches[0].road, benches[1].road) == (
+        benched.carved_roads()
+    )
+    assert benched.carve_order() == benched.resurfaced_roads()
+
+
+def test_carved_roads_are_the_carve_order_without_benches(mocker: pytest_mock.MockerFixture) -> None:
+    plain = network(named_roads(mocker))
+
+    assert (plain.carve_order(), ()) == (plain.carved_roads(), plain.resurfaced_roads())
 
 
 def test_road_network_needs_a_roads_section(roads_layout: QuarryLayout) -> None:
@@ -344,3 +390,35 @@ def test_road_areas_gives_one_area_per_road_in_surface_order(
 
     footprint_class.assert_called_once_with((3, 4), expected_spacing)
     assert (("area", "first"), ("area", "second")) == result
+
+
+def test_build_lays_no_benches_without_a_ramp_bench(roads: Roads, mocker: pytest_mock.MockerFixture) -> None:
+    builder = mocker.patch(f"{ROAD_NETWORK}.BenchBuilder")
+
+    assert () == build(roads, builder_parts(mocker)).benches
+    builder.assert_not_called()
+
+
+def test_build_lays_a_bench_under_each_ramp_on_its_own_face(roads: Roads, mocker: pytest_mock.MockerFixture) -> None:
+    builder = mocker.patch(f"{ROAD_NETWORK}.BenchBuilder")
+    parts = builder_parts(mocker)
+    bench = RampBench(*RAMP_BENCH)
+
+    result = build(dataclasses.replace(roads, ramp_bench=bench), parts)
+
+    builder.assert_called_once_with(bench)
+    calls = [call.args for call in builder.return_value.build.call_args_list]
+    assert [("entrance_ramp", 0), ("floor_ramp", 1)] == [(spec.name, spec.face) for spec, _ in calls]
+    assert [result.entrance_ramp, result.floor_ramp] == [ramp for _, ramp in calls]
+    assert 2 == len(result.benches)
+
+
+def test_bench_areas_gives_one_area_per_bench(mocker: pytest_mock.MockerFixture) -> None:
+    footprint = mocker.patch(f"{ROAD_NETWORK}.RoadFootprint")
+    footprint.return_value.area.side_effect = lambda road: f"area of {road}"
+    benches = tuple(mocker.MagicMock(road=name) for name in ("first", "second"))
+
+    result = bench_areas(mocker.MagicMock(benches=benches), (4, 5), COARSE_HEIGHT_SPACING)
+
+    footprint.assert_called_once_with((4, 5), COARSE_HEIGHT_SPACING)
+    assert ("area of first", "area of second") == result

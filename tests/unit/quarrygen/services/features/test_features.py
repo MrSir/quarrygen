@@ -178,6 +178,8 @@ def test_feature_set_wires_the_builder_on_the_pit_terrain(
         expected_spacing,
         (),
         (),
+        (),
+        (),
     )
     assert patched["FeatureSetBuilder"].return_value.build.return_value == result
 

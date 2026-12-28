@@ -12,7 +12,7 @@ from quarrygen.services.layout.quarry_layout import (
 from tests.constants.build import SHAPE
 from tests.constants.climbs import LANE_BLENDS
 from tests.constants.features import FEATURES
-from tests.feature_parts import collaborators, patched_classes, road_mask
+from tests.feature_parts import berm_gap_factors, collaborators, patched_classes, road_mask
 
 
 def lane_geometries(mocker: pytest_mock.MockerFixture) -> tuple[Any, ...]:
@@ -42,6 +42,7 @@ def lane_builder(
 def lane_classes(mocker: pytest_mock.MockerFixture) -> dict[str, Any]:
     patched = patched_classes(mocker)
     patched["gaps"] = [mocker.MagicMock() for _ in range(4)]
+    patched["gaps"][0].factor.return_value = berm_gap_factors()
     patched["BermGaps"].side_effect = patched["gaps"]
     patched["ClimbLaneFeature"] = mocker.patch(f"{FEATURES}.ClimbLaneFeature")
     patched["lane_features"] = [mocker.MagicMock(), mocker.MagicMock()]
@@ -123,7 +124,7 @@ def test_build_gaps_the_safety_berm_over_every_climb_lane(
         lane.gap_mask.assert_called_once_with(SHAPE)
     np.testing.assert_array_equal(expected, patched["gaps"][0].factor.call_args.args[0])
     np.testing.assert_array_equal(road_mask(), patched["gaps"][1].factor.call_args.args[0])
-    assert patched["gaps"][0].factor.return_value == patched["SafetyBermFeature"].call_args.args[4]
+    np.testing.assert_array_equal(berm_gap_factors(), patched["SafetyBermFeature"].call_args.args[4])
 
 
 def test_build_puts_the_rubble_slopes_before_the_climb_lanes_and_gaps_only_the_safety_berm_over_them(

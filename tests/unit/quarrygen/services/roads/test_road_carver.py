@@ -385,3 +385,28 @@ def test_carve_runs_the_batter_all_the_way_to_flat_ground(height: float) -> None
     assert float(np.max(np.abs(np.diff(carved)))) <= SHOULDER_SLOPE + FLOAT_TOLERANCE
     np.testing.assert_allclose(edge + np.clip(change, -run, run)[1:4], carved[1:4], atol=ROAD_CROSSFALL * HALF_WIDTH)
     np.testing.assert_allclose(FLAT_GROUND_HEIGHT, carved[10:])
+
+
+def test_resurface_lays_the_crowned_road_and_leaves_everything_beside_it_alone() -> None:
+    ground = sloping_ground(CARVE_TERRAIN_GRADE, 3.0)
+    kept = ground.copy()
+
+    result = RoadCarver(ROAD_CROSSFALL, Shoulder(*ROAD_SHOULDER)).resurface(ground, straight_road())
+
+    distances = np.abs(np.arange(CARVE_GRID_SHAPE[0]) - ROAD_ROW)
+    on_road = distances <= HALF_WIDTH
+    np.testing.assert_allclose(
+        CARVE_ROAD_HEIGHT - ROAD_CROSSFALL * distances[on_road], result[on_road, MIDDLE_COLUMN], atol=FLOAT_TOLERANCE
+    )
+    np.testing.assert_array_equal(ground[~on_road], result[~on_road])
+    np.testing.assert_array_equal(kept, ground)
+
+
+def test_resurface_is_the_carved_road_surface_on_the_road() -> None:
+    carver = RoadCarver(ROAD_CROSSFALL, Shoulder(*ROAD_SHOULDER))
+    footprint = RoadFootprint(CARVE_GRID_SHAPE).area(straight_road()).mask
+
+    carved = carver.carve(low_ground(), straight_road(), nothing_protected())
+    resurfaced = carver.resurface(low_ground(), straight_road())
+
+    np.testing.assert_allclose(carved[footprint], resurfaced[footprint])

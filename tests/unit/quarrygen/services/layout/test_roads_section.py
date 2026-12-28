@@ -4,8 +4,9 @@ from typing import Any
 import pytest
 
 from quarrygen.services.layout.layout_fields import LayoutFields, LayoutFormatError
-from quarrygen.services.layout.quarry_layout import RoadDetour, Roads, ShelfLoop
+from quarrygen.services.layout.quarry_layout import RampBench, RoadDetour, Roads, ShelfLoop
 from quarrygen.services.layout.roads_section import RoadsReader, RoadsWriter
+from tests.constants.roads import RAMP_BENCH
 
 ROADS_PATH = "layout.roads"
 
@@ -154,6 +155,34 @@ def test_the_cut_slope_the_loop_offset_its_detours_and_its_fill_slope_round_trip
 
 def test_write(roads_data: dict[str, Any], roads: Roads) -> None:
     assert roads_data == RoadsWriter().write(roads)
+
+
+def bench_data() -> dict[str, Any]:
+    return dict(zip(("wall_verge", "edge_verge", "fill_slope"), RAMP_BENCH, strict=True))
+
+
+def test_read_leaves_out_a_missing_ramp_bench(roads_data: dict[str, Any]) -> None:
+    assert read(roads_data).ramp_bench is None
+
+
+def test_a_ramp_bench_round_trips(roads_data: dict[str, Any]) -> None:
+    roads_data["ramp_bench"] = bench_data()
+
+    found = read(roads_data)
+
+    assert RampBench(*RAMP_BENCH) == found.ramp_bench
+    assert roads_data == RoadsWriter().write(found)
+
+
+@pytest.mark.parametrize("value", [-0.1, 1000.0, float("nan"), float("inf"), "1", None])
+@pytest.mark.parametrize("key", ["wall_verge", "edge_verge", "fill_slope"])
+def test_read_rejects_a_bad_ramp_bench_value(key: str, value: Any, roads_data: dict[str, Any]) -> None:
+    roads_data["ramp_bench"] = {**bench_data(), key: value}
+
+    with pytest.raises(LayoutFormatError) as error_info:
+        read(roads_data)
+
+    assert error_info.value.field_path.endswith(f"ramp_bench.{key}") is True
 
 
 def test_write_then_read_round_trips(roads: Roads) -> None:

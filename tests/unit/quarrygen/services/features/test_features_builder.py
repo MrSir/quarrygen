@@ -15,7 +15,7 @@ from quarrygen.services.layout.quarry_layout import (
 )
 from tests.constants.features import SAFETY_BERM_NOISE_AMPLITUDE
 from tests.constants.terrain import COARSE_HEIGHT_SPACING
-from tests.feature_parts import collaborators, patched_classes, road_mask, scree_window
+from tests.feature_parts import berm_gap_factors, collaborators, patched_classes, road_mask, scree_window
 
 
 def builder(layout: QuarryLayout, parts: dict[str, Any], spacing: float = HEIGHT_GRID_SPACING) -> FeatureSetBuilder:
@@ -118,7 +118,7 @@ def test_build_gaps_the_safety_berm_over_the_roads_and_the_scree_edge(
     assert mocker.call(berm.gap_taper, parts["distance"]) == patched["BermGaps"].call_args_list[0]
     patched["gaps"][0].factor.assert_called_once()
     np.testing.assert_array_equal(expected, patched["gaps"][0].factor.call_args.args[0])
-    assert patched["gaps"][0].factor.return_value == patched["SafetyBermFeature"].call_args.args[4]
+    np.testing.assert_array_equal(berm_gap_factors(), patched["SafetyBermFeature"].call_args.args[4])
 
 
 @pytest.mark.parametrize(("noisy", "noise"), [(False, 0.0), (True, SAFETY_BERM_NOISE_AMPLITUDE)])
@@ -143,7 +143,7 @@ def test_build_reaches_the_safety_berm_past_its_offset_the_edge_noise_and_a_cell
         berm_args[0],
         berm_args[1],
         berm_args[2],
-        berm_args[5],
+        berm_args[6],
     )
     assert berm.width / 2.0 + abs(berm.rim_offset) + noise + COARSE_HEIGHT_SPACING == pytest.approx(berm_args[3])
 

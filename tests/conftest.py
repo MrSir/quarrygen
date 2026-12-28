@@ -145,7 +145,7 @@ def heap_data(heap: tuple[str, tuple[float, float], float, float, float]) -> dic
 
 @pytest.fixture
 def features_data() -> dict[str, Any]:
-    height, width, max_slope, rim_offset, lip_offset, gap_taper, berm_surface = FEATURE_SAFETY_BERM
+    height, width, max_slope, rim_offset, lip_offset, gap_taper, berm_surface, _ = FEATURE_SAFETY_BERM
     centre, radius, depth, water_radius, mud_width, water, mud = FEATURE_LOBE_HOLLOW
     angle, _, top_width, scree_slope, fan_spread, blend, scree_surface = FEATURE_SCREE_COLLAPSE
     side_angle, spread, side_slope = FEATURE_LONG_SIDE

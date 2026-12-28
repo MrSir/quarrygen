@@ -42,6 +42,28 @@ def test_read_scree_face(face: str, expected: int, features_data: dict[str, Any]
     assert expected == read(features_data).scree_collapse.face
 
 
+def test_read_takes_a_ramp_taper_of_its_own(features_data: dict[str, Any]) -> None:
+    features_data["safety_berm"]["ramp_taper"] = 12.0
+
+    berm = read(features_data).safety_berm
+
+    assert (2.0, 12.0) == (berm.gap_taper, berm.ramp_taper)
+
+
+@pytest.mark.parametrize("value", [0.0, -1.0, float("nan"), float("inf")])
+def test_read_rejects_a_bad_ramp_taper(value: float, features_data: dict[str, Any]) -> None:
+    features_data["safety_berm"]["ramp_taper"] = value
+
+    with pytest.raises(LayoutFormatError, match=r"^layout\.features\.safety_berm\.ramp_taper: must be"):
+        read(features_data)
+
+
+def test_a_ramp_taper_of_its_own_round_trips(features_data: dict[str, Any]) -> None:
+    features_data["safety_berm"]["ramp_taper"] = 12.0
+
+    assert features_data == FeaturesWriter().write(read(features_data))
+
+
 def test_read_heap_without_a_long_side(features_data: dict[str, Any]) -> None:
     assert read(features_data).spoil_heaps.heaps[1].long_side is None
 

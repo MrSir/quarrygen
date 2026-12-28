@@ -11,6 +11,7 @@ from quarrygen.services.layout.layout_fields import LayoutFormatError
 from quarrygen.services.layout.quarry_layout import (
     QuarryLayout,
 )
+from quarrygen.services.walls.wall_runs import WallRun, WallSpan
 from tests.constants.build import QUARRY_BUILD, SHAPE
 from tests.constants.terrain import COARSE_HEIGHT_SPACING
 from tests.quarry_build_parts import area, quarry_builder, terrain_result
@@ -42,6 +43,7 @@ def test_terrain_carves_the_roads_then_applies_the_features_with_the_climb_lanes
         carved.shape,
         COARSE_HEIGHT_SPACING,
         patched["climb_lanes"].return_value,
+        patched["road_network"].return_value,
     )
     patched["feature_set"].return_value.apply.assert_called_once_with(carved)
     assert (
@@ -170,13 +172,60 @@ def test_build_wires_the_builder_on_the_pit_terrain_and_its_top_edge(
     assert patched["QuarryBuilder"].return_value.build.return_value == result
 
 
-def test_cut_faces_are_empty_without_a_cut_faces_section(
+def test_wall_names_are_empty_without_a_walls_section(
     build_layout: QuarryLayout, mocker: pytest_mock.MockerFixture
 ) -> None:
     builder, _ = quarry_builder(build_layout, mocker)
 
-    assert () == builder.cut_faces(terrain_result(mocker))
-    assert () == builder.toe_walls(terrain_result(mocker))
+    assert () == builder.wall_names(terrain_result(mocker))
+
+
+def test_wall_names_are_the_names_of_the_wall_spans(
+    build_layout: QuarryLayout, mocker: pytest_mock.MockerFixture
+) -> None:
+    builder, _ = quarry_builder(dataclasses.replace(build_layout, walls=mocker.MagicMock()), mocker)
+    wall_builder = mocker.patch.object(builder, "wall_builder")
+    spans = (WallSpan("Upper01", 0, WallRun(0.0, 30.0), 0.0, 30.0), WallSpan("Lower01", 1, WallRun(5.0, 9.0), 5.0, 9.0))
+    wall_builder.return_value.spans.return_value = spans
+    result = terrain_result(mocker)
+
+    names = builder.wall_names(result)
+
+    wall_builder.assert_called_once_with(result)
+    assert ("Upper01", "Lower01") == names
+
+
+def test_wall_builder_needs_a_walls_section(build_layout: QuarryLayout, mocker: pytest_mock.MockerFixture) -> None:
+    builder, _ = quarry_builder(build_layout, mocker)
+
+    with pytest.raises(LayoutFormatError, match=r"^layout\.walls: missing$"):
+        builder.wall_builder(terrain_result(mocker))
+
+
+def test_wall_builder_plans_on_the_featured_heights_and_the_open_ground(
+    build_layout: QuarryLayout, mocker: pytest_mock.MockerFixture
+) -> None:
+    layout = dataclasses.replace(build_layout, walls=mocker.MagicMock())
+    builder, parts = quarry_builder(layout, mocker)
+    patched = {name: mocker.patch(f"{QUARRY_BUILD}.{name}") for name in ("WallGround", "WallPlanner", "wall_lines")}
+    wall_class = mocker.patch(f"{QUARRY_BUILD}.QuarryWallBuilder")
+    open_ground = mocker.patch.object(builder, "open_ground")
+    result = terrain_result(mocker)
+
+    built = builder.wall_builder(result)
+
+    patched["WallGround"].assert_called_once_with(
+        open_ground.return_value, result.featured.heights, COARSE_HEIGHT_SPACING
+    )
+    patched["WallPlanner"].assert_called_once_with(layout.walls, patched["WallGround"].return_value)
+    patched["wall_lines"].assert_called_once_with(layout, parts["terrain"], result.network)
+    wall_class.assert_called_once_with(
+        layout.walls,
+        patched["wall_lines"].return_value,
+        parts["terrain"].pit_centre,
+        patched["WallPlanner"].return_value,
+    )
+    assert wall_class.return_value == built
 
 
 def test_rocks_are_empty_without_a_rocks_section(build_layout: QuarryLayout, mocker: pytest_mock.MockerFixture) -> None:
@@ -206,7 +255,7 @@ def test_rocks_are_placed_on_the_featured_terrain_and_the_face_lines(
     assert quarry_rocks.return_value.place.return_value == placed
 
 
-def test_open_ground_is_the_ramps_the_scree_the_lanes_the_rubble_slopes_and_their_banks_only(
+def test_open_ground_is_the_ramps_the_links_the_scree_the_lanes_and_the_rubble_slopes_without_their_banks(
     mocker: pytest_mock.MockerFixture,
 ) -> None:
     ramp, shelf_link, road = area("floor_ramp", (0, 0)), area("link", (0, 1)), area("rim_road", (0, 2))
@@ -226,5 +275,4 @@ def test_open_ground_is_the_ramps_the_scree_the_lanes_the_rubble_slopes_and_thei
 
     mask = QuarryBuilder.open_ground(result)
 
-    slopes = lane.mask | lane_bank.mask | rubble.mask | rubble_bank.mask
-    np.testing.assert_array_equal(ramp.mask | shelf_link.mask | scree.mask | slopes, mask)
+    np.testing.assert_array_equal(ramp.mask | shelf_link.mask | scree.mask | lane.mask | rubble.mask, mask)
