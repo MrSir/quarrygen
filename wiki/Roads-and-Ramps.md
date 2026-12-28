@@ -41,6 +41,16 @@ Each link is `link_length` long and as wide as its ramp. It runs along the wall 
 - The **top link** runs back along the wall from the ramp's top to the road above (the rim road for the entrance ramp, the shelf loop for the floor ramp).
 - The **foot link** runs on past the entrance ramp's foot to the shelf loop.
 
+### Benches
+
+With `roads.ramp_bench`, a ramp and its links are carved together as one bench: the road, a verge on the wall side and a verge on the open side. Three things follow the bench's edges:
+
+- **Walls.** A ramp crosses its face, so the cut above it grows from nothing to the full height while the fill below it shrinks. The face's line therefore becomes one open line that passes the ramp twice: it starts as the cut wall at the ramp's top, goes round the pit and ends as the wall below the ramp. Walls lower than 1 m are left out.
+- **Safety berm.** It stands behind the cut edge instead of the bare one, and fades in from the point where the cut is 1 m deep.
+- **Surface.** The verges get the ramp's surface.
+
+The bends where a bench leaves the face must be wide enough for the relief of the walls. If `quarrygen walls` says that a wall folds over itself, raise `link_length`.
+
 ## Carving
 
 Every road has a centreline, a width, a surface and a height along its centreline. Carving a road changes the heights near it in three bands:

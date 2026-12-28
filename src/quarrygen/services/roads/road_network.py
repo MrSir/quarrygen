@@ -18,6 +18,7 @@ from quarrygen.services.outline.outline_sampler import sample_outline
 from quarrygen.services.profile.pit_height_field import heights, pit_height_field
 from quarrygen.services.roads.entrance_road_builder import EntranceRoadBuilder
 from quarrygen.services.roads.normal_lines import NormalLines, NormalLineSearch
+from quarrygen.services.roads.ramp_bench import Bench, BenchBuilder
 from quarrygen.services.roads.ramp_builder import RampBuilder, RampRoads, RampSpec
 from quarrygen.services.roads.ring_roads import RingRoadBuilder
 from quarrygen.services.roads.road import Road
@@ -33,6 +34,7 @@ class RoadNetwork:
     shelf_loop: Road
     entrance_ramp: RampRoads
     floor_ramp: RampRoads
+    benches: tuple[Bench, ...] = ()
 
     def ramps(self) -> tuple[Road, ...]:
         return self.entrance_ramp.ramp, self.floor_ramp.ramp
@@ -43,6 +45,14 @@ class RoadNetwork:
 
     def carve_order(self) -> tuple[Road, ...]:
         return (self.entrance_road, self.rim_road, self.shelf_loop, *self.links(), *self.ramps())
+
+    def carved_roads(self) -> tuple[Road, ...]:
+        if not self.benches:
+            return self.carve_order()
+        return (self.entrance_road, self.rim_road, self.shelf_loop, *(bench.road for bench in self.benches))
+
+    def resurfaced_roads(self) -> tuple[Road, ...]:
+        return self.carve_order() if self.benches else ()
 
     def surface_order(self) -> tuple[Road, ...]:
         return (self.rim_road, self.entrance_road, self.shelf_loop, *self.links(), *self.ramps())
@@ -83,15 +93,24 @@ class RoadNetworkBuilder:
     def build(self) -> RoadNetwork:
         rim_road = self._ring_roads.rim_road()
         shelf_loop = self._ring_roads.shelf_loop(self._shelf_height)
+        entrance = self._spec(LAYOUT_ENTRANCE_RAMP_KEY, self._roads.entrance_ramp, UPPER_FACE_INDEX)
+        floor = self._spec(LAYOUT_FLOOR_RAMP_KEY, self._roads.floor_ramp, LOWER_FACE_INDEX)
+        entrance_ramp = self._ramps.build(entrance, rim_road, shelf_loop)
+        floor_ramp = self._ramps.build(floor, shelf_loop)
         return RoadNetwork(
             rim_road.road,
             self._entrance_roads.build(rim_road.road),
             shelf_loop.road,
-            self._ramps.build(
-                self._spec(LAYOUT_ENTRANCE_RAMP_KEY, self._roads.entrance_ramp, UPPER_FACE_INDEX), rim_road, shelf_loop
-            ),
-            self._ramps.build(self._spec(LAYOUT_FLOOR_RAMP_KEY, self._roads.floor_ramp, LOWER_FACE_INDEX), shelf_loop),
+            entrance_ramp,
+            floor_ramp,
+            self._benches(((entrance, entrance_ramp), (floor, floor_ramp))),
         )
+
+    def _benches(self, ramps: tuple[tuple[RampSpec, RampRoads], ...]) -> tuple[Bench, ...]:
+        if self._roads.ramp_bench is None:
+            return ()
+        builder = BenchBuilder(self._roads.ramp_bench)
+        return tuple(builder.build(spec, roads) for spec, roads in ramps)
 
     def _spec(self, name: str, ramp: Ramp, face: int) -> RampSpec:
         surfaces = self._roads.surfaces
@@ -106,9 +125,11 @@ class RoadNetworkCarver:
     def carve(self, heights: FloatArray, network: RoadNetwork) -> FloatArray:
         carved = heights
         protected = np.zeros(heights.shape, dtype=np.bool_)
-        for road in network.carve_order():
+        for road in network.carved_roads():
             carved = self._carver.carve(carved, road, protected)
             protected |= self._footprint.area(road).mask
+        for road in network.resurfaced_roads():
+            carved = self._carver.resurface(carved, road)
         return carved
 
 
@@ -141,6 +162,13 @@ def road_areas(
 ) -> tuple[SurfaceArea, ...]:
     footprint = RoadFootprint(shape, spacing)
     return tuple(footprint.area(road) for road in network.surface_order())
+
+
+def bench_areas(
+    network: RoadNetwork, shape: tuple[int, ...], spacing: float = HEIGHT_GRID_SPACING
+) -> tuple[SurfaceArea, ...]:
+    footprint = RoadFootprint(shape, spacing)
+    return tuple(footprint.area(bench.road) for bench in network.benches)
 
 
 def _roads(layout: QuarryLayout) -> Roads:

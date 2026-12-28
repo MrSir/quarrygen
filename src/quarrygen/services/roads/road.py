@@ -43,6 +43,16 @@ class FixedGrade:
         )
 
 
+class SetHeights:
+    def __init__(self, heights: FloatArray) -> None:
+        self._heights = heights
+
+    def heights(self, centreline: FloatArray) -> FloatArray:
+        if len(centreline) != len(self._heights):
+            raise ValueError(f"{len(self._heights)} heights for {len(centreline)} points")
+        return self._heights
+
+
 @dataclass(frozen=True, eq=False)
 class Road:
     name: str

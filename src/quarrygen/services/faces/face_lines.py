@@ -37,7 +37,7 @@ class FaceLine:
         return float(np.max(self.lip_heights - self.toe_heights))
 
     def lean(self) -> float:
-        return float(np.mean(np.linalg.norm(self.toe - self.lip, axis=1) / (self.lip_heights - self.toe_heights)))
+        return float(np.sum(np.linalg.norm(self.toe - self.lip, axis=1)) / np.sum(self.lip_heights - self.toe_heights))
 
 
 class FaceLineSurveyor:

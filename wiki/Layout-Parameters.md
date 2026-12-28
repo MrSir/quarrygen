@@ -98,6 +98,14 @@ Each ramp has these fields:
 | `direction` | `"clockwise"` or `"counterclockwise"` | `"clockwise"` | Which way round the wall the ramp runs as it goes down. |
 | `face_offset` | number | `5.0` | How far outwards the centreline is moved from the line where the bare face is as high as the ramp. Positive moves it into the wall, so the ramp sits in a cut. Negative moves it out over the drop, so it sits on a fill. |
 
+The optional `ramp_bench` gives both ramps and their links room for rock walls. See [Roads and Ramps](Roads-and-Ramps#benches).
+
+| Field | Rule | Example | Meaning |
+|---|---|---|---|
+| `wall_verge` | 0 to 10 | `3.5` | Extra level ground between the road and the wall above it. |
+| `edge_verge` | 0 to 10 | `0.5` | Extra level ground between the road and the drop. |
+| `fill_slope` | (0, 5.7) | `4.6` | Slope of the fill below the bench. Set it to `face_slope` when walls are built in front of it. |
+
 ## `features`
 
 Added to the heights after the roads, in this order: lobe hollow, scree collapse, spoil heaps, start pad, climb lanes, safety berm, outer berm. All six are required when the section is present. See [Features and Climb Lanes](Features-and-Climb-Lanes).

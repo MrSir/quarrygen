@@ -17,11 +17,8 @@ from quarrygen.constants import (
     LAYOUT_ROOT_NAME,
     LAYOUT_SAFETY_BERM_KEY,
     LAYOUT_SCREE_COLLAPSE_KEY,
-    LAYOUT_TERRACE_KEY,
     LAYOUT_WALLS_KEY,
-    LOWER_FACE_INDEX,
     TRAIL_PATH_NAME,
-    UPPER_FACE_INDEX,
 )
 from quarrygen.services.anchors.anchor import Anchor, AnchorPlacer
 from quarrygen.services.anchors.area_anchors import (
@@ -35,7 +32,8 @@ from quarrygen.services.anchors.area_anchors import (
 from quarrygen.services.anchors.benchmark_route import BenchmarkRouteBuilder, RoutePath
 from quarrygen.services.climbs.climb_lane import ClimbLaneGeometry
 from quarrygen.services.climbs.climb_lanes import climb_lanes
-from quarrygen.services.faces.face_lines import FaceLine, FaceLineSurveyor
+from quarrygen.services.faces.face_lines import FaceLine
+from quarrygen.services.faces.wall_lines import wall_lines
 from quarrygen.services.features.feature import FeatureResult
 from quarrygen.services.features.features import feature_set
 from quarrygen.services.features.scree_collapse import FaceTopEdge
@@ -60,7 +58,13 @@ from quarrygen.services.profile.pit_height_field import PitHeightField, pit_heig
 from quarrygen.services.roads.normal_lines import NormalLines, NormalLineSearch
 from quarrygen.services.roads.road_carver import GridWindows
 from quarrygen.services.roads.road_footprint import SurfaceArea
-from quarrygen.services.roads.road_network import RoadNetwork, heights_with_roads, road_areas, road_network
+from quarrygen.services.roads.road_network import (
+    RoadNetwork,
+    bench_areas,
+    heights_with_roads,
+    road_areas,
+    road_network,
+)
 from quarrygen.services.roads.road_paths import RoadPaths
 from quarrygen.services.rocks.quarry_rocks import QuarryRocks
 from quarrygen.services.rocks.rock_piles import RockPlacement
@@ -131,7 +135,12 @@ class QuarryBuilder:
             surface_map(
                 self._layout,
                 self._terrain.terrace_coordinate(grid),
-                result.featured.areas + result.trails + result.roads,
+                (
+                    *result.featured.areas,
+                    *result.trails,
+                    *bench_areas(result.network, heights.shape, self._spacing),
+                    *result.roads,
+                ),
             ),
             self.forest_mask(grid, result, paths),
             self._bounds(),
@@ -154,7 +163,9 @@ class QuarryBuilder:
     def wall_builder(self, result: TerrainResult) -> QuarryWallBuilder:
         walls = _required(self._layout.walls, LAYOUT_WALLS_KEY)
         ground = WallGround(self.open_ground(result), result.featured.heights, self._spacing)
-        return QuarryWallBuilder(walls, self.face_lines(), self._terrain.pit_centre, WallPlanner(walls, ground))
+        return QuarryWallBuilder(
+            walls, self.face_lines(result.network), self._terrain.pit_centre, WallPlanner(walls, ground)
+        )
 
     def rocks(
         self, result: TerrainResult, paths: ForestPaths, anchors: tuple[Anchor, ...]
@@ -162,18 +173,16 @@ class QuarryBuilder:
         if self._layout.rocks is None:
             return ()
         return QuarryRocks(self._layout, self._terrain, self._spacing).place(
-            result.featured.heights, result.roads, result.featured.areas, paths, anchors, self.face_lines()
+            result.featured.heights,
+            result.roads,
+            result.featured.areas,
+            paths,
+            anchors,
+            self.face_lines(result.network),
         )
 
-    def face_lines(self) -> tuple[FaceLine, ...]:
-        lines = NormalLines(sample_outline(self._layout.outline))
-        surveyor = FaceLineSurveyor(
-            self._terrain,
-            lines,
-            NormalLineSearch(lines),
-            _required(self._layout.terrace, LAYOUT_TERRACE_KEY).face_rounding,
-        )
-        return tuple(surveyor.survey(face) for face in (UPPER_FACE_INDEX, LOWER_FACE_INDEX))
+    def face_lines(self, network: RoadNetwork) -> tuple[FaceLine, ...]:
+        return wall_lines(self._layout, self._terrain, network)
 
     @staticmethod
     def open_ground(result: TerrainResult) -> BoolArray:
@@ -194,7 +203,7 @@ class QuarryBuilder:
         carved = heights_with_roads(self._layout, self._spacing, network)
         roads = road_areas(network, carved.shape, self._spacing)
         lanes = climb_lanes(self._layout)
-        featured = feature_set(self._layout, roads, carved.shape, self._spacing, lanes).apply(carved)
+        featured = feature_set(self._layout, roads, carved.shape, self._spacing, lanes, network).apply(carved)
         features = self._layout.features
         rubble = () if features is None else tuple(slope.name for slope in features.rubble_slopes)
         return TerrainResult(network, roads, lanes, featured, rubble_slopes=rubble)

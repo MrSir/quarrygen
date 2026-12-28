@@ -64,6 +64,21 @@ class RoadCarver:
         carved[window.rows, window.columns] = np.where(on_road, shaped, np.where(reached & ~fixed, beside, terrain))
         return carved
 
+    def resurface(self, heights: FloatArray, road: Road) -> FloatArray:
+        half_width = road.width / 2.0
+        window = GridWindows(heights.shape, self._spacing).around(road.centreline, half_width)
+        projection = PolylineDistance(road.centreline).project(window.points, half_width)
+        on_road = (projection.distances <= half_width) & road.between_ends(window.points)
+        surface = self._surface(np.interp(projection.stations, road.stations(), road.heights()), projection, road)
+        resurfaced = np.array(heights, dtype=np.float64)
+        resurfaced[window.rows, window.columns] = np.where(on_road, surface, resurfaced[window.rows, window.columns])
+        return resurfaced
+
+    def _surface(self, centre_heights: FloatArray, projection: PolylineProjection, road: Road) -> FloatArray:
+        return np.asarray(
+            centre_heights - self._crossfall * np.minimum(projection.distances, road.width / 2.0), dtype=np.float64
+        )
+
     def _reach(self, heights: FloatArray, road: Road) -> float:
         gentlest = min(self._steepest_fill(road), self._shoulder.steepest_cut())
         return road.width / 2.0 + self._shoulder.width + relief(heights, road.heights()) / gentlest
@@ -93,7 +108,7 @@ class RoadCarver:
         road: Road,
     ) -> FloatArray:
         half_width = road.width / 2.0
-        surface = centre_heights - self._crossfall * np.minimum(projection.distances, half_width)
+        surface = self._surface(centre_heights, projection, road)
         edge = np.maximum(projection.distances - half_width, 0.0)
         offset = self._blend(terrain - surface, edge_terrain - surface, edge)
         return np.asarray(

@@ -10,6 +10,7 @@ from quarrygen.constants import (
     WALL_FOOTPRINT_SHARES,
     WALL_LIP_SETBACK,
     WALL_MAX_LIP_CUT,
+    WALL_MIN_HEIGHT,
     WALL_STATION_SPACING,
 )
 from quarrygen.services.faces.face_lines import FaceLine
@@ -105,7 +106,9 @@ class WallPlanner:
         footprint = face + offsets[:, np.newaxis, np.newaxis, np.newaxis] * inward
         crossed = np.any(self._ground.is_open(footprint), axis=(0, 1))
         behind = self._ground.heights(lip - WALL_LIP_SETBACK * inward)
-        return np.asarray(crossed | (line.along(line.lip_heights, stations) - behind > WALL_MAX_LIP_CUT))
+        lip_heights = line.along(line.lip_heights, stations)
+        low = lip_heights - line.along(line.toe_heights, stations) < WALL_MIN_HEIGHT
+        return np.asarray(crossed | low | (lip_heights - behind > WALL_MAX_LIP_CUT))
 
     def _shortest(self) -> float:
         return max(2.0 * self._walls.end_taper, WALL_STATION_SPACING)

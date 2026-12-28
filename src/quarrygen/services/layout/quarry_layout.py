@@ -128,6 +128,13 @@ class Ramp:
 
 
 @dataclass(frozen=True)
+class RampBench:
+    wall_verge: float
+    edge_verge: float
+    fill_slope: float
+
+
+@dataclass(frozen=True)
 class Roads:
     surfaces: RoadSurfaces
     crossfall: float
@@ -139,6 +146,7 @@ class Roads:
     shelf_loop: ShelfLoop
     entrance_ramp: Ramp
     floor_ramp: Ramp
+    ramp_bench: RampBench | None = None
 
 
 @dataclass(frozen=True)

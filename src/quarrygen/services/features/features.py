@@ -10,11 +10,13 @@ from quarrygen.constants import (
 )
 from quarrygen.services.climbs.climb_lane import ClimbLaneGeometry
 from quarrygen.services.climbs.climb_lanes import ClimbLaneFeature, ClimbLaneSurveyor, climb_lanes
+from quarrygen.services.faces.wall_lines import cut_lips
 from quarrygen.services.features.feature import Feature, FeatureResult
 from quarrygen.services.features.lobe_hollow import LobeHollowFeature
 from quarrygen.services.features.outer_berm import OuterBermFeature
+from quarrygen.services.features.ramp_edge_depths import CutEdge, CutStartGaps, RampEdgeDepths
 from quarrygen.services.features.rubble_slope import RubbleSlopeFeature, RubbleSlopeGeometry, RubbleSlopeSurveyor
-from quarrygen.services.features.safety_berm import BermGaps, RampGaps, SafetyBermFeature
+from quarrygen.services.features.safety_berm import BermGaps, EdgeDepthSource, RampGaps, SafetyBermFeature
 from quarrygen.services.features.scree_collapse import EdgeSection, FaceTopEdge, ScreeCollapseFeature
 from quarrygen.services.features.spoil_heap import SpoilHeapFeature
 from quarrygen.services.features.start_pad import StartPadFeature
@@ -29,7 +31,7 @@ from quarrygen.services.profile.rounded_ramp import RoundedRamp
 from quarrygen.services.roads.normal_lines import NormalLines, NormalLineSearch
 from quarrygen.services.roads.road_carver import GridWindows
 from quarrygen.services.roads.road_footprint import SurfaceArea
-from quarrygen.services.roads.road_network import heights_with_roads, road_areas, road_network
+from quarrygen.services.roads.road_network import RoadNetwork, heights_with_roads, road_areas, road_network
 from quarrygen.services.roads.road_paths import RoadPaths
 
 
@@ -58,6 +60,7 @@ class FeatureSetBuilder:
         lanes: tuple[ClimbLaneGeometry, ...] = (),
         rubble_slopes: tuple[RubbleSlopeGeometry, ...] = (),
         ramps: tuple[SurfaceArea, ...] = (),
+        cuts: tuple[CutEdge, ...] = (),
     ) -> None:
         self._layout = layout
         self._features = features
@@ -69,6 +72,7 @@ class FeatureSetBuilder:
         self._lanes = lanes
         self._rubble_slopes = rubble_slopes
         self._ramps = ramps
+        self._cuts = cuts
 
     def build(self, road_mask: BoolArray) -> FeatureSet:
         features = self._features
@@ -146,17 +150,23 @@ class FeatureSetBuilder:
     def _safety_berm(self, road_mask: BoolArray) -> SafetyBermFeature:
         berm = self._features.safety_berm
         noise = (self._layout.edge_noise or EdgeNoise.silent()).distance.amplitude
+        widest = max((cut.setback for cut in self._cuts), default=0.0)
+        reach = berm.width / 2.0 + abs(berm.rim_offset) + noise + self._spacing + widest
+        starts = CutStartGaps(self._cuts, berm.width / 2.0 + abs(berm.rim_offset), berm.ramp_taper, self._windows)
         return SafetyBermFeature(
             berm,
-            self._terrain,
+            self._berm_edges(reach),
             sample_outline(self._layout.outline),
-            berm.width / 2.0 + abs(berm.rim_offset) + noise + self._spacing,
-            BermGaps(berm.gap_taper, self._distance).factor(road_mask),
+            reach,
+            np.minimum(BermGaps(berm.gap_taper, self._distance).factor(road_mask), starts.factor(road_mask.shape)),
             RampGaps(
                 _union(self._ramps, road_mask.shape), berm.ramp_taper, berm.height, SmoothMaskDistance(self._spacing)
             ),
             self._windows,
         )
+
+    def _berm_edges(self, reach: float) -> EdgeDepthSource:
+        return RampEdgeDepths(self._terrain, self._cuts, reach) if self._cuts else self._terrain
 
 
 def feature_set(
@@ -165,6 +175,7 @@ def feature_set(
     shape: tuple[int, ...],
     spacing: float = HEIGHT_GRID_SPACING,
     lanes: tuple[ClimbLaneGeometry, ...] | None = None,
+    network: RoadNetwork | None = None,
 ) -> FeatureSet:
     features = _features(layout)
     terrain = pit_height_field(layout)
@@ -181,6 +192,7 @@ def feature_set(
         _lanes(layout) if lanes is None else lanes,
         tuple(surveyor.survey(slope) for slope in features.rubble_slopes),
         tuple(area for area in areas if area.name in BERM_CROSSING_ROADS),
+        tuple(CutEdge(lip) for lip in cut_lips(layout, terrain, network or road_network(layout))),
     )
     return builder.build(_union(areas, shape))
 

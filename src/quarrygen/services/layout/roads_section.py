@@ -3,6 +3,7 @@ from typing import Any
 from quarrygen.constants import (
     ENTRANCE_ROAD_MIN_POINTS,
     GEOMETRY_EPSILON,
+    LANDSCAPE_MAX_FACE_SLOPE,
     LAYOUT_ANGLE_DEGREES_KEY,
     LAYOUT_CLOCKWISE,
     LAYOUT_COUNTERCLOCKWISE,
@@ -10,6 +11,7 @@ from quarrygen.constants import (
     LAYOUT_CUT_SLOPE_KEY,
     LAYOUT_DETOURS_KEY,
     LAYOUT_DIRECTION_KEY,
+    LAYOUT_EDGE_VERGE_KEY,
     LAYOUT_ENTRANCE_RAMP_KEY,
     LAYOUT_ENTRANCE_ROAD_KEY,
     LAYOUT_FACE_OFFSET_KEY,
@@ -19,6 +21,7 @@ from quarrygen.constants import (
     LAYOUT_LINK_LENGTH_KEY,
     LAYOUT_OFFSET_KEY,
     LAYOUT_POINTS_KEY,
+    LAYOUT_RAMP_BENCH_KEY,
     LAYOUT_RAMP_SURFACE_KEY,
     LAYOUT_RIM_ROAD_KEY,
     LAYOUT_ROAD_SURFACE_KEY,
@@ -29,13 +32,16 @@ from quarrygen.constants import (
     LAYOUT_SPREAD_DEGREES_KEY,
     LAYOUT_START_ANGLE_DEGREES_KEY,
     LAYOUT_SURFACES_KEY,
+    LAYOUT_WALL_VERGE_KEY,
     LAYOUT_WIDTH_KEY,
+    MAX_BENCH_VERGE,
     MAX_ROAD_GRADE,
 )
 from quarrygen.services.layout.layout_fields import LayoutFields
 from quarrygen.services.layout.quarry_layout import (
     EntranceRoad,
     Ramp,
+    RampBench,
     RimRoad,
     RoadDetour,
     Roads,
@@ -58,6 +64,7 @@ class RoadsReader:
             self._shelf_loop(fields.section(LAYOUT_SHELF_LOOP_KEY)),
             self._ramp(fields.section(LAYOUT_ENTRANCE_RAMP_KEY)),
             self._ramp(fields.section(LAYOUT_FLOOR_RAMP_KEY)),
+            self._bench(fields.section(LAYOUT_RAMP_BENCH_KEY)) if fields.has(LAYOUT_RAMP_BENCH_KEY) else None,
         )
 
     @staticmethod
@@ -101,6 +108,14 @@ class RoadsReader:
         )
 
     @staticmethod
+    def _bench(fields: LayoutFields) -> RampBench:
+        return RampBench(
+            fields.number_between(LAYOUT_WALL_VERGE_KEY, 0.0, MAX_BENCH_VERGE),
+            fields.number_between(LAYOUT_EDGE_VERGE_KEY, 0.0, MAX_BENCH_VERGE),
+            fields.number_strictly_between(LAYOUT_FILL_SLOPE_KEY, 0.0, LANDSCAPE_MAX_FACE_SLOPE),
+        )
+
+    @staticmethod
     def _ramp(fields: LayoutFields) -> Ramp:
         return Ramp(
             fields.positive_number(LAYOUT_WIDTH_KEY),
@@ -113,7 +128,7 @@ class RoadsReader:
 
 class RoadsWriter:
     def write(self, roads: Roads) -> dict[str, Any]:
-        return {
+        values: dict[str, Any] = {
             LAYOUT_SURFACES_KEY: {
                 LAYOUT_ROAD_SURFACE_KEY: roads.surfaces.road,
                 LAYOUT_RAMP_SURFACE_KEY: roads.surfaces.ramp,
@@ -131,6 +146,13 @@ class RoadsWriter:
             LAYOUT_ENTRANCE_RAMP_KEY: self._ramp(roads.entrance_ramp),
             LAYOUT_FLOOR_RAMP_KEY: self._ramp(roads.floor_ramp),
         }
+        if roads.ramp_bench is not None:
+            values[LAYOUT_RAMP_BENCH_KEY] = {
+                LAYOUT_WALL_VERGE_KEY: roads.ramp_bench.wall_verge,
+                LAYOUT_EDGE_VERGE_KEY: roads.ramp_bench.edge_verge,
+                LAYOUT_FILL_SLOPE_KEY: roads.ramp_bench.fill_slope,
+            }
+        return values
 
     @staticmethod
     def _shoulder(shoulder: Shoulder) -> dict[str, Any]:
