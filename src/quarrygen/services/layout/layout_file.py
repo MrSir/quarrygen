@@ -8,7 +8,6 @@ from quarrygen.constants import (
     GEOMETRY_EPSILON,
     LAYOUT_ANCHORS_KEY,
     LAYOUT_CLIMBS_KEY,
-    LAYOUT_CUT_FACES_KEY,
     LAYOUT_EDGE_NOISE_KEY,
     LAYOUT_FEATURES_KEY,
     LAYOUT_FILE_INDENT,
@@ -34,7 +33,6 @@ from quarrygen.constants import (
 from quarrygen.services.layout.anchors_section import AnchorsReader, AnchorsWriter
 from quarrygen.services.layout.climbs_section import ClimbsReader, ClimbsWriter
 from quarrygen.services.layout.edge_noise_section import EdgeNoiseReader, EdgeNoiseWriter
-from quarrygen.services.layout.faces_section import CutFacesReader, CutFacesWriter
 from quarrygen.services.layout.features_section import FeaturesReader, FeaturesWriter
 from quarrygen.services.layout.forest_section import ForestReader, ForestWriter
 from quarrygen.services.layout.hillside_section import HillsideReader, HillsideWriter
@@ -42,7 +40,6 @@ from quarrygen.services.layout.layout_fields import LayoutFields, LayoutFormatEr
 from quarrygen.services.layout.quarry_layout import (
     Anchors,
     Climbs,
-    CutFaces,
     EdgeNoise,
     Features,
     Forest,
@@ -76,7 +73,6 @@ class LayoutReader:
         surfaces_reader: SurfacesReader | None = None,
         forest_reader: ForestReader | None = None,
         anchors_reader: AnchorsReader | None = None,
-        cut_faces_reader: CutFacesReader | None = None,
         rocks_reader: RocksReader | None = None,
         walls_reader: WallsReader | None = None,
     ) -> None:
@@ -89,7 +85,6 @@ class LayoutReader:
         self._surfaces_reader = surfaces_reader or SurfacesReader()
         self._forest_reader = forest_reader or ForestReader()
         self._anchors_reader = anchors_reader or AnchorsReader()
-        self._cut_faces_reader = cut_faces_reader or CutFacesReader()
         self._rocks_reader = rocks_reader or RocksReader()
         self._walls_reader = walls_reader or WallsReader()
 
@@ -120,7 +115,6 @@ class LayoutReader:
             self._forest(fields),
             self._anchors(fields),
             self._playable_bounds(map_fields, map_size),
-            self._cut_faces(fields),
             self._rocks(fields),
             self._walls(fields),
         )
@@ -182,11 +176,6 @@ class LayoutReader:
             return None
         return self._walls_reader.read(fields.section(LAYOUT_WALLS_KEY))
 
-    def _cut_faces(self, fields: LayoutFields) -> CutFaces | None:
-        if not fields.has(LAYOUT_CUT_FACES_KEY):
-            return None
-        return self._cut_faces_reader.read(fields.section(LAYOUT_CUT_FACES_KEY))
-
     def _rocks(self, fields: LayoutFields) -> Rocks | None:
         if not fields.has(LAYOUT_ROCKS_KEY):
             return None
@@ -246,7 +235,6 @@ class LayoutWriter:
         surfaces_writer: SurfacesWriter | None = None,
         forest_writer: ForestWriter | None = None,
         anchors_writer: AnchorsWriter | None = None,
-        cut_faces_writer: CutFacesWriter | None = None,
         rocks_writer: RocksWriter | None = None,
         walls_writer: WallsWriter | None = None,
     ) -> None:
@@ -259,7 +247,6 @@ class LayoutWriter:
         self._surfaces_writer = surfaces_writer or SurfacesWriter()
         self._forest_writer = forest_writer or ForestWriter()
         self._anchors_writer = anchors_writer or AnchorsWriter()
-        self._cut_faces_writer = cut_faces_writer or CutFacesWriter()
         self._rocks_writer = rocks_writer or RocksWriter()
         self._walls_writer = walls_writer or WallsWriter()
 
@@ -300,8 +287,6 @@ class LayoutWriter:
             sections[LAYOUT_ANCHORS_KEY] = self._anchors_writer.write(layout.anchors)
         if layout.walls is not None:
             sections[LAYOUT_WALLS_KEY] = self._walls_writer.write(layout.walls)
-        if layout.cut_faces is not None:
-            sections[LAYOUT_CUT_FACES_KEY] = self._cut_faces_writer.write(layout.cut_faces)
         if layout.rocks is not None:
             sections[LAYOUT_ROCKS_KEY] = self._rocks_writer.write(layout.rocks)
         return sections

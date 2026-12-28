@@ -7,6 +7,7 @@ from quarrygen.constants import (
     GEOMETRY_EPSILON,
     LAYOUT_ROOT_NAME,
     LAYOUT_WALLS_KEY,
+    WALL_ACCENT_STYLES,
     WALL_MAX_HEIGHT,
     WALL_MIN_HEIGHT,
     WALL_NORMAL_WINDOW,
@@ -18,6 +19,8 @@ from quarrygen.services.layout.layout_fields import LayoutFormatError
 from quarrygen.services.layout.quarry_layout import NoiseLayer, QuarryWalls
 from quarrygen.services.walls.wall_noise import WallNoise
 from quarrygen.services.walls.wall_relief import WallRelief
+from quarrygen.services.walls.wall_runs import WallSpan
+from quarrygen.services.walls.wall_styles import WallStyles
 
 
 @dataclass(frozen=True, eq=False)
@@ -28,35 +31,43 @@ class WallSurface:
     along: FloatArray
     back: FloatArray
     uvs: FloatArray
+    styles: FloatArray
+    crest_depths: FloatArray
 
 
 class WallSurfaceBuilder:
-    def __init__(self, walls: QuarryWalls, line: FaceLine, relief: WallRelief) -> None:
+    def __init__(self, walls: QuarryWalls, line: FaceLine, relief: WallRelief, styles: WallStyles) -> None:
         self._walls = walls
         self._line = line
         self._relief = relief
+        self._styles = styles
         self._loop = line.length()
         turned = self._turned_steps(line.toe)
         self._side = float(np.sign(np.sum(turned * line.inward)))
         self._outward = MovingAverage(WALL_NORMAL_WINDOW).closed(self._side * turned)
         self._crest = WallNoise(NoiseLayer(walls.seed, walls.crest_noise, CREST_NOISE_WAVELENGTH), self._loop)
 
-    def build(self, start: float, end: float, rows: int, columns: int) -> WallSurface:
+    def build(self, span: WallSpan, rows: int, columns: int) -> WallSurface:
+        start, end = span.start, span.end
         inner = np.linspace(start, end, columns + 1)
         step = (end - start) / columns
         stations = np.concatenate([[start - step], inner, [end + step]])
-        toe, lip = self._at(self._line.toe, stations), self._at(self._line.lip, stations)
-        outward = self._at(self._outward, stations)
+        toe, lip = self._line.along(self._line.toe, stations), self._line.along(self._line.lip, stations)
+        outward = self._line.along(self._outward, stations)
         outward /= np.linalg.norm(outward, axis=1, keepdims=True)
-        toe_heights = self._at(self._line.toe_heights, stations)
-        rise = self._at(self._line.lip_heights, stations) - toe_heights
+        toe_heights = self._line.along(self._line.toe_heights, stations)
+        rise = self._line.along(self._line.lip_heights, stations) - toe_heights
         self._check_rise(rise)
+        fade = span.run.fade(stations, self._walls.end_taper)
         shares = np.linspace(0.0, 1.0, rows + 1)[:, np.newaxis]
-        low, high = toe_heights - self._walls.foot_depth, toe_heights + rise + self._crest_rise(stations)
+        low, high = (
+            toe_heights - self._walls.foot_depth,
+            toe_heights + rise + self._faded(self._crest_rise(stations), fade),
+        )
         heights = low + shares * (high - low)
         climbed = np.minimum((heights - toe_heights) / rise, 1.0)[..., np.newaxis]
         base = toe + climbed * (lip - toe)
-        depths = self.depths(np.broadcast_to(stations, heights.shape), heights)
+        depths = self._faded(self.depths(np.broadcast_to(stations, heights.shape), heights), fade)
         points = np.concatenate([base + outward * depths[..., np.newaxis], heights[..., np.newaxis]], axis=-1)
         self._check_unfolded(points, toe, stations)
         back = np.concatenate([base - outward * self._walls.back_depth, heights[..., np.newaxis]], axis=-1)
@@ -68,15 +79,17 @@ class WallSurfaceBuilder:
             -self._side * self._turned(outward)[1:-1],
             back[:, 1:-1],
             np.stack([np.broadcast_to(stations - start, heights.shape), heights], axis=-1)[:, 1:-1],
+            np.broadcast_to(self._styles.weights(stations), (*heights.shape, len(WALL_ACCENT_STYLES)))[:, 1:-1],
+            (high - heights)[:, 1:-1],
         )
 
+    def _faded(self, values: FloatArray, fade: FloatArray) -> FloatArray:
+        return np.asarray(fade * values - (1.0 - fade) * self._walls.end_tuck, dtype=np.float64)
+
     def depths(self, stations: FloatArray, heights: FloatArray) -> FloatArray:
-        depth = self._walls.blasted.depth
+        depth = self._walls.depth
         relief = np.clip(depth + self._relief.evaluate(stations, heights), 0.0, 2.0 * depth)
         return np.asarray(self._walls.stand_off + relief, dtype=np.float64)
-
-    def highest_rise(self) -> float:
-        return float(np.max(self._line.lip_heights - self._line.toe_heights))
 
     @classmethod
     def _turned_steps(cls, toe: FloatArray) -> FloatArray:
@@ -91,13 +104,6 @@ class WallSurfaceBuilder:
     def _crest_rise(self, stations: FloatArray) -> FloatArray:
         noise = self._crest.evaluate(stations, np.zeros(stations.shape))
         return np.asarray(self._walls.crest_noise + noise, dtype=np.float64)
-
-    def _at(self, values: FloatArray, stations: FloatArray) -> FloatArray:
-        knots = self._line.stations()
-        wrapped = np.where(stations == self._loop, stations, stations % self._loop)
-        if values.ndim == 1:
-            return np.asarray(np.interp(wrapped, knots, values), dtype=np.float64)
-        return np.stack([np.interp(wrapped, knots, values[:, axis]) for axis in range(values.shape[1])], axis=-1)
 
     @staticmethod
     def _check_rise(rise: FloatArray) -> None:

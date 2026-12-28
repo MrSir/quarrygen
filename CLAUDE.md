@@ -10,7 +10,7 @@ Do not run any git command that changes the repository, the index, or the workin
 ## Layout
 ```
 src/quarrygen/
-  cli/app.py          Typer CLI, a thin adapter (outline, build, walls, relief)
+  cli/app.py          Typer CLI, a thin adapter (outline, build, walls)
   constants.py        every shared generic constant, defined once
   units.py            unit conversions
   services/<name>/    pure-Python core, grouped by domain: geometry, layout, outline, profile, roads,

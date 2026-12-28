@@ -68,7 +68,7 @@ A missing section that a stage needs is reported as `error: layout.<section>: mi
 error: layout.format_version: format version 3 is newer than this quarrygen supports (2); update quarrygen
 ```
 
-The version is raised only when the format changes incompatibly. Adding an optional section doesn't raise it. Version 2 made `cut_faces.straight_pieces` a list of `{"name", "weight"}`.
+The version is raised only when the format changes incompatibly. Adding an optional section doesn't raise it.
 
 ## Validation
 

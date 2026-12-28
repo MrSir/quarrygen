@@ -15,6 +15,8 @@ class WallMesh:
     vertices: FloatArray
     normals: FloatArray
     uvs: FloatArray
+    styles: FloatArray
+    crest_depths: FloatArray
     triangles: Int64Array
 
 
@@ -86,6 +88,8 @@ class WallShell:
             points[rows, places],
             normals[rows, places],
             self._surface.uvs[rows, places],
+            self._surface.styles[rows, places],
+            self._surface.crest_depths[rows, places],
             np.asarray(triangles.reshape(-1, 3), dtype=np.int64),
         )
 
@@ -95,12 +99,15 @@ class WallShell:
             self._surface.points[front.rows, front.columns],
             self._surface.back[back.rows, back.columns],
         ])
-        uvs = np.concatenate([
-            self._surface.uvs[front.rows, front.columns],
-            self._surface.uvs[back.rows, back.columns],
-        ])
-        triangles = self._zipped(front.shares, back.shares)
-        return WallMesh(vertices, np.broadcast_to(self._side_normal(side), vertices.shape), uvs, triangles)
+        rows, columns = np.concatenate([front.rows, back.rows]), np.concatenate([front.columns, back.columns])
+        return WallMesh(
+            vertices,
+            np.broadcast_to(self._side_normal(side), vertices.shape),
+            self._surface.uvs[rows, columns],
+            self._surface.styles[rows, columns],
+            self._surface.crest_depths[rows, columns],
+            self._zipped(front.shares, back.shares),
+        )
 
     def _side_normal(self, side: int) -> FloatArray:
         along = np.array([*self._surface.along[0 if side == 3 else -1], 0.0])
@@ -145,5 +152,7 @@ class WallShell:
             np.concatenate([part.vertices for part in parts]),
             np.concatenate([part.normals for part in parts]),
             np.concatenate([part.uvs for part in parts]),
+            np.concatenate([part.styles for part in parts]),
+            np.concatenate([part.crest_depths for part in parts]),
             triangles[:, ::-1] if self._mirrored else triangles,
         )

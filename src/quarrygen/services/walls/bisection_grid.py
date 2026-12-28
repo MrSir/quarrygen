@@ -68,27 +68,6 @@ class BisectionGrid:
                 np.maximum.at(importance, (parent[0][inside], parent[1][inside]), values[inside])
         return importance
 
-    def accumulated(self, errors: FloatArray) -> FloatArray:
-        below = np.zeros(self.shape)
-        total = np.zeros(self.shape)
-        for level in reversed(self._levels):
-            values = errors[level.rows, level.columns] + below[level.rows, level.columns]
-            total[level.rows, level.columns] = values
-            for parent in level.parents:
-                inside = self._inside(parent)
-                np.maximum.at(below, (parent[0][inside], parent[1][inside]), values[inside])
-        return total
-
-    def interpolated(self, points: FloatArray, active: BoolArray) -> FloatArray:
-        surface = np.array(points, dtype=np.float64)
-        for level in self._levels:
-            middle = (self._gather(surface, level.ends[0]) + self._gather(surface, level.ends[1])) / 2.0
-            split = active[level.rows, level.columns]
-            surface[level.rows, level.columns] = np.where(
-                split[:, np.newaxis], points[level.rows, level.columns], middle
-            )
-        return surface
-
     def split_gain(self) -> Int64Array:
         gain = np.full(self.shape, 2, dtype=np.int64)
         gain[[0, -1], :] = 1

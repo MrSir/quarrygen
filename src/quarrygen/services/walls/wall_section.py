@@ -12,14 +12,16 @@ from quarrygen.services.geometry.arrays import BoolArray, FloatArray
 from quarrygen.services.layout.quarry_layout import QuarryWalls
 from quarrygen.services.walls.bisection_grid import BisectionGrid
 from quarrygen.services.walls.wall_mesh import WallMesh, WallShell
+from quarrygen.services.walls.wall_runs import WallSpan
+from quarrygen.services.walls.wall_styles import WallStyles
 from quarrygen.services.walls.wall_surface import WallSurfaceBuilder
 
 
 @dataclass(frozen=True, eq=False)
 class WallSection:
     name: str
+    styles: tuple[str, ...]
     lods: tuple[WallMesh, ...]
-    collision: WallMesh
 
 
 class WallSectionBuilder:
@@ -27,20 +29,20 @@ class WallSectionBuilder:
         self._walls = walls
         self._surfaces = surfaces
 
-    def build(self, name: str, start: float, end: float) -> WallSection:
-        rows = self._cells(self._surfaces.highest_rise() + self._walls.foot_depth)
-        columns = self._cells(self._walls.section_length)
-        surface = self._surfaces.build(start, end, rows, columns)
+    def build(self, span: WallSpan, highest_rise: float) -> WallSection:
+        rows = self._cells(highest_rise + self._walls.foot_depth)
+        columns = self._cells(span.end - span.start)
+        surface = self._surfaces.build(span, rows, columns)
         grid = BisectionGrid(rows, columns, WALL_BLOCK)
-        shell = WallShell(surface, grid, self._back_step((end - start) / columns))
+        shell = WallShell(surface, grid, self._back_step((span.end - span.start) / columns))
         actives = tuple(
             self.lod(grid, shell, surface.points, step, target)
             for step, target in zip(WALL_EDGE_STEPS, self._walls.triangles, strict=True)
         )
         return WallSection(
-            name,
+            span.name,
+            WallStyles.names(surface.styles),
             tuple(shell.mesh(active) for active in actives),
-            shell.mesh(self.collision(grid, grid.interpolated(surface.points, actives[0]))),
         )
 
     @staticmethod
@@ -67,11 +69,6 @@ class WallSectionBuilder:
         counts = grid.base_triangle_count() + np.cumsum(grid.split_gain().ravel()[order])
         kept = min(int(np.searchsorted(counts, target, side="right")), len(ranked) - 1)
         return grid.active(importance, min(float(ranked[kept]), np.finfo(np.float64).max), permitted)
-
-    def collision(self, grid: BisectionGrid, points: FloatArray) -> BoolArray:
-        shared = self._shared_edge(grid.shape, WALL_EDGE_STEPS[0])
-        errors = np.where(shared, np.inf, grid.errors(points))
-        return grid.closed(grid.accumulated(errors) > self._walls.collision_tolerance)
 
     @staticmethod
     def _shared_edge(shape: tuple[int, int], step: int) -> BoolArray:

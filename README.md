@@ -20,8 +20,7 @@ poetry install
 ```
 poetry run quarrygen outline <layout.json> [--spacing <metres>]
 poetry run quarrygen build <layout.json> <build.json>
-poetry run quarrygen walls <layout.json> <relief map folder> <output folder>
-poetry run quarrygen relief <mesh.json> <relief map.json> [--spacing <metres>]
+poetry run quarrygen walls <layout.json> <output folder>
 ```
 
 - `outline` prints the map size, the outline's control point and segment counts, its length and area, its bounding box and its margins to each map edge. `--spacing` is the polyline sample spacing, 1 m by default.
@@ -123,18 +122,13 @@ Errors print `error: <message>` and exit with 1: a missing file, invalid JSON, a
   },
   "walls": {
     "seed": <whole number>, "section_length": <10-60 m>, "spacing": <0.1-2 m>, "stand_off": <m>, "back_depth": <m>,
-    "foot_depth": <m>, "crest_noise": <0-1 m>, "crest_drop": <0-1 m>,
-    "triangles": [<LOD0>, <LOD1>, <LOD2>, <LOD3>], "collision_tolerance": <m>,
-    "blasted": { "depth": <m, at most 3>, "bed_height": <m>, "block_width": <m>, "facet_size": <m> },
-    "scanned": { "maps": ["<relief map name>", ...], "patch_size": <m> },
-    "sections": [{ "name": "<name>", "face": "upper" | "lower", "index": <n>, "relief": "generated" | "scanned" }, ...]
-  },
-  "cut_faces": {
-    "seed": <whole number>,
-    "straight_pieces": [{ "name": "<mesh name>", "weight": <number above 0> }, ...], "in_corner_piece": "<mesh name>", "out_corner_piece": "<mesh name>",
-    "piece_width": <m>, "piece_height": <m>, "overlap": <m>,
-    "toe_standoff": <m>, "toe_wall_height": <m>, "toe_wall_standoff": <m>, "lip_standoff": <m>, "sink": <m>, "tuck": <m>, "bottom_setback": <m>, "max_hover": <m>, "clearance": <m>,
-    "corner_threshold_degrees": <deg>, "yaw_jitter_degrees": <deg>, "lean_jitter_degrees": <deg>, "scale_jitter": <fraction>
+    "foot_depth": <m>, "crest_noise": <0-1 m>, "crest_drop": <0-1 m>, "clearance": <m>, "end_taper": <m>, "end_tuck": <m, below back_depth>,
+    "triangles": [<LOD0>, <LOD1>, <LOD2>, <LOD3>], "depth": <m, at most 3>,
+    "blasted": { "bed_height": <m>, "block_width": <m>, "facet_size": <m> },
+    "sawn": { "step_height": <m>, "block_width": <m> },
+    "weathered": { "lump_size": <m> },
+    "style_blend": <m>,
+    "style_zones": [{ "style": "sawn" | "weathered", "face": "upper" | "lower", "angle_degrees": <deg>, "length": <m> }, ...]
   },
   "anchors": {
     "start_max_slope": <rise over run>,
@@ -154,7 +148,7 @@ Errors print `error: <message>` and exit with 1: a missing file, invalid JSON, a
 
 Coordinates are metres, origin at the map's south-west corner, x east, y north. The outline needs at least 3 points, each inside the map, with no point repeating the next one. The spline passes through every point and closes back to the first.
 
-`terrace`, `hillside`, `edge_noise`, `roads`, `features`, `climbs`, `surfaces`, `forest`, `cut_faces`, `rocks` and `anchors` are optional; heights need `terrace`, roads need `terrace` and `roads`, features need all three (climb lanes are added when `climbs` is there), and `build` needs every section except `cut_faces` and `rocks`.
+`terrace`, `hillside`, `edge_noise`, `roads`, `features`, `climbs`, `surfaces`, `forest`, `walls`, `rocks` and `anchors` are optional; heights need `terrace`, roads need `terrace` and `roads`, features need all three (climb lanes are added when `climbs` is there), and `build` needs every section except `walls` and `rocks`.
 
 - `terrace`: the floor is level at `floor_height`; the shelf is level one lower bench above it; the rim is one upper bench above the shelf. Each face starts `face_rounding` metres inside the outline, falls at `face_slope`, and has its top and toe rounded over `face_rounding` metres either side. The rounding must be less than half the narrowest face width, and `shelf_width.min` at least twice the rounding.
 - `shelf_width`: the shelf is `min` wide and widens towards `max` at each wide spot, a bump centred on `angle_degrees` (counter-clockwise from east, round the outline's centroid) with a spread of `spread_degrees`. `extra_width` adds more metres at that spot, beyond `max`.
@@ -176,13 +170,12 @@ Coordinates are metres, origin at the map's south-west corner, x east, y north. 
   - `rubble_slopes`: a straight slope `width` wide down one face, square to the wall. Its top is `edge_offset` metres past the face's top edge (negative: back from it), and it falls at `slope` to the face's toe height, rounded to an arc of `crest_radius` at the top and `foot_radius` at the bottom. Its sides are cut or filled at `bank_slope`. The safety berm is cut away over it, and a low one `berm_height` high and `berm_width` wide stands behind its crest. Areas: the slope's name, and the name plus `_bank` for the sides.
 - `climbs`: each lane is a straight strip `width` wide up the wall, along the outline's inward normal at the outline point nearest `angle_degrees` (so it is perpendicular to the wall). On each listed face it climbs at `grade` from its foot, `foot_offset` metres past the face's toe (positive: out onto the ground below, as a fill), to the face's top height, cutting into the ground behind the top edge where needed, then stays level for `run_out` metres. The sides and the ends blend into the terrain over `blend` metres. A lane over two faces leaves the shelf between them as it is. Lanes are added after the start pad and before the safety berm; the berm is cut away over each lane and `blend` beyond it, tapering back over its `gap_taper`. Road footprints are left as they are. The lane blends back to a road over `blend`, shortened to the room left between the road and the lane's slope, so the slope itself keeps its `grade` and the blend lies in the run-out (or past the foot). With a `foot_radius` or `crest_radius` the slope meets the ground in an arc, which is tangent to both, so the lane is longer than its straight part; the arcs run over any road they cross, and a slope too short for its arcs is an error. With a `bank_slope` the fill either side of the lane falls at that slope and gets its own area, the lane's name plus `_bank`. Each lane's area is the strip within `width / 2` of its line, from the start of the run-out to the foot, named after the lane.
 - `surfaces`: `names` is the full list of surface names an engine knows; every surface in the layout must be one of them, and the surface grid holds indices into this list. `zones` names the default surface by terrace zone: `outside` the pit, on the `face`s, on the `shelf` and on the `floor`. The surface map applies, in order (later wins): the zones, every feature area (lobe, scree, heaps, start pad, climb lanes, safety berm, outer berm), then every road area (roads, then ramps).
-- `walls`: closed rock-wall meshes along the toe and lip of a face, written by `quarrygen walls`, not by `build`. Each loop is cut into equal sections of about `section_length`; `sections` lists the ones to build, by `face`, `index` (from the loop's start) and `relief`.
-  - Shape: the surface runs from the toe (`foot_depth` below the ground) to the lip (up to twice `crest_noise` above it), `stand_off` plus the relief in front of the terrain. The back is `back_depth` behind it, its top `crest_drop` lower. The relief depends only on the distance along the wall and the height, so neighbours share their edge vertices exactly.
-  - `relief` is `generated` (`blasted`: swells, facets, beds and blocks, on average `depth` deep, at most twice that) or `scanned` (random mirrored patches of the `scanned.maps` relief maps, blended).
-  - The surface is a grid finer than `spacing`, reduced by longest-edge bisection to the 4 `triangles` counts (LOD0 to LOD3). A count too low to close the section is exceeded. `collision` is the coarsest such mesh within `collision_tolerance` of LOD0 at every grid point.
-  - A section file holds `format_version`, `name`, `lods` and `collision`; each mesh has `vertices` (metres on the map), `normals`, `uvs` (metres along and up the wall) and `triangles` (counter-clockwise from outside).
-  - `quarrygen relief` turns a cliff mesh (`vertices` in metres, `triangles`) into a relief map: projected flat from its front, cropped, holes filled, and shapes wider than about 4 m removed.
-- `cut_faces`: rock-face pieces laid over both faces. The toe line of each face is walked at `piece_width - overlap`. A piece is tilted back so that its back plane runs from `sink` below the toe to `tuck` below the lip, `toe_standoff` in front of the Landscape at the toe and `lip_standoff` at the lip (negative sits behind it, which closes the slit under the lip); a face longer than about one `piece_height` is covered by a stack, the bottom edge of each upper level tucked `bottom_setback` back so it does not overhang the one below. A span above a ramp starts `bottom_setback` behind the Landscape so its bottom edge is buried, and a side standing more than `max_hover` above the Landscape is trimmed off. A wall turning by at least `corner_threshold_degrees` within one piece takes a corner piece. With `toe_wall_height` above 0 every span that starts at the toe also gets an upright box of that height (the toe wall), its front `toe_wall_standoff` in front of the back plane at the ground, so a face cannot be ridden up; it is in real metres whatever the piece's scale, and is left out where it would touch blocked ground. A span whose footprint, widened by `clearance`, touches a ramp or its links, the scree collapse or a climb lane gets no piece. Mesh names are names only; a piece's origin is at the bottom centre of its back plane. Missing means no pieces.
+- `walls`: closed rock-wall meshes along the toe and lip of both faces, written by `quarrygen walls`; `build` lists their names. Missing means no walls.
+  - Gaps: a wall leaves out every stretch where its footprint, widened by `clearance` along the wall, touches a ramp or its links, a climb lane, a rubble slope or the scree collapse, or where the ground behind the lip is cut away. Each run between two gaps is cut into equal sections of about `section_length`, named `Upper01`, `Lower01` and so on. Over the last `end_taper` metres of a run the surface sinks back to `end_tuck` behind the terrain, so its end is buried. A run too short to taper at both ends is left out.
+  - Shape: the surface runs from the toe (`foot_depth` below the ground) to the lip (up to twice `crest_noise` above it), `stand_off` plus the relief in front of the terrain. The back is `back_depth` behind it, its top `crest_drop` lower. The relief is on average `depth` deep and at most twice that. It depends only on the distance along the wall and the height, so nothing repeats and neighbours share their edge vertices exactly.
+  - Styles: `blasted` (swells, facets, beds and blocks) everywhere, except in the `style_zones`: `sawn` (upright rectangular steps) or `weathered` (rounded lumps) for `length` metres of a face round `angle_degrees`, blended over `style_blend`.
+  - The surface is a grid finer than `spacing`, reduced by longest-edge bisection to the 4 `triangles` counts (LOD0 to LOD3). A count too low to close the section is exceeded. LOD0 is closed and is also meant as the collision mesh.
+  - A section file holds `format_version`, `name`, `styles` (the styles it shows), and `lods`; each mesh has `vertices` (metres on the map), `normals`, `uvs` (metres along and up the wall), `styles` (sawn and weathered weight per vertex), `crest_depths` (metres below the top edge) and `triangles` (counter-clockwise from outside).
 - `rocks`: seeded boulder piles along both face toes, round the listed spoil heaps and loose on the floor, kept off roads, ramps, climb lanes, the start pad, the lobe hollow, course and pick-up lines and the trail. Fields in the wiki's [Layout Parameters](wiki/Layout-Parameters.md). Missing means no rocks.
 - `forest`: the forest mask is 1 where a vertex is farther outside the outline than the rim road's `offset`, and 0 everywhere else. It is also 0 within `road_clearance` of every road footprint and both berms, within `width / 2 + clearance` of the trail and of each viewpoint's spur, and within `radius` of each viewpoint.
   - `trail`: a curve (open centripetal Catmull-Rom spline) through `points`, with an extra point at each end on the rim road's centreline (the point nearest the first and the last point), so it leaves and rejoins the rim road. The route is resampled and smoothed like a road. It is carved into the heights and painted with `surface` across the carve's flat: its height follows the ground but never climbs more steeply than `max_grade`, and meets the roads it crosses at their height. The carve keeps at least `spacing * 1.42` either side of the line at the trail's height, blends back over `blend`, and leaves road footprints and berms alone. Each viewpoint spur is carved and painted the same way, carved up to the first berm it reaches and painted up to the fence. A spur starts at the trail's height and does not reshape the trail's flat. Roads keep their own surface where the trail meets them.
@@ -199,7 +192,7 @@ Coordinates are metres, origin at the map's south-west corner, x east, y north. 
 ## Layout
 ```
 src/quarrygen/
-  cli/app.py          Typer CLI: outline, build, walls, relief
+  cli/app.py          Typer CLI: outline, build, walls
   constants.py        shared generic constants
   units.py            unit conversions
   services/<name>/    pure-Python core: geometry, layout, outline, profile, roads, features, climbs, surfaces, forest, faces, walls, anchors, build
@@ -217,7 +210,7 @@ Python API:
 - `quarrygen.services.surfaces.surface_map`: `surface_map(layout, terrace_coordinates, areas)` returns a `SurfaceGrid` (`names`, and `indices` into them per vertex; `name_grid()` gives the names).
 - `quarrygen.services.forest.forest_mask`: `ForestPathBuilder` lays out the trail and viewpoints (`ForestPaths`); `ForestMask.evaluate(signed_distances, blocked, paths)` returns the mask as a 0/1 `uint8` grid.
 - `quarrygen.services.anchors`: `Anchor(name, x, y, z, yaw_degrees)` in `anchor`; the area, entrance and viewpoint anchor builders in `area_anchors`; `BenchmarkRouteBuilder` in `benchmark_route`.
-- `quarrygen.services.build.quarry_build`: `build(layout, spacing=1.0) -> QuarryBuild` with `heights`, `surfaces`, `forest_mask`, `anchors`, `benchmark_route`, `trail` (x, y, z rows) `fences` (one `FenceLine` per viewpoint) and `cut_faces` (`FacePlacement` rows; `yaw_degrees` is the way the piece faces, `pitch_degrees` its tilt back from vertical) and `toe_walls` (`FaceWall` rows: box centre, facing and thickness, width, height) and `rocks` (`RockPlacement` rows). The same layout always gives the same build.
+- `quarrygen.services.build.quarry_build`: `build(layout, spacing=1.0) -> QuarryBuild` with `heights`, `surfaces`, `forest_mask`, `anchors`, `benchmark_route`, `trail` (x, y, z rows) `fences` (one `FenceLine` per viewpoint), `rocks` (`RockPlacement` rows) and `walls` (the names of the wall sections). `wall_sections(layout)` builds those sections. The same layout always gives the same build.
 - `quarrygen.services.build.build_file`: `to_json(build, path)` and `load_build(path)`.
 - `quarrygen.services.profile.terrace_profile`: `terrace_height(distance, shelf_widths, (upper_bench, lower_bench), face_slope, face_rounding)` maps signed distance to height above the floor; `TerraceProfile` also gives the face weight used by the face noise.
 
@@ -226,7 +219,7 @@ Python API:
 
 ```
 {
-  "format_version": 4,
+  "format_version": 5,
   "spacing": <m between vertices>,
   "heights": [[<m>, ...], ...],
   "surfaces": { "names": ["<surface name>", ...], "indices": [[<index into names>, ...], ...] },
@@ -235,8 +228,8 @@ Python API:
   "benchmark_route": [<anchor>, ...],
   "trail": [[<x m>, <y m>, <z m>], ...],
   "fences": [{ "name": "<viewpoint name>", "points": [[<x m>, <y m>, <z m>], ...] }, ...],
-  "cut_faces": [{ "piece": "<mesh name>", "position": [<x m>, <y m>, <z m>], "yaw_degrees": <deg>, "pitch_degrees": <deg>, "scale": [<x>, <y>, <z>] }, ...],
-  "toe_walls": [{ "position": [<x m>, <y m>, <z m>], "yaw_degrees": <deg>, "size": [<thickness m>, <width m>, <height m>] }, ...]
+  "rocks": [{ "piece": "<mesh name>", "position": [<x m>, <y m>, <z m>], "yaw_degrees": <deg>, "pitch_degrees": <deg>, "roll_degrees": <deg>, "scale": <factor> }, ...],
+  "walls": ["<section name>", ...]
 }
 ```
 

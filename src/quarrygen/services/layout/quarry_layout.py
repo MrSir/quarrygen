@@ -288,36 +288,6 @@ class Surfaces:
 
 
 @dataclass(frozen=True)
-class FacePiece:
-    name: str
-    weight: float
-
-
-@dataclass(frozen=True)
-class CutFaces:
-    seed: int
-    straight_pieces: tuple[FacePiece, ...]
-    in_corner_piece: str
-    out_corner_piece: str
-    piece_width: float
-    piece_height: float
-    overlap: float
-    toe_standoff: float
-    lip_standoff: float
-    sink: float
-    tuck: float
-    bottom_setback: float
-    max_hover: float
-    clearance: float
-    corner_threshold_degrees: float
-    yaw_jitter_degrees: float
-    lean_jitter_degrees: float
-    scale_jitter: float
-    toe_wall_height: float = 0.0
-    toe_wall_standoff: float = 0.0
-
-
-@dataclass(frozen=True)
 class RockPiece:
     name: str
     size: float
@@ -446,24 +416,28 @@ class Anchors:
 
 @dataclass(frozen=True)
 class BlastedWall:
-    depth: float
     bed_height: float
     block_width: float
     facet_size: float
 
 
 @dataclass(frozen=True)
-class ScannedWall:
-    maps: tuple[str, ...]
-    patch_size: float
+class SawnWall:
+    step_height: float
+    block_width: float
 
 
 @dataclass(frozen=True)
-class WallSectionSpot:
-    name: str
+class WeatheredWall:
+    lump_size: float
+
+
+@dataclass(frozen=True)
+class WallZone:
+    style: str
     face: int
-    index: int
-    relief: str
+    angle_degrees: float
+    length: float
 
 
 @dataclass(frozen=True)
@@ -476,11 +450,16 @@ class QuarryWalls:
     foot_depth: float
     crest_noise: float
     crest_drop: float
+    clearance: float
+    end_taper: float
+    end_tuck: float
     triangles: tuple[int, ...]
-    collision_tolerance: float
+    depth: float
     blasted: BlastedWall
-    scanned: ScannedWall
-    sections: tuple[WallSectionSpot, ...]
+    sawn: SawnWall
+    weathered: WeatheredWall
+    style_blend: float
+    zones: tuple[WallZone, ...]
 
 
 @dataclass(frozen=True)
@@ -497,6 +476,5 @@ class QuarryLayout:
     forest: Forest | None = None
     anchors: Anchors | None = None
     playable_bounds: PlayableBounds | None = None
-    cut_faces: CutFaces | None = None
     rocks: Rocks | None = None
     walls: QuarryWalls | None = None

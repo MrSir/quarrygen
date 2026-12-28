@@ -1,45 +1,49 @@
 from typing import Any
 
 from quarrygen.constants import (
+    LAYOUT_ANGLE_DEGREES_KEY,
     LAYOUT_BACK_DEPTH_KEY,
     LAYOUT_BED_HEIGHT_KEY,
     LAYOUT_BLASTED_KEY,
     LAYOUT_BLOCK_WIDTH_KEY,
-    LAYOUT_COLLISION_TOLERANCE_KEY,
+    LAYOUT_CLEARANCE_KEY,
     LAYOUT_CREST_DROP_KEY,
     LAYOUT_CREST_NOISE_KEY,
     LAYOUT_DEPTH_KEY,
+    LAYOUT_END_TAPER_KEY,
+    LAYOUT_END_TUCK_KEY,
     LAYOUT_FACE_KEY,
     LAYOUT_FACE_NAMES,
     LAYOUT_FACET_SIZE_KEY,
     LAYOUT_FOOT_DEPTH_KEY,
-    LAYOUT_INDEX_KEY,
-    LAYOUT_MAPS_KEY,
-    LAYOUT_NAME_KEY,
-    LAYOUT_PATCH_SIZE_KEY,
-    LAYOUT_RELIEF_KEY,
-    LAYOUT_SCANNED_KEY,
+    LAYOUT_LENGTH_KEY,
+    LAYOUT_LUMP_SIZE_KEY,
+    LAYOUT_SAWN_KEY,
     LAYOUT_SECTION_LENGTH_KEY,
-    LAYOUT_SECTIONS_KEY,
     LAYOUT_SEED_KEY,
     LAYOUT_SPACING_KEY,
     LAYOUT_STAND_OFF_KEY,
+    LAYOUT_STEP_HEIGHT_KEY,
+    LAYOUT_STYLE_BLEND_KEY,
+    LAYOUT_STYLE_KEY,
     LAYOUT_TRIANGLES_KEY,
+    LAYOUT_WALL_ZONES_KEY,
+    LAYOUT_WEATHERED_KEY,
+    WALL_ACCENT_STYLES,
     WALL_EDGE_STEPS,
-    WALL_MAX_COLLISION_TOLERANCE,
     WALL_MAX_FEATURE_SIZE,
     WALL_MAX_OFFSET,
     WALL_MAX_RELIEF_DEPTH,
     WALL_MAX_SECTION_LENGTH,
     WALL_MAX_SPACING,
     WALL_MAX_TRIANGLES,
+    WALL_MAX_ZONE_LENGTH,
     WALL_MIN_FEATURE_SIZE,
     WALL_MIN_SECTION_LENGTH,
     WALL_MIN_SPACING,
-    WALL_RELIEFS,
 )
 from quarrygen.services.layout.layout_fields import LayoutFields, LayoutFormatError
-from quarrygen.services.layout.quarry_layout import BlastedWall, QuarryWalls, ScannedWall, WallSectionSpot
+from quarrygen.services.layout.quarry_layout import BlastedWall, QuarryWalls, SawnWall, WallZone, WeatheredWall
 
 
 class WallsReader:
@@ -53,11 +57,23 @@ class WallsReader:
             fields.number_between(LAYOUT_FOOT_DEPTH_KEY, 0.0, WALL_MAX_OFFSET),
             fields.number_between(LAYOUT_CREST_NOISE_KEY, 0.0, 1.0),
             fields.number_between(LAYOUT_CREST_DROP_KEY, 0.0, 1.0),
+            fields.number_between(LAYOUT_CLEARANCE_KEY, 0.0, WALL_MAX_OFFSET),
+            fields.number_between(LAYOUT_END_TAPER_KEY, 0.0, WALL_MAX_SECTION_LENGTH),
+            self._end_tuck(fields),
             self._triangles(fields),
-            fields.number_between(LAYOUT_COLLISION_TOLERANCE_KEY, 0.0, WALL_MAX_COLLISION_TOLERANCE),
-            self._blasted(fields.section(LAYOUT_BLASTED_KEY)),
-            self._scanned(fields.section(LAYOUT_SCANNED_KEY)),
-            self._sections(fields),
+            self._depth(fields),
+            BlastedWall(
+                *self._sizes(
+                    fields.section(LAYOUT_BLASTED_KEY),
+                    LAYOUT_BED_HEIGHT_KEY,
+                    LAYOUT_BLOCK_WIDTH_KEY,
+                    LAYOUT_FACET_SIZE_KEY,
+                )
+            ),
+            SawnWall(*self._sizes(fields.section(LAYOUT_SAWN_KEY), LAYOUT_STEP_HEIGHT_KEY, LAYOUT_BLOCK_WIDTH_KEY)),
+            WeatheredWall(*self._sizes(fields.section(LAYOUT_WEATHERED_KEY), LAYOUT_LUMP_SIZE_KEY)),
+            fields.number_between(LAYOUT_STYLE_BLEND_KEY, WALL_MIN_SPACING, WALL_MAX_SECTION_LENGTH),
+            tuple(self._zone(zone) for zone in fields.sections(LAYOUT_WALL_ZONES_KEY)),
         )
 
     @staticmethod
@@ -72,41 +88,36 @@ class WallsReader:
         return counts
 
     @staticmethod
-    def _blasted(fields: LayoutFields) -> BlastedWall:
+    def _end_tuck(fields: LayoutFields) -> float:
+        tuck = fields.number_between(LAYOUT_END_TUCK_KEY, 0.0, WALL_MAX_OFFSET)
+        back = fields.number(LAYOUT_BACK_DEPTH_KEY)
+        if tuck >= back:
+            raise LayoutFormatError(
+                fields.child_path(LAYOUT_END_TUCK_KEY), f"must be below {LAYOUT_BACK_DEPTH_KEY} {back}, is {tuck}"
+            )
+        return tuck
+
+    @staticmethod
+    def _depth(fields: LayoutFields) -> float:
         depth = fields.positive_number(LAYOUT_DEPTH_KEY)
         if depth > WALL_MAX_RELIEF_DEPTH:
             raise LayoutFormatError(
                 fields.child_path(LAYOUT_DEPTH_KEY), f"must be at most {WALL_MAX_RELIEF_DEPTH}, is {depth}"
             )
-        return BlastedWall(
-            depth,
-            *(
-                fields.number_between(key, WALL_MIN_FEATURE_SIZE, WALL_MAX_FEATURE_SIZE)
-                for key in (LAYOUT_BED_HEIGHT_KEY, LAYOUT_BLOCK_WIDTH_KEY, LAYOUT_FACET_SIZE_KEY)
-            ),
-        )
+        return depth
 
     @staticmethod
-    def _scanned(fields: LayoutFields) -> ScannedWall:
-        maps = fields.texts(LAYOUT_MAPS_KEY)
-        fields.check_unique(LAYOUT_MAPS_KEY, maps)
-        return ScannedWall(
-            maps, fields.number_between(LAYOUT_PATCH_SIZE_KEY, WALL_MIN_FEATURE_SIZE, WALL_MAX_FEATURE_SIZE)
-        )
+    def _sizes(fields: LayoutFields, *keys: str) -> tuple[float, ...]:
+        return tuple(fields.number_between(key, WALL_MIN_FEATURE_SIZE, WALL_MAX_FEATURE_SIZE) for key in keys)
 
     @staticmethod
-    def _sections(fields: LayoutFields) -> tuple[WallSectionSpot, ...]:
-        spots = tuple(
-            WallSectionSpot(
-                spot.text(LAYOUT_NAME_KEY),
-                LAYOUT_FACE_NAMES[spot.choice(LAYOUT_FACE_KEY, tuple(LAYOUT_FACE_NAMES))],
-                spot.integer(LAYOUT_INDEX_KEY),
-                spot.choice(LAYOUT_RELIEF_KEY, WALL_RELIEFS),
-            )
-            for spot in fields.sections(LAYOUT_SECTIONS_KEY)
+    def _zone(zone: LayoutFields) -> WallZone:
+        return WallZone(
+            zone.choice(LAYOUT_STYLE_KEY, WALL_ACCENT_STYLES),
+            LAYOUT_FACE_NAMES[zone.choice(LAYOUT_FACE_KEY, tuple(LAYOUT_FACE_NAMES))],
+            zone.number(LAYOUT_ANGLE_DEGREES_KEY),
+            zone.number_between(LAYOUT_LENGTH_KEY, 0.0, WALL_MAX_ZONE_LENGTH),
         )
-        fields.check_unique(LAYOUT_SECTIONS_KEY, tuple(spot.name for spot in spots))
-        return spots
 
 
 class WallsWriter:
@@ -121,25 +132,29 @@ class WallsWriter:
             LAYOUT_FOOT_DEPTH_KEY: walls.foot_depth,
             LAYOUT_CREST_NOISE_KEY: walls.crest_noise,
             LAYOUT_CREST_DROP_KEY: walls.crest_drop,
+            LAYOUT_CLEARANCE_KEY: walls.clearance,
+            LAYOUT_END_TAPER_KEY: walls.end_taper,
+            LAYOUT_END_TUCK_KEY: walls.end_tuck,
             LAYOUT_TRIANGLES_KEY: list(walls.triangles),
-            LAYOUT_COLLISION_TOLERANCE_KEY: walls.collision_tolerance,
+            LAYOUT_DEPTH_KEY: walls.depth,
             LAYOUT_BLASTED_KEY: {
-                LAYOUT_DEPTH_KEY: walls.blasted.depth,
                 LAYOUT_BED_HEIGHT_KEY: walls.blasted.bed_height,
                 LAYOUT_BLOCK_WIDTH_KEY: walls.blasted.block_width,
                 LAYOUT_FACET_SIZE_KEY: walls.blasted.facet_size,
             },
-            LAYOUT_SCANNED_KEY: {
-                LAYOUT_MAPS_KEY: list(walls.scanned.maps),
-                LAYOUT_PATCH_SIZE_KEY: walls.scanned.patch_size,
+            LAYOUT_SAWN_KEY: {
+                LAYOUT_STEP_HEIGHT_KEY: walls.sawn.step_height,
+                LAYOUT_BLOCK_WIDTH_KEY: walls.sawn.block_width,
             },
-            LAYOUT_SECTIONS_KEY: [
+            LAYOUT_WEATHERED_KEY: {LAYOUT_LUMP_SIZE_KEY: walls.weathered.lump_size},
+            LAYOUT_STYLE_BLEND_KEY: walls.style_blend,
+            LAYOUT_WALL_ZONES_KEY: [
                 {
-                    LAYOUT_NAME_KEY: spot.name,
-                    LAYOUT_FACE_KEY: faces[spot.face],
-                    LAYOUT_INDEX_KEY: spot.index,
-                    LAYOUT_RELIEF_KEY: spot.relief,
+                    LAYOUT_STYLE_KEY: zone.style,
+                    LAYOUT_FACE_KEY: faces[zone.face],
+                    LAYOUT_ANGLE_DEGREES_KEY: zone.angle_degrees,
+                    LAYOUT_LENGTH_KEY: zone.length,
                 }
-                for spot in walls.sections
+                for zone in walls.zones
             ],
         }

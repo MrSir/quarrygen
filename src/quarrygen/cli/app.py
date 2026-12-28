@@ -7,17 +7,14 @@ from quarrygen.constants import (
     ERROR_EXIT_CODE,
     MIN_OUTLINE_SAMPLE_SPACING,
     OUTLINE_SAMPLE_SPACING,
-    RELIEF_MAP_SPACING,
 )
 from quarrygen.services.build.build_file import to_json
 from quarrygen.services.build.quarry_build import build as build_quarry
+from quarrygen.services.build.quarry_build import wall_sections
 from quarrygen.services.layout.layout_fields import LayoutFormatError
 from quarrygen.services.layout.layout_file import load_layout
 from quarrygen.services.outline.outline_report import OutlineReportFormatter
 from quarrygen.services.outline.outline_sampler import sample_outline
-from quarrygen.services.walls.quarry_walls import quarry_walls
-from quarrygen.services.walls.relief_map import save_relief_map
-from quarrygen.services.walls.relief_projector import project_mesh_file
 from quarrygen.services.walls.wall_file import WallFileWriter
 
 app = typer.Typer(no_args_is_help=True, add_completion=False)
@@ -60,28 +57,14 @@ def build(
     typer.echo(f"wrote {output}")
 
 
-@app.command(help="Build the wall sections a layout lists, one JSON mesh file each.")
+@app.command(help="Build the quarry's wall sections, one JSON mesh file each.")
 def walls(
     layout: Annotated[Path, typer.Argument(help="Quarry layout JSON file")],
-    relief_maps: Annotated[Path, typer.Argument(help="Folder holding the relief maps the layout names")],
     output: Annotated[Path, typer.Argument(help="Folder to write the sections to")],
 ) -> None:
     try:
         output.mkdir(parents=True, exist_ok=True)
-        for section in quarry_walls(load_layout(layout), relief_maps).sections():
+        for section in wall_sections(load_layout(layout)):
             typer.echo(f"wrote {WallFileWriter().write(section, output)}")
     except (ValueError, OSError) as error:
         fail(error)
-
-
-@app.command(help="Project a cliff mesh flat into a relief map.")
-def relief(
-    mesh: Annotated[Path, typer.Argument(help="Mesh JSON file with vertices in metres and triangles")],
-    output: Annotated[Path, typer.Argument(help="Relief map JSON file to write")],
-    spacing: Annotated[float, typer.Option(help="Relief map cell size in metres")] = RELIEF_MAP_SPACING,
-) -> None:
-    try:
-        save_relief_map(project_mesh_file(mesh, spacing), output)
-    except (ValueError, OSError) as error:
-        fail(error)
-    typer.echo(f"wrote {output}")

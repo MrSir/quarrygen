@@ -56,8 +56,8 @@ class RockFacets:
 
 
 class BeddedBlocks:
-    def __init__(self, seed: int, wall: BlastedWall, loop: float) -> None:
-        self._depth = wall.depth
+    def __init__(self, seed: int, wall: BlastedWall, depth: float, loop: float) -> None:
+        self._depth = depth
         warp = NoiseLayer(seed, wall.bed_height * BED_WARP_SHARE, wall.facet_size * SWELL_SIZE_RATIO)
         self._warp = WallNoise(warp, loop)
         self._beds = JitteredCells(seed + 1, wall.bed_height, BED_JITTER)
@@ -92,14 +92,14 @@ class BlastedRelief:
         return np.asarray(sum(part.evaluate(stations, heights) for part in self._parts), dtype=np.float64)
 
 
-def wall_swell(seed: int, wall: BlastedWall, loop: float) -> WallNoise:
-    return WallNoise(NoiseLayer(seed, wall.depth * SWELL_SHARE, wall.facet_size * SWELL_SIZE_RATIO), loop)
+def wall_swell(seed: int, wall: BlastedWall, depth: float, loop: float) -> WallNoise:
+    return WallNoise(NoiseLayer(seed, depth * SWELL_SHARE, wall.facet_size * SWELL_SIZE_RATIO), loop)
 
 
-def blasted_relief(seed: int, wall: BlastedWall, loop: float) -> BlastedRelief:
+def blasted_relief(seed: int, wall: BlastedWall, depth: float, loop: float) -> BlastedRelief:
     return BlastedRelief(
-        wall_swell(seed, wall, loop),
-        RockFacets(seed + 100, wall.facet_size, wall.depth, loop),
-        BeddedBlocks(seed + 200, wall, loop),
-        WallNoise(NoiseLayer(seed + 300, wall.depth * ROUGHNESS_SHARE, ROUGHNESS_WAVELENGTH), loop),
+        wall_swell(seed, wall, depth, loop),
+        RockFacets(seed + 100, wall.facet_size, depth, loop),
+        BeddedBlocks(seed + 200, wall, depth, loop),
+        WallNoise(NoiseLayer(seed + 300, depth * ROUGHNESS_SHARE, ROUGHNESS_WAVELENGTH), loop),
     )

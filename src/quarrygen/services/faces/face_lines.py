@@ -24,11 +24,20 @@ class FaceLine:
         return float(self.stations()[-1])
 
     def at(self, values: FloatArray, station: float) -> FloatArray:
-        stations = self.stations()
-        wrapped = station % stations[-1]
+        return self.along(values, np.array([station]))[0]
+
+    def along(self, values: FloatArray, stations: FloatArray) -> FloatArray:
+        knots = self.stations()
+        wrapped = np.where(stations == knots[-1], stations, stations % knots[-1])
         if values.ndim == 1:
-            return np.asarray(np.interp(wrapped, stations, values), dtype=np.float64)
-        return np.array([np.interp(wrapped, stations, values[:, axis]) for axis in range(values.shape[1])])
+            return np.asarray(np.interp(wrapped, knots, values), dtype=np.float64)
+        return np.stack([np.interp(wrapped, knots, values[:, axis]) for axis in range(values.shape[1])], axis=-1)
+
+    def highest_rise(self) -> float:
+        return float(np.max(self.lip_heights - self.toe_heights))
+
+    def lean(self) -> float:
+        return float(np.mean(np.linalg.norm(self.toe - self.lip, axis=1) / (self.lip_heights - self.toe_heights)))
 
 
 class FaceLineSurveyor:

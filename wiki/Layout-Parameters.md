@@ -258,12 +258,12 @@ See [Surfaces, Forest and Anchors](Surfaces-Forest-and-Anchors#forest-mask).
 
 ## `walls` (optional)
 
-Read by `quarrygen walls`, not by `build`. The README explains how the sections are made.
+Read by `quarrygen walls`; `build` only lists the section names. The README explains how the sections are made.
 
 | Field | Range | Meaning |
 |---|---|---|
 | `seed` | whole number | Seeds the relief and the crest. |
-| `section_length` | 10-60 | Length wanted; each loop is cut into equal sections nearest to it. |
+| `section_length` | 10-60 | Length wanted; each run between two gaps is cut into equal sections nearest to it. |
 | `spacing` | 0.1-2 | Largest grid cell. The grid is rounded up to whole 64-cell blocks. |
 | `stand_off` | 0-10 | Least distance in front of the terrain face. |
 | `back_depth` | 0.1-10 | How far the back lies behind the terrain face. |
@@ -271,36 +271,17 @@ Read by `quarrygen walls`, not by `build`. The README explains how the sections 
 | `crest_noise` | 0-1 | The top stands 0 to twice this above the lip. |
 | `crest_drop` | 0-1 | How much lower the back edge of the top is. |
 | `triangles` | 4 falling counts | Triangles of LOD0 to LOD3. |
-| `collision_tolerance` | 0-1 | Largest distance between the collision mesh and LOD0. |
-| `blasted.depth` | > 0, at most 3 | Average relief depth; the relief is at most twice as deep. |
+| `depth` | > 0, at most 3 | Average relief depth; the relief is at most twice as deep. |
 | `blasted.bed_height`, `block_width`, `facet_size` | 0.2-30 | Average sizes of the beds, blocks and fracture facets. |
-| `scanned.maps` | at least 1 | Relief map names, `<name>.json` in the folder given to the command. |
-| `scanned.patch_size` | 0.2-30 | Size of the blended patches. |
-| `sections` | list | `name`, `face`, `index` and `relief` (`generated` or `scanned`) of each section to build. |
+| `sawn.step_height`, `sawn.block_width` | 0.2-30 | Height of one sawn step, and the length of one block along it. |
+| `weathered.lump_size` | 0.2-30 | Size of the largest rounded lumps. |
+| `style_blend` | 0.1-60 | Metres over which two styles blend. |
+| `style_zones` | list | `style` (`sawn` or `weathered`), `face`, `angle_degrees` (the middle, round the outline's centroid) and `length` in metres. The rest is blasted. |
+| `clearance` | 0-10 | Metres a gap reaches past the ramp, lane or slope that needs it. |
+| `end_taper` | 0-60 | Metres over which a wall sinks into the terrain at a gap. |
+| `end_tuck` | 0-10, below `back_depth` | How far behind the terrain the end lies. |
 
 A wall must be 2-40 m high, and an edge that bends too tightly for the relief depth stops with an error.
-
-## `cut_faces` (optional)
-
-Rock-face pieces laid over both faces.
-
-| Field | Meaning |
-|---|---|
-| `seed` | Seeds the variant choice and the jitter |
-| `straight_pieces` | List of `{"name", "weight"}`: mesh names, each picked in proportion to its weight (above 0); names unique, not empty |
-| `in_corner_piece`, `out_corner_piece` | Mesh names |
-| `piece_width`, `piece_height` | Size of the unscaled mesh in metres |
-| `overlap` | Metres neighbouring pieces overlap; less than `piece_width` |
-| `bottom_setback` | Metres a raised bottom edge (an upper stack level, or a span above a ramp) is tucked behind the back plane |
-| `max_hover` | Metres a piece's back plane may stand above the Landscape; a wider overhang is trimmed off its side |
-| `toe_standoff` | Metres the back plane stands in front of the Landscape face at the toe |
-| `lip_standoff` | The same at the lip; negative sits behind the face |
-| `toe_wall_height` | Optional. Metres of upright collision wall above the ground at the foot of every face, so it cannot be ridden up; real metres whatever the piece's scale |
-| `toe_wall_standoff` | Optional. Metres the front of that wall stands in front of the back plane at the ground; set it so the front sits inside the pieces' collision at the ground and shows above it |
-| `sink`, `tuck` | Metres the piece reaches below the toe and stops short of the lip |
-| `clearance` | Metres a piece keeps from ramps, the scree and climb lanes |
-| `corner_threshold_degrees` | Turn within one piece from which a corner piece is used |
-| `yaw_jitter_degrees`, `lean_jitter_degrees`, `scale_jitter` | Random variation; `scale_jitter` is a fraction below 1 |
 
 ## `rocks` (optional)
 

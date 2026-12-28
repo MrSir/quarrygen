@@ -5,12 +5,13 @@ from typing import Any
 import numpy as np
 
 from quarrygen.constants import (
-    WALL_FILE_COLLISION_KEY,
+    WALL_FILE_CREST_DEPTHS_KEY,
     WALL_FILE_DECIMALS,
     WALL_FILE_FORMAT_VERSION,
     WALL_FILE_LODS_KEY,
     WALL_FILE_NAME_KEY,
     WALL_FILE_NORMALS_KEY,
+    WALL_FILE_STYLES_KEY,
     WALL_FILE_TRIANGLES_KEY,
     WALL_FILE_UVS_KEY,
     WALL_FILE_VERSION_KEY,
@@ -26,8 +27,8 @@ class WallFileWriter:
         document = {
             WALL_FILE_VERSION_KEY: WALL_FILE_FORMAT_VERSION,
             WALL_FILE_NAME_KEY: section.name,
+            WALL_FILE_STYLES_KEY: list(section.styles),
             WALL_FILE_LODS_KEY: [self.mesh(lod) for lod in section.lods],
-            WALL_FILE_COLLISION_KEY: self.mesh(section.collision),
         }
         path.write_text(json.dumps(document), encoding="utf-8")
         return path
@@ -38,5 +39,7 @@ class WallFileWriter:
             WALL_FILE_VERTICES_KEY: np.round(mesh.vertices, WALL_FILE_DECIMALS).tolist(),
             WALL_FILE_NORMALS_KEY: np.round(mesh.normals, WALL_FILE_DECIMALS).tolist(),
             WALL_FILE_UVS_KEY: np.round(mesh.uvs, WALL_FILE_DECIMALS).tolist(),
+            WALL_FILE_STYLES_KEY: np.round(mesh.styles, WALL_FILE_DECIMALS).tolist(),
+            WALL_FILE_CREST_DEPTHS_KEY: np.round(mesh.crest_depths, WALL_FILE_DECIMALS).tolist(),
             WALL_FILE_TRIANGLES_KEY: mesh.triangles.tolist(),
         }
