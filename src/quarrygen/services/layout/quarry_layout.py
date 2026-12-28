@@ -327,6 +327,15 @@ class HeapPiles:
 
 
 @dataclass(frozen=True)
+class FootRubble:
+    pieces: tuple[str, ...]
+    coverage: float
+    stretch: float
+    rocks_per_metre: float
+    depth: float
+
+
+@dataclass(frozen=True)
 class Rocks:
     seed: int
     pieces: tuple[RockPiece, ...]
@@ -338,6 +347,7 @@ class Rocks:
     toe_piles: ToePiles
     heap_piles: HeapPiles
     floor_rocks: int
+    foot_rubble: FootRubble | None = None
 
 
 @dataclass(frozen=True)
@@ -458,6 +468,8 @@ class QuarryWalls:
     foot_depth: float
     crest_noise: float
     crest_drop: float
+    crest_break: float
+    crest_block: float
     clearance: float
     end_taper: float
     end_tuck: float

@@ -6,6 +6,7 @@ import numpy as np
 from quarrygen.constants import (
     WALL_BACK_SEGMENTS,
     WALL_BLOCK,
+    WALL_CREST_IMPORTANCE,
     WALL_EDGE_STEPS,
 )
 from quarrygen.services.geometry.arrays import BoolArray, FloatArray
@@ -58,6 +59,7 @@ class WallSectionBuilder:
     def lod(self, grid: BisectionGrid, shell: WallShell, points: FloatArray, step: int, target: int) -> BoolArray:
         permitted = self._permitted(grid.shape, step)
         errors = np.where(grid.allowed(permitted), grid.errors(points), 0.0)
+        errors[-1] *= WALL_CREST_IMPORTANCE
         importance = grid.spread_up(np.where(self._shared_edge(grid.shape, step), np.inf, errors))
         first = self._most_important(grid, importance, permitted, target)
         return self._most_important(grid, importance, permitted, target - shell.cap_triangle_count(first))

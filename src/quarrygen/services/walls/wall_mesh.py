@@ -144,7 +144,8 @@ class WallShell:
 
     def _outline(self, points: FloatArray, line: BoundarySide, side: int) -> FloatArray:
         places = points[line.rows, line.columns]
-        behind = places[:, :2] - self._surface.back[line.rows, line.columns, :2]
+        origin_rows = line.rows if side % 2 == 0 else np.zeros_like(line.rows)
+        behind = places[:, :2] - self._surface.back[origin_rows, line.columns, :2]
         reach = np.sum(behind * self._surface.outward[line.columns], axis=1)
         return np.stack([self._progress(places, line, side), reach], axis=-1)
 

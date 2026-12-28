@@ -277,7 +277,9 @@ Read by `quarrygen walls`; `build` only lists the section names. The README expl
 | `back_depth` | 0.1-10 | How far the back lies behind the terrain face. |
 | `foot_depth` | 0-10 | How far the wall reaches below the toe. |
 | `crest_noise` | 0-1 | The top stands 0 to twice this above the lip. |
-| `crest_drop` | 0-1 | How much lower the back edge of the top is. |
+| `crest_drop` | 0-1 | How much lower the back edge of the top is, on top of `crest_break`. |
+| `crest_break` | 0-1 | How deep missing blocks reach below the top edge. 0 leaves the edge whole. |
+| `crest_block` | 0.2-30 | Average length of a missing block along the wall. |
 | `triangles` | 4 falling counts | Triangles of LOD0 to LOD3. |
 | `depth` | > 0, at most 3 | Average relief depth; the relief is at most twice as deep. |
 | `blasted.bed_height`, `block_width`, `facet_size` | 0.2-30 | Average sizes of the beds, blocks and fracture facets. |
@@ -289,7 +291,7 @@ Read by `quarrygen walls`; `build` only lists the section names. The README expl
 | `end_taper` | 0-60 | Metres over which a wall sinks into the terrain at a gap. |
 | `end_tuck` | 0-10, at least 0.1 below `back_depth` | How far behind the terrain the end lies. |
 
-A wall must be 1-40 m high. At a run end, its height plus `foot_depth` minus `end_tuck` must be at least `crest_drop` + 0.1 m. An edge that bends too tightly for the relief depth stops with an error.
+A wall must be 1-40 m high. At a run end, its height plus `foot_depth` minus `end_tuck` must be at least `crest_drop` + 0.1 m, and away from the ends also `crest_break` more. An edge that bends too tightly for the relief depth stops with an error.
 
 ## `rocks` (optional)
 
@@ -307,6 +309,7 @@ Boulder and rubble piles at the toe of both faces, round chosen spoil heaps and 
 | `toe_piles` | `pieces` (the piece names a toe pile may use); `spacing` between piles along the toe; `rocks_per_pile` (`min`, `max`); `length` of a pile along the face; `standoff` from the toe line; `depth` it spreads further out |
 | `heap_piles` | `heaps` (spoil heap names), `piles` per heap, `rocks_per_pile`, `radius` of a pile |
 | `floor_rocks` | Single rocks scattered on the pit floor |
+| `foot_rubble` | Optional, needs `walls`. Rocks lying against the foot of the walls: `pieces` (names); `coverage`, the share (0-1) of the wall length with rubble; `stretch`, the length of one stretch of rubble plus the clean gap after it, at least 1 m; `rocks_per_metre` (0-20) inside a stretch, varied by 40 % from one stretch to the next; `depth` the rubble spreads out from the rock |
 
 A rock that would break a clearance is dropped, so a pile can hold fewer than `min` rocks. A rock's footprint radius is taken as 0.71 of its scaled size.
 

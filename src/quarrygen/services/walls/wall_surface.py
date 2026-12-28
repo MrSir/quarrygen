@@ -5,12 +5,14 @@ import numpy as np
 from quarrygen.constants import (
     CREST_NOISE_WAVELENGTH,
     GEOMETRY_EPSILON,
+    LAYOUT_CREST_BREAK_KEY,
     LAYOUT_CREST_DROP_KEY,
     LAYOUT_END_TUCK_KEY,
     LAYOUT_FOOT_DEPTH_KEY,
     LAYOUT_ROOT_NAME,
     LAYOUT_WALLS_KEY,
     WALL_ACCENT_STYLES,
+    WALL_CREST_BREAK_REACH,
     WALL_CREST_CLEARANCE,
     WALL_CREST_REACH,
     WALL_MAX_HEIGHT,
@@ -23,9 +25,10 @@ from quarrygen.services.geometry.arrays import FloatArray
 from quarrygen.services.geometry.polyline import MovingAverage
 from quarrygen.services.layout.layout_fields import LayoutFormatError
 from quarrygen.services.layout.quarry_layout import NoiseLayer, QuarryWalls
+from quarrygen.services.walls.broken_crest import BrokenCrest
 from quarrygen.services.walls.wall_noise import WallNoise
 from quarrygen.services.walls.wall_relief import WallRelief
-from quarrygen.services.walls.wall_runs import WallSpan
+from quarrygen.services.walls.wall_runs import WallRun, WallSpan
 from quarrygen.services.walls.wall_styles import WallStyles
 
 
@@ -41,6 +44,12 @@ class WallSurface:
     crest_depths: FloatArray
 
 
+@dataclass(frozen=True, eq=False)
+class WallFoot:
+    points: FloatArray
+    outward: FloatArray
+
+
 class WallSurfaceBuilder:
     def __init__(self, walls: QuarryWalls, line: FaceLine, relief: WallRelief, styles: WallStyles) -> None:
         self._walls = walls
@@ -52,6 +61,7 @@ class WallSurfaceBuilder:
         self._side = float(np.sign(np.sum(turned * line.inward)))
         self._outward = MovingAverage(WALL_NORMAL_WINDOW).closed(self._side * turned)
         self._crest = WallNoise(NoiseLayer(walls.seed, walls.crest_noise, CREST_NOISE_WAVELENGTH), self._loop)
+        self._broken = BrokenCrest(walls.seed, walls.crest_break, walls.crest_block, self._loop)
 
     def build(self, span: WallSpan, rows: int, columns: int) -> WallSurface:
         start, end = span.start, span.end
@@ -59,8 +69,7 @@ class WallSurfaceBuilder:
         step = (end - start) / columns
         stations = np.concatenate([[start - step], inner, [end + step]])
         toe, lip = self._line.along(self._line.toe, stations), self._line.along(self._line.lip, stations)
-        outward = self._line.along(self._outward, stations)
-        outward /= np.linalg.norm(outward, axis=1, keepdims=True)
+        outward = self._outward_at(stations)
         toe_heights = self._line.along(self._line.toe_heights, stations)
         rise = self._line.along(self._line.lip_heights, stations) - toe_heights
         self._check_rise(rise)
@@ -70,16 +79,23 @@ class WallSurfaceBuilder:
             toe_heights - self._walls.foot_depth,
             toe_heights + rise + self._faded(self._crest_rise(stations), fade),
         )
-        self._check_body(high - low, stations)
-        heights = low + shares * (high - low)
-        climbed = np.minimum((heights - toe_heights) / rise, 1.0)[..., np.newaxis]
-        base = toe + climbed * (lip - toe)
+        falls = self._walls.crest_drop + fade * self._walls.crest_break
+        self._check_body(high - low, falls, stations)
+        whole = low + shares * (high - low)
+        drops = self._level_at_seams(fade * self._broken.drops(stations))
+        heights = whole - drops * self._crest_share(whole, high, high - low)
+        base, back_base = (
+            toe + np.minimum((level - toe_heights) / rise, 1.0)[..., np.newaxis] * (lip - toe)
+            for level in (heights, whole)
+        )
         depths = self._faded(self.depths(np.broadcast_to(stations, heights.shape), heights), fade)
-        depths[-1] = np.minimum(depths[-1], self._crest_limit(depths[:-1], (high - heights)[:-1]))
+        back_top = whole[-1] - falls
+        depths[-1] = np.minimum(depths[-1], self._crest_limit(depths[:-1], heights, back_top))
         points = np.concatenate([base + outward * depths[..., np.newaxis], heights[..., np.newaxis]], axis=-1)
         self._check_unfolded(points, toe, stations)
-        back = np.concatenate([base - outward * self._walls.back_depth, heights[..., np.newaxis]], axis=-1)
-        back[..., 2] -= shares * self._walls.crest_drop
+        back = np.concatenate(
+            [back_base - outward * self._walls.back_depth, (whole - shares * falls)[..., np.newaxis]], axis=-1
+        )
         return WallSurface(
             points[:, 1:-1],
             self._normals(points, outward)[:, 1:-1],
@@ -91,6 +107,20 @@ class WallSurfaceBuilder:
             (high - heights)[:, 1:-1],
         )
 
+    def foot(self, run: WallRun, stations: FloatArray) -> WallFoot:
+        fade = run.fade(stations, self._walls.end_taper)
+        outward = self._outward_at(stations)
+        depths = self._faded(self.depths(stations, self._line.along(self._line.toe_heights, stations)), fade)
+        return WallFoot(self._line.along(self._line.toe, stations) + outward * depths[:, np.newaxis], outward)
+
+    def _outward_at(self, stations: FloatArray) -> FloatArray:
+        outward = self._line.along(self._outward, stations)
+        return np.asarray(outward / np.linalg.norm(outward, axis=1, keepdims=True), dtype=np.float64)
+
+    def _crest_share(self, heights: FloatArray, high: FloatArray, body: FloatArray) -> FloatArray:
+        reach = np.minimum(WALL_CREST_BREAK_REACH * self._walls.crest_break, body)
+        return np.clip(1.0 - (high - heights) / np.maximum(reach, GEOMETRY_EPSILON), 0.0, 1.0)
+
     def _faded(self, values: FloatArray, fade: FloatArray) -> FloatArray:
         return np.asarray(fade * values - (1.0 - fade) * self._walls.end_tuck, dtype=np.float64)
 
@@ -99,12 +129,21 @@ class WallSurfaceBuilder:
         relief = np.clip(depth + self._relief.evaluate(stations, heights), 0.0, 2.0 * depth)
         return np.asarray(self._walls.stand_off + relief, dtype=np.float64)
 
-    def _crest_limit(self, depths: FloatArray, below: FloatArray) -> FloatArray:
-        drop = self._walls.crest_drop
-        left = drop - below
-        spare = below * (depths + self._walls.back_depth) - drop * WALL_CREST_CLEARANCE
+    def _crest_limit(self, depths: FloatArray, heights: FloatArray, back_top: FloatArray) -> FloatArray:
+        top = self._lowest_nearby(heights[-1])
+        falls = np.maximum(top - back_top, 0.0)
+        below = np.maximum(top - heights[:-1], 0.0)
+        left = falls - below
+        spare = below * (depths + self._walls.back_depth) - falls * WALL_CREST_CLEARANCE
         limits = depths + spare / np.where(left > 0.0, left, np.inf)
         return self._lowest_nearby(np.min(np.where(left > 0.0, limits, np.inf), axis=0))
+
+    @staticmethod
+    def _level_at_seams(drops: FloatArray) -> FloatArray:
+        level = np.array(drops, dtype=np.float64)
+        reach = WALL_CREST_REACH + 2
+        level[:reach], level[-reach:] = drops[1], drops[-2]
+        return level
 
     @staticmethod
     def _lowest_nearby(limits: FloatArray) -> FloatArray:
@@ -137,15 +176,15 @@ class WallSurfaceBuilder:
                 f"is {np.min(rise):.2f} to {np.max(rise):.2f} m",
             )
 
-    def _check_body(self, body: FloatArray, stations: FloatArray) -> None:
-        least = self._walls.crest_drop + WALL_MIN_THICKNESS
-        if np.any(body < least):
+    def _check_body(self, body: FloatArray, falls: FloatArray, stations: FloatArray) -> None:
+        spare = body - falls - WALL_MIN_THICKNESS
+        if np.any(spare < 0.0):
+            worst = int(np.argmin(spare))
             raise LayoutFormatError(
                 f"{LAYOUT_ROOT_NAME}.{LAYOUT_WALLS_KEY}",
-                f"the wall is {np.min(body):.2f} m high from foot to top at station "
-                f"{stations[int(np.argmin(body))]:.1f} m, "
-                f"must be at least {least:.2f} m: raise {LAYOUT_FOOT_DEPTH_KEY}, "
-                f"or lower {LAYOUT_END_TUCK_KEY} or {LAYOUT_CREST_DROP_KEY}",
+                f"the wall is {body[worst]:.2f} m high from foot to top at station {stations[worst]:.1f} m, "
+                f"must be at least {falls[worst] + WALL_MIN_THICKNESS:.2f} m: raise {LAYOUT_FOOT_DEPTH_KEY}, "
+                f"or lower {LAYOUT_END_TUCK_KEY}, {LAYOUT_CREST_DROP_KEY} or {LAYOUT_CREST_BREAK_KEY}",
             )
 
     @staticmethod

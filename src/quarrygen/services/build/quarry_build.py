@@ -179,6 +179,7 @@ class QuarryBuilder:
             paths,
             anchors,
             self.face_lines(result.network),
+            None if self._layout.walls is None else self.wall_builder(result),
         )
 
     def face_lines(self, network: RoadNetwork) -> tuple[FaceLine, ...]:

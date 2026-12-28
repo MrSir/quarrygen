@@ -1,6 +1,6 @@
 import numpy as np
 
-from quarrygen.constants import GEOMETRY_EPSILON
+from quarrygen.constants import WALL_CAP_MIN_TURN
 from quarrygen.services.geometry.arrays import FloatArray, Int64Array
 
 
@@ -37,7 +37,7 @@ class CapTriangulator:
 
     def _opens_inward(self, first: int, second: int, third: int) -> bool:
         turn = self._turn(first, second, third)
-        return (turn if self._on_front(third) else -turn) < -GEOMETRY_EPSILON
+        return (turn if self._on_front(third) else -turn) < -WALL_CAP_MIN_TURN
 
     def _wound(self, corners: tuple[int, int, int]) -> tuple[int, int, int]:
         first, second, third = corners

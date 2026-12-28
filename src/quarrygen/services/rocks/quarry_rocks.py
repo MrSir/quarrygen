@@ -1,4 +1,4 @@
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 
 import numpy as np
 
@@ -11,6 +11,7 @@ from quarrygen.constants import (
     LAYOUT_ROCKS_KEY,
     LAYOUT_ROOT_NAME,
     LAYOUT_START_PAD_KEY,
+    LAYOUT_WALLS_KEY,
     LOBE_MUD_AREA_SUFFIX,
     LOBE_WATER_AREA_SUFFIX,
     LOWER_FACE_INDEX,
@@ -26,6 +27,7 @@ from quarrygen.services.outline.outline_sampler import sample_outline
 from quarrygen.services.profile.pit_height_field import PitHeightField
 from quarrygen.services.roads.road_carver import GridWindows, near_polyline
 from quarrygen.services.roads.road_footprint import SurfaceArea
+from quarrygen.services.rocks.foot_rubble import FootRubbleLayer, WallFeet
 from quarrygen.services.rocks.rock_ground import KeepOut, RockGround
 from quarrygen.services.rocks.rock_piles import RockDropper, RockPiles, RockPlacement
 
@@ -44,15 +46,26 @@ class QuarryRocks:
         paths: ForestPaths,
         anchors: tuple[Anchor, ...],
         lines: tuple[FaceLine, ...],
+        walls: WallFeet | None,
     ) -> tuple[RockPlacement, ...]:
         rocks = self.rocks()
-        piles = RockPiles(rocks, RockDropper(rocks, self.ground(heights, roads, features, paths, anchors)))
+        dropper = RockDropper(rocks, self.ground(heights, roads, features, paths, anchors))
+        piles = RockPiles(rocks, dropper)
         outline = sample_outline(self._layout.outline)
         return (
             *piles.toe(lines),
             *piles.heaps(self.heaps(rocks)),
             *piles.floor(outline.min(axis=0), outline.max(axis=0), self.on_floor),
+            *self.foot_rubble(rocks, dropper, walls),
         )
+
+    @staticmethod
+    def foot_rubble(rocks: Rocks, dropper: RockDropper, walls: WallFeet | None) -> Iterator[RockPlacement]:
+        if rocks.foot_rubble is None:
+            return iter(())
+        if walls is None:
+            raise LayoutFormatError(f"{LAYOUT_ROOT_NAME}.{LAYOUT_WALLS_KEY}", "missing")
+        return FootRubbleLayer(rocks, rocks.foot_rubble, dropper, walls).place()
 
     def rocks(self) -> Rocks:
         if self._layout.rocks is None:
