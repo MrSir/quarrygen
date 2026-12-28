@@ -5,6 +5,7 @@ import numpy as np
 from quarrygen.constants import GEOMETRY_EPSILON
 from quarrygen.services.geometry.arrays import BoolArray, FloatArray, Int64Array
 from quarrygen.services.walls.bisection_grid import BisectionGrid
+from quarrygen.services.walls.cap_triangles import CapTriangulator
 from quarrygen.services.walls.wall_surface import WallSurface
 
 UP = np.array([0.0, 0.0, 1.0])
@@ -106,7 +107,7 @@ class WallShell:
             self._surface.uvs[rows, columns],
             self._surface.styles[rows, columns],
             self._surface.crest_depths[rows, columns],
-            self._zipped(front.shares, back.shares),
+            self._cap_triangles(front, back, side),
         )
 
     def _side_normal(self, side: int) -> FloatArray:
@@ -130,20 +131,20 @@ class WallShell:
         rows, columns = (fixed, ordered) if side % 2 == 0 else (ordered, fixed)
         return BoundarySide(rows, columns, shares)
 
+    def _cap_triangles(self, front: BoundarySide, back: BoundarySide, side: int) -> Int64Array:
+        outlines = self._outline(self._surface.points, front, side), self._outline(self._surface.back, back, side)
+        return CapTriangulator(*outlines).triangles()
+
+    def _outline(self, points: FloatArray, line: BoundarySide, side: int) -> FloatArray:
+        places = points[line.rows, line.columns]
+        behind = places[:, :2] - self._surface.back[line.rows, line.columns, :2]
+        reach = np.sum(behind * self._surface.outward[line.columns], axis=1)
+        return np.stack([self._progress(places, line, side), reach], axis=-1)
+
     @staticmethod
-    def _zipped(front: Int64Array, back: Int64Array) -> Int64Array:
-        triangles = []
-        near, far = 0, 0
-        first_back = len(front)
-        while near < len(front) - 1 or far < len(back) - 1:
-            on_front = far == len(back) - 1 or (near < len(front) - 1 and front[near + 1] <= back[far + 1])
-            if on_front:
-                triangles.append((near + 1, near, first_back + far))
-                near += 1
-                continue
-            triangles.append((first_back + far, first_back + far + 1, near))
-            far += 1
-        return np.array(triangles, dtype=np.int64)
+    def _progress(places: FloatArray, line: BoundarySide, side: int) -> FloatArray:
+        along = line.shares if side % 2 == 0 else (2 - side) * places[:, 2]
+        return np.asarray(along, dtype=np.float64)
 
     def _joined(self, parts: tuple[WallMesh, ...]) -> WallMesh:
         starts = np.cumsum([0, *(len(part.vertices) for part in parts)])
