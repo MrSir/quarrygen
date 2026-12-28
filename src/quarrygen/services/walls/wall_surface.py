@@ -5,11 +5,17 @@ import numpy as np
 from quarrygen.constants import (
     CREST_NOISE_WAVELENGTH,
     GEOMETRY_EPSILON,
+    LAYOUT_CREST_DROP_KEY,
+    LAYOUT_END_TUCK_KEY,
+    LAYOUT_FOOT_DEPTH_KEY,
     LAYOUT_ROOT_NAME,
     LAYOUT_WALLS_KEY,
     WALL_ACCENT_STYLES,
+    WALL_CREST_CLEARANCE,
+    WALL_CREST_REACH,
     WALL_MAX_HEIGHT,
     WALL_MIN_HEIGHT,
+    WALL_MIN_THICKNESS,
     WALL_NORMAL_WINDOW,
 )
 from quarrygen.services.faces.face_lines import FaceLine
@@ -64,10 +70,12 @@ class WallSurfaceBuilder:
             toe_heights - self._walls.foot_depth,
             toe_heights + rise + self._faded(self._crest_rise(stations), fade),
         )
+        self._check_body(high - low, stations)
         heights = low + shares * (high - low)
         climbed = np.minimum((heights - toe_heights) / rise, 1.0)[..., np.newaxis]
         base = toe + climbed * (lip - toe)
         depths = self._faded(self.depths(np.broadcast_to(stations, heights.shape), heights), fade)
+        depths[-1] = np.minimum(depths[-1], self._crest_limit(depths[:-1], (high - heights)[:-1]))
         points = np.concatenate([base + outward * depths[..., np.newaxis], heights[..., np.newaxis]], axis=-1)
         self._check_unfolded(points, toe, stations)
         back = np.concatenate([base - outward * self._walls.back_depth, heights[..., np.newaxis]], axis=-1)
@@ -91,6 +99,21 @@ class WallSurfaceBuilder:
         relief = np.clip(depth + self._relief.evaluate(stations, heights), 0.0, 2.0 * depth)
         return np.asarray(self._walls.stand_off + relief, dtype=np.float64)
 
+    def _crest_limit(self, depths: FloatArray, below: FloatArray) -> FloatArray:
+        drop = self._walls.crest_drop
+        left = drop - below
+        spare = below * (depths + self._walls.back_depth) - drop * WALL_CREST_CLEARANCE
+        limits = depths + spare / np.where(left > 0.0, left, np.inf)
+        return self._lowest_nearby(np.min(np.where(left > 0.0, limits, np.inf), axis=0))
+
+    @staticmethod
+    def _lowest_nearby(limits: FloatArray) -> FloatArray:
+        steps = range(-WALL_CREST_REACH, WALL_CREST_REACH + 1)
+        lowest = np.min(np.stack([np.roll(limits, step) for step in steps]), axis=0)
+        shared = WALL_CREST_REACH + 1
+        lowest[:shared], lowest[-shared:] = limits[:shared], limits[-shared:]
+        return np.asarray(lowest, dtype=np.float64)
+
     @classmethod
     def _turned_steps(cls, toe: FloatArray) -> FloatArray:
         along = toe[1:] - toe[:-1]
@@ -112,6 +135,17 @@ class WallSurfaceBuilder:
                 f"{LAYOUT_ROOT_NAME}.{LAYOUT_WALLS_KEY}",
                 f"a wall must be {WALL_MIN_HEIGHT} to {WALL_MAX_HEIGHT} m high, "
                 f"is {np.min(rise):.2f} to {np.max(rise):.2f} m",
+            )
+
+    def _check_body(self, body: FloatArray, stations: FloatArray) -> None:
+        least = self._walls.crest_drop + WALL_MIN_THICKNESS
+        if np.any(body < least):
+            raise LayoutFormatError(
+                f"{LAYOUT_ROOT_NAME}.{LAYOUT_WALLS_KEY}",
+                f"the wall is {np.min(body):.2f} m high from foot to top at station "
+                f"{stations[int(np.argmin(body))]:.1f} m, "
+                f"must be at least {least:.2f} m: raise {LAYOUT_FOOT_DEPTH_KEY}, "
+                f"or lower {LAYOUT_END_TUCK_KEY} or {LAYOUT_CREST_DROP_KEY}",
             )
 
     @staticmethod

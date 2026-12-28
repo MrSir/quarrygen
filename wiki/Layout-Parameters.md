@@ -287,9 +287,9 @@ Read by `quarrygen walls`; `build` only lists the section names. The README expl
 | `style_zones` | list | `style` (`sawn` or `weathered`), `face`, `angle_degrees` (the middle, round the outline's centroid) and `length` in metres. The rest is blasted. |
 | `clearance` | 0-10 | Metres a gap reaches past the ramp, lane or slope that needs it. |
 | `end_taper` | 0-60 | Metres over which a wall sinks into the terrain at a gap. |
-| `end_tuck` | 0-10, below `back_depth` | How far behind the terrain the end lies. |
+| `end_tuck` | 0-10, at least 0.1 below `back_depth` | How far behind the terrain the end lies. |
 
-A wall must be 2-40 m high, and an edge that bends too tightly for the relief depth stops with an error.
+A wall must be 1-40 m high. At a run end, its height plus `foot_depth` minus `end_tuck` must be at least `crest_drop` + 0.1 m. An edge that bends too tightly for the relief depth stops with an error.
 
 ## `rocks` (optional)
 

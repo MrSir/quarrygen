@@ -41,6 +41,7 @@ from quarrygen.constants import (
     WALL_MIN_FEATURE_SIZE,
     WALL_MIN_SECTION_LENGTH,
     WALL_MIN_SPACING,
+    WALL_MIN_THICKNESS,
 )
 from quarrygen.services.layout.layout_fields import LayoutFields, LayoutFormatError
 from quarrygen.services.layout.quarry_layout import BlastedWall, QuarryWalls, SawnWall, WallZone, WeatheredWall
@@ -94,6 +95,11 @@ class WallsReader:
         if tuck >= back:
             raise LayoutFormatError(
                 fields.child_path(LAYOUT_END_TUCK_KEY), f"must be below {LAYOUT_BACK_DEPTH_KEY} {back}, is {tuck}"
+            )
+        if back - tuck < WALL_MIN_THICKNESS:
+            raise LayoutFormatError(
+                fields.child_path(LAYOUT_END_TUCK_KEY),
+                f"must leave {WALL_MIN_THICKNESS} m of rock in front of {LAYOUT_BACK_DEPTH_KEY} {back}, is {tuck}",
             )
         return tuck
 

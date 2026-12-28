@@ -28,11 +28,17 @@ class BoundarySide:
     shares: Int64Array
 
 
+@dataclass(frozen=True)
+class BackSteps:
+    rows: int
+    columns: int
+
+
 class WallShell:
-    def __init__(self, surface: WallSurface, grid: BisectionGrid, back_step: int) -> None:
+    def __init__(self, surface: WallSurface, grid: BisectionGrid, back_steps: BackSteps) -> None:
         self._surface = surface
         self._grid = grid
-        self._back_step = back_step
+        self._back_steps = back_steps
         self._mirrored = self._is_mirrored()
 
     def mesh(self, active: BoolArray) -> WallMesh:
@@ -41,7 +47,7 @@ class WallShell:
 
     def cap_triangle_count(self, active: BoolArray) -> int:
         rows, columns = (count - 1 for count in self._grid.shape)
-        back_rows, back_columns = rows // self._back_step, columns // self._back_step
+        back_rows, back_columns = rows // self._back_steps.rows, columns // self._back_steps.columns
         front = sum(len(self._front_side(active, side).shares) - 1 for side in range(4))
         return 2 * back_rows * back_columns + front + 2 * (back_rows + back_columns)
 
@@ -68,12 +74,12 @@ class WallShell:
 
     def _back(self) -> WallMesh:
         rows, columns = self._grid.shape
-        step = self._back_step
+        steps = self._back_steps
         low_rows, low_columns = np.meshgrid(
-            np.arange(0, rows - 1, step), np.arange(0, columns - 1, step), indexing="ij"
+            np.arange(0, rows - 1, steps.rows), np.arange(0, columns - 1, steps.columns), indexing="ij"
         )
         corner = np.stack([low_rows.ravel(), low_columns.ravel()], axis=-1)
-        across, up = np.array([0, step]), np.array([step, 0])
+        across, up = np.array([0, steps.columns]), np.array([steps.rows, 0])
         corners = np.concatenate([
             np.stack([corner, corner + up, corner + across], axis=1),
             np.stack([corner + across, corner + up, corner + up + across], axis=1),
@@ -121,7 +127,8 @@ class WallShell:
 
     def _back_side(self, side: int) -> BoundarySide:
         length = self._grid.shape[1 - side % 2] - 1
-        return self._side(np.arange(0, length + 1, self._back_step, dtype=np.int64), side)
+        step = self._back_steps.columns if side % 2 == 0 else self._back_steps.rows
+        return self._side(np.arange(0, length + 1, step, dtype=np.int64), side)
 
     def _side(self, places: Int64Array, side: int) -> BoundarySide:
         last_row, last_column = (count - 1 for count in self._grid.shape)

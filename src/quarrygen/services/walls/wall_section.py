@@ -4,14 +4,14 @@ from dataclasses import dataclass
 import numpy as np
 
 from quarrygen.constants import (
-    WALL_BACK_SEGMENT,
+    WALL_BACK_SEGMENTS,
     WALL_BLOCK,
     WALL_EDGE_STEPS,
 )
 from quarrygen.services.geometry.arrays import BoolArray, FloatArray
 from quarrygen.services.layout.quarry_layout import QuarryWalls
 from quarrygen.services.walls.bisection_grid import BisectionGrid
-from quarrygen.services.walls.wall_mesh import WallMesh, WallShell
+from quarrygen.services.walls.wall_mesh import BackSteps, WallMesh, WallShell
 from quarrygen.services.walls.wall_runs import WallSpan
 from quarrygen.services.walls.wall_styles import WallStyles
 from quarrygen.services.walls.wall_surface import WallSurfaceBuilder
@@ -34,21 +34,21 @@ class WallSectionBuilder:
         columns = self._cells(span.end - span.start)
         surface = self._surfaces.build(span, rows, columns)
         grid = BisectionGrid(rows, columns, WALL_BLOCK)
-        shell = WallShell(surface, grid, self._back_step((span.end - span.start) / columns))
-        actives = tuple(
-            self.lod(grid, shell, surface.points, step, target)
-            for step, target in zip(WALL_EDGE_STEPS, self._walls.triangles, strict=True)
-        )
+        steps = tuple(self._back_step((span.end - span.start) / columns, segment) for segment in WALL_BACK_SEGMENTS)
+        shells = tuple(WallShell(surface, grid, BackSteps(steps[-1], step)) for step in steps)
         return WallSection(
             span.name,
             WallStyles.names(surface.styles),
-            tuple(shell.mesh(active) for active in actives),
+            tuple(
+                shell.mesh(self.lod(grid, shell, surface.points, step, target))
+                for shell, step, target in zip(shells, WALL_EDGE_STEPS, self._walls.triangles, strict=True)
+            ),
         )
 
     @staticmethod
-    def _back_step(cell: float) -> int:
+    def _back_step(cell: float, segment: float) -> int:
         step = WALL_BLOCK
-        while step > 1 and step * cell > WALL_BACK_SEGMENT:
+        while step > 1 and step * cell > segment:
             step //= 2
         return step
 
