@@ -9,6 +9,8 @@ WALL_DATA: dict[str, Any] = {
     "foot_depth": 1.0,
     "crest_noise": 0.2,
     "crest_drop": 0.8,
+    "crest_break": 0.7,
+    "crest_block": 2.0,
     "clearance": 1.0,
     "end_taper": 6.0,
     "end_tuck": 1.0,
@@ -46,6 +48,8 @@ WALL_LOW_END_VALUES: tuple[dict[str, float], ...] = (
 )
 WALL_LEAST_BODY_CHANGES = {"foot_depth": 0.0, "end_tuck": 1.0}
 WALL_LEAST_BODY_CREST_DROPS = (0.89, 0.91)
+WALL_LEAST_BROKEN_BODY = {"foot_depth": 0.0, "end_tuck": 0.0, "crest_noise": 0.0, "crest_drop": 1.0}
+WALL_LEAST_BROKEN_BODY_BREAKS = (0.89, 0.91)
 WALL_ACCEPTED_TUCKS = ((2.5, 2.4), (10.0, 9.8), (0.2, 0.0))
 WALL_THIN_TUCKS = ((2.5, 2.4999999), (2.5, 2.41), (10.0, 9.95), (0.1, 0.01))
 WALL_CREST_LIMIT = 0.02
@@ -65,6 +69,11 @@ WALL_CREST_STEPS: tuple[tuple[float, float, dict[str, float]], ...] = (
     (12.0, 327.25, {"crest_drop": 1.0}),
     (12.0, 327.25, {"crest_noise": 0.0}),
     (4.0, 53.0, {"depth": 3.0}),
+    (12.0, 327.25, {"crest_break": 0.0}),
+    (12.0, 327.25, {"crest_break": 1.0}),
+    (12.0, 327.25, {"crest_break": 1.0, "crest_block": 0.2}),
+    (4.0, 182.5, {"crest_break": 1.0, "crest_block": 30.0}),
+    (4.0, 182.5, {"crest_break": 1.0, "crest_drop": 0.0}),
 )
 WALL_EDGE_VALUES: tuple[dict[str, float], ...] = (
     {"stand_off": 0.0},
@@ -77,6 +86,12 @@ WALL_EDGE_VALUES: tuple[dict[str, float], ...] = (
     {"crest_noise": 1.0},
     {"crest_drop": 0.0},
     {"crest_drop": 1.0},
+    {"crest_break": 0.0},
+    {"crest_break": 1.0},
+    {"crest_block": 0.2},
+    {"crest_block": 30.0},
+    {"crest_break": 1.0, "crest_block": 0.2, "crest_drop": 0.0},
+    {"crest_break": 1.0, "crest_noise": 1.0, "depth": 3.0},
     {"end_taper": 0.0},
     {"end_taper": 60.0},
     {"end_tuck": 0.0},
@@ -91,6 +106,8 @@ WALL_NUMBER_LIMITS = (
     ("foot_depth", 0.0, 10.0),
     ("crest_noise", 0.0, 1.0),
     ("crest_drop", 0.0, 1.0),
+    ("crest_break", 0.0, 1.0),
+    ("crest_block", 0.2, 30.0),
     ("clearance", 0.0, 10.0),
     ("end_taper", 0.0, 60.0),
     ("style_blend", 0.1, 60.0),
@@ -104,6 +121,17 @@ WALL_FEATURE_SIZES = (
     ("weathered", "lump_size"),
 )
 WALL_LIMIT_STEP = 0.01
+
+CREST_LOOP = 600.0
+CREST_STATION_COUNT = 60001
+CREST_SEEDS = 20
+CREST_BLOCKS = (0.2, 2.0, 30.0, 5000.0)
+CREST_BREAK = 0.7
+CREST_BLOCK = 2.0
+CREST_CHIP_SHARE = 0.3
+CREST_WHOLE_SHARE = (0.25, 0.65)
+CREST_MEAN_BLOCK = (1.4, 4.0)
+CREST_LEVEL_COLUMNS = 3
 
 RELIEF_LOOP = 100.0
 RELIEF_STATION_COUNT = 401
@@ -120,6 +148,7 @@ GRID_CELLS = (16, 24)
 GRID_SEEDS = 30
 CAP_SEEDS = 50
 CAP_POINT_LIMIT = 12
+CAP_FLAT_AREA = 1e-6
 
 BENCHED_FACE_SLOPE = 4.0
 BENCHED_FACE_ROUNDING = 0.8

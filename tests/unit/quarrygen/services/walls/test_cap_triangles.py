@@ -3,7 +3,7 @@ import pytest
 
 from quarrygen.services.geometry.arrays import FloatArray, Int64Array
 from quarrygen.services.walls.cap_triangles import CapTriangulator
-from tests.constants.walls import CAP_POINT_LIMIT, CAP_SEEDS
+from tests.constants.walls import CAP_FLAT_AREA, CAP_POINT_LIMIT, CAP_SEEDS
 
 
 def random_outlines(seed: int, shared_ends: bool) -> tuple[FloatArray, FloatArray]:
@@ -39,6 +39,19 @@ def test_triangles_fill_the_space_between_the_outlines_and_nothing_outside_it(se
     areas = signed_areas(np.concatenate([front, back]), triangles)
     assert len(front) + len(back) - 2 == len(triangles)
     assert bool(np.all(areas > 0.0)) is True
+    assert polygon_area(front, back) == pytest.approx(float(np.sum(areas)))
+
+
+@pytest.mark.parametrize("bend", [-1e-5, -2e-7, -1e-9, 1e-9, 2e-7, 1e-5])
+def test_triangles_of_an_almost_straight_outline_are_never_flat(bend: float) -> None:
+    along = np.linspace(0.0, 10.0, 6)
+    heights = np.ones(6)
+    heights[2:4] += (bend, -bend)
+    front, back = np.column_stack([along, heights]), np.array([[8.0, -1.0], [11.0, -1.0]])
+
+    areas = signed_areas(np.concatenate([front, back]), CapTriangulator(front, back).triangles())
+
+    assert np.min(areas) > CAP_FLAT_AREA
     assert polygon_area(front, back) == pytest.approx(float(np.sum(areas)))
 
 

@@ -4,8 +4,23 @@ from typing import Any
 import numpy as np
 
 from quarrygen.services.faces.face_lines import FaceLine
-from quarrygen.services.layout.quarry_layout import HeapPiles, RockPiece, RockRange, Rocks, SpoilHeap, ToePiles
-from tests.constants.rocks import ROCK_DATA, ROCK_HEAP, ROCK_LINE_HEIGHT, ROCK_LINE_LENGTH, ROCK_LINE_Y
+from quarrygen.services.layout.quarry_layout import (
+    FootRubble,
+    HeapPiles,
+    RockPiece,
+    RockRange,
+    Rocks,
+    SpoilHeap,
+    ToePiles,
+)
+from tests.constants.rocks import (
+    ROCK_DATA,
+    ROCK_FOOT_RUBBLE,
+    ROCK_HEAP,
+    ROCK_LINE_HEIGHT,
+    ROCK_LINE_LENGTH,
+    ROCK_LINE_Y,
+)
 
 
 def rock_data(**overrides: Any) -> dict[str, Any]:
@@ -40,6 +55,11 @@ def rocks(**overrides: Any) -> Rocks:
         ROCK_DATA["floor_rocks"],
     )
     return dataclasses.replace(value, **overrides)
+
+
+def foot_rubble(**overrides: Any) -> FootRubble:
+    values = {**ROCK_FOOT_RUBBLE, **overrides}
+    return FootRubble(**{**values, "pieces": tuple(values["pieces"])})
 
 
 def spoil_heap() -> SpoilHeap:

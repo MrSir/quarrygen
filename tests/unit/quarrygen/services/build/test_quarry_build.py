@@ -236,13 +236,16 @@ def test_rocks_are_empty_without_a_rocks_section(build_layout: QuarryLayout, moc
     quarry_rocks.assert_not_called()
 
 
-def test_rocks_are_placed_on_the_featured_terrain_and_the_face_lines(
-    build_layout: QuarryLayout, mocker: pytest_mock.MockerFixture
+@pytest.mark.parametrize("has_walls", [False, True])
+def test_rocks_are_placed_on_the_featured_terrain_the_face_lines_and_the_walls(
+    has_walls: bool, build_layout: QuarryLayout, mocker: pytest_mock.MockerFixture
 ) -> None:
-    layout = dataclasses.replace(build_layout, rocks=mocker.MagicMock())
+    walls = mocker.MagicMock() if has_walls else None
+    layout = dataclasses.replace(build_layout, rocks=mocker.MagicMock(), walls=walls)
     builder, parts = quarry_builder(layout, mocker)
     quarry_rocks = mocker.patch(f"{QUARRY_BUILD}.QuarryRocks")
     face_lines = mocker.patch.object(builder, "face_lines")
+    wall_builder = mocker.patch.object(builder, "wall_builder")
     result = terrain_result(mocker)
     paths = mocker.MagicMock()
 
@@ -250,8 +253,15 @@ def test_rocks_are_placed_on_the_featured_terrain_and_the_face_lines(
 
     quarry_rocks.assert_called_once_with(layout, parts["terrain"], COARSE_HEIGHT_SPACING)
     quarry_rocks.return_value.place.assert_called_once_with(
-        result.featured.heights, result.roads, result.featured.areas, paths, (), face_lines.return_value
+        result.featured.heights,
+        result.roads,
+        result.featured.areas,
+        paths,
+        (),
+        face_lines.return_value,
+        wall_builder.return_value if has_walls else None,
     )
+    assert [mocker.call(result)] * has_walls == wall_builder.call_args_list
     assert quarry_rocks.return_value.place.return_value == placed
 
 

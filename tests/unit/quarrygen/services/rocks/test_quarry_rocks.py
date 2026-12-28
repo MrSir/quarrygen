@@ -21,7 +21,7 @@ from quarrygen.services.profile.pit_height_field import PitHeightField
 from quarrygen.services.roads.road_footprint import SurfaceArea
 from quarrygen.services.rocks.quarry_rocks import QuarryRocks
 from tests.constants.rocks import ROCK_GRID_SHAPE, ROCK_GRID_SPACING
-from tests.rock_support import rocks, spoil_heap
+from tests.rock_support import foot_rubble, rocks, spoil_heap
 
 QUARRY_ROCKS = "quarrygen.services.rocks.quarry_rocks"
 
@@ -156,21 +156,46 @@ def test_ground_keeps_rocks_off_roads_areas_and_the_trail(source: str, mocker: p
     assert ground.allows(np.array([80.0, 60.0]), 1.0)
 
 
-def test_place_gives_the_toe_then_the_heap_then_the_floor_rocks(mocker: pytest_mock.MockerFixture) -> None:
+def test_foot_rubble_is_none_without_its_section(mocker: pytest_mock.MockerFixture) -> None:
+    layer = mocker.patch(f"{QUARRY_ROCKS}.FootRubbleLayer")
+
+    assert () == tuple(QuarryRocks.foot_rubble(rocks(), mocker.MagicMock(), None))
+    layer.assert_not_called()
+
+
+def test_foot_rubble_needs_walls(mocker: pytest_mock.MockerFixture) -> None:
+    with pytest.raises(LayoutFormatError, match=r"^layout\.walls: missing$"):
+        QuarryRocks.foot_rubble(rocks(foot_rubble=foot_rubble()), mocker.MagicMock(), None)
+
+
+def test_foot_rubble_lies_at_the_foot_of_the_walls(mocker: pytest_mock.MockerFixture) -> None:
+    layer = mocker.patch(f"{QUARRY_ROCKS}.FootRubbleLayer")
+    value, dropper, walls = rocks(foot_rubble=foot_rubble()), mocker.MagicMock(), mocker.MagicMock()
+
+    placed = QuarryRocks.foot_rubble(value, dropper, walls)
+
+    layer.assert_called_once_with(value, foot_rubble(), dropper, walls)
+    assert layer.return_value.place.return_value == placed
+
+
+def test_place_gives_the_toe_the_heap_the_floor_and_then_the_foot_rocks(mocker: pytest_mock.MockerFixture) -> None:
     piles = mocker.patch(f"{QUARRY_ROCKS}.RockPiles")
     mocker.patch(f"{QUARRY_ROCKS}.sample_outline", return_value=np.array([[1.0, 2.0], [9.0, 8.0]]))
     mocker.patch.object(QuarryRocks, "ground")
     piles.return_value.toe.return_value = ("toe",)
     piles.return_value.heaps.return_value = ("heap",)
     piles.return_value.floor.return_value = ("floor",)
+    rubble = mocker.patch.object(QuarryRocks, "foot_rubble", return_value=iter(("foot",)))
+    walls = mocker.MagicMock()
     value = layout()
     value.outline = object()
     lines = (mocker.MagicMock(),)
     subject = quarry_rocks(value)
 
-    result = subject.place(np.zeros(ROCK_GRID_SHAPE), (), (), mocker.MagicMock(), anchors(), lines)
+    result = subject.place(np.zeros(ROCK_GRID_SHAPE), (), (), mocker.MagicMock(), anchors(), lines, walls)
 
-    assert ("toe", "heap", "floor") == result
+    assert ("toe", "heap", "floor", "foot") == result
+    rubble.assert_called_once_with(value.rocks, mocker.ANY, walls)
     piles.return_value.toe.assert_called_once_with(lines)
     piles.return_value.heaps.assert_called_once_with((spoil_heap(),))
     low, high, on_floor = piles.return_value.floor.call_args.args

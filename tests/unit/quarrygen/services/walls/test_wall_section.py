@@ -25,6 +25,8 @@ from tests.constants.walls import (
     WALL_GAME_TRIANGLES,
     WALL_LEAST_BODY_CHANGES,
     WALL_LEAST_BODY_CREST_DROPS,
+    WALL_LEAST_BROKEN_BODY,
+    WALL_LEAST_BROKEN_BODY_BREAKS,
     WALL_LOW_END_VALUES,
     WALL_LOW_RISE,
     WALL_RANDOM_SEEDS,
@@ -109,8 +111,18 @@ def test_build_takes_a_wall_down_to_a_tenth_of_a_metre_more_than_the_crest_drop(
         wall_section(rejected, wall_line(WALL_LOW_RISE), wall_span(5.0, 35.0))
 
 
+def test_build_takes_a_wall_down_to_a_tenth_of_a_metre_more_than_the_drop_and_the_broken_crest() -> None:
+    accepted, rejected = (
+        quarry_walls(**WALL_LEAST_BROKEN_BODY, crest_break=depth) for depth in WALL_LEAST_BROKEN_BODY_BREAKS
+    )
+
+    assert_section(wall_section(accepted, wall_line(WALL_LOW_RISE), wall_span(5.0, 35.0)), accepted)
+    with pytest.raises(LayoutFormatError, match=r"must be at least 2\.01 m: raise foot_depth, .* or crest_break$"):
+        wall_section(rejected, wall_line(WALL_LOW_RISE), wall_span(5.0, 35.0))
+
+
 def test_build_spaces_the_back_columns_closer_in_the_near_lods() -> None:
-    walls = quarry_walls(spacing=WALL_GAME_SPACING, triangles=WALL_GAME_TRIANGLES)
+    walls = quarry_walls(spacing=WALL_GAME_SPACING, triangles=WALL_GAME_TRIANGLES, crest_break=0.0)
 
     section = wall_section(walls, wall_line(), wall_span(0.0, 32.0, WallRun(*WALL_CREST_RUN)))
 
@@ -144,6 +156,8 @@ def test_build_keeps_the_rock_under_the_sloping_top_for_random_walls(seed: int) 
         triangles=WALL_GAME_TRIANGLES,
         crest_noise=float(random.uniform(0.0, 1.0)),
         crest_drop=float(random.uniform(0.1, 1.0)),
+        crest_break=float(random.uniform(0.0, 1.0)),
+        crest_block=float(np.exp(random.uniform(np.log(0.2), np.log(30.0)))),
     )
     start = float(random.uniform(*WALL_CREST_RUN)) - WALL_CREST_LENGTH
     line = wall_line(float(random.uniform(4.0, 20.0)), WALL_GAME_LEAN)
@@ -160,7 +174,9 @@ def test_build_gives_closed_lods_for_random_walls(seed: int) -> None:
         stand_off=float(random.uniform(0.0, 1.0)),
         depth=float(random.uniform(0.1, 1.5)),
         crest_noise=float(random.uniform(0.0, 1.0)),
-        crest_drop=float(random.uniform(0.0, 1.0)),
+        crest_drop=float(random.uniform(0.0, 0.8)),
+        crest_break=float(random.uniform(0.0, 0.8)),
+        crest_block=float(np.exp(random.uniform(np.log(0.2), np.log(30.0)))),
         end_taper=float(random.uniform(0.0, 15.0)),
         style_blend=float(random.uniform(0.1, 60.0)),
     )
