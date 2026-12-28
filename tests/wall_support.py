@@ -2,7 +2,7 @@ from typing import Any
 
 import numpy as np
 
-from quarrygen.constants import LOWER_FACE_INDEX
+from quarrygen.constants import GEOMETRY_EPSILON, LOWER_FACE_INDEX
 from quarrygen.services.faces.face_lines import FaceLine
 from quarrygen.services.geometry.arrays import FloatArray, Int64Array
 from quarrygen.services.layout.layout_fields import LayoutFields
@@ -72,6 +72,28 @@ def open_edges(triangles: Int64Array) -> int:
 def volume(mesh: WallMesh) -> float:
     corners = mesh.vertices[mesh.triangles] - np.mean(mesh.vertices, axis=0)
     return float(np.sum(corners[:, 0] * np.cross(corners[:, 1], corners[:, 2])) / 6.0)
+
+
+def height_over_the_top(mesh: WallMesh, overlap: float) -> float:
+    is_top = np.all(mesh.normals == (0.0, 0.0, 1.0), axis=1)
+    top = mesh.vertices[mesh.triangles[np.all(is_top[mesh.triangles], axis=1)]]
+    rock = mesh.vertices[(mesh.vertices[:, 2] > np.min(top[..., 2])) & ~is_top]
+    first, across, up = top[:, 0], top[:, 1] - top[:, 0], top[:, 2] - top[:, 0]
+    areas = across[:, 0] * up[:, 1] - across[:, 1] * up[:, 0]
+    seen = np.abs(areas) > GEOMETRY_EPSILON
+    first, across, up, areas = first[seen], across[seen], up[seen], areas[seen]
+    offsets = rock[:, np.newaxis, :2] - first[:, :2]
+    shares_across = (offsets[..., 0] * up[:, 1] - offsets[..., 1] * up[:, 0]) / areas
+    shares_up = (across[:, 0] * offsets[..., 1] - across[:, 1] * offsets[..., 0]) / areas
+    depths = (
+        shares_across * np.abs(areas) / np.linalg.norm(up[:, :2], axis=1),
+        shares_up * np.abs(areas) / np.linalg.norm(across[:, :2], axis=1),
+        (1.0 - shares_across - shares_up) * np.abs(areas) / np.linalg.norm((up - across)[:, :2], axis=1),
+    )
+    under = np.min(depths, axis=0) >= overlap
+    assert bool(np.any(seen)) is True
+    heights = first[:, 2] + shares_across * across[:, 2] + shares_up * up[:, 2]
+    return float(np.max((rock[:, 2, np.newaxis] - heights)[under], initial=-np.inf))
 
 
 def edge_vertices(mesh: WallMesh, station: float) -> FloatArray:

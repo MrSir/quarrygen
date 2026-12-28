@@ -5,13 +5,13 @@ import pytest
 
 from quarrygen.constants import LOWER_FACE_INDEX, UPPER_FACE_INDEX
 from quarrygen.services.build.quarry_build import QuarryBuilder, TerrainResult
-from quarrygen.services.geometry.grid_sampler import GridSampler
+from quarrygen.services.geometry.polyline_distance import PolylineDistance
 from quarrygen.services.layout.quarry_layout import QuarryLayout
 from quarrygen.services.roads.road_carver import RoadCarver
 from quarrygen.services.roads.road_network import bench_areas, road_areas
 from quarrygen.services.walls.quarry_walls import QuarryWallBuilder
 from quarrygen.services.walls.wall_section import WallSection
-from tests.constants.walls import RAMP_CLEARANCE_TOLERANCE, WALL_DEGENERATE_AREA
+from tests.constants.walls import BENCHED_RAMP_CLEARANCE, BENCHED_RAMP_REACH, WALL_DEGENERATE_AREA
 from tests.wall_support import edge_vertices, open_edges, triangle_areas, volume, welded
 
 
@@ -62,18 +62,17 @@ def test_sections_are_the_same_every_time(
 
 
 @pytest.mark.parametrize("ramp", ["entrance_ramp", "floor_ramp"])
-def test_no_rock_stands_on_a_ramp(
+def test_rock_stands_clear_of_both_ramps(
     ramp: str, benched_terrain: TerrainResult, benched_sections: tuple[WallSection, ...]
 ) -> None:
-    heights = benched_terrain.featured.heights
-    mask = next(area.mask for area in benched_terrain.roads if area.name == ramp)
+    road = next(road for road in benched_terrain.network.ramps() if road.name == ramp)
     vertices = np.concatenate([lod.vertices for section in benched_sections for lod in section.lods])
-    cells = np.rint(vertices[:, :2]).astype(np.int64)
-    on_ramp = vertices[mask[cells[:, 1], cells[:, 0]]]
+    projection = PolylineDistance(road.centreline).project(vertices[:, :2], BENCHED_RAMP_REACH)
+    above = vertices[:, 2] > np.interp(projection.stations, road.stations(), road.heights())
 
-    over = on_ramp[:, 2] - GridSampler(heights).sample(on_ramp[:, :2])
+    clearance = np.min(projection.distances[above]) - road.width / 2.0
 
-    assert bool(np.max(over, initial=-np.inf) < RAMP_CLEARANCE_TOLERANCE) is True
+    assert bool(BENCHED_RAMP_CLEARANCE <= clearance < BENCHED_RAMP_REACH) is True
 
 
 @pytest.mark.parametrize("face", [UPPER_FACE_INDEX, LOWER_FACE_INDEX])

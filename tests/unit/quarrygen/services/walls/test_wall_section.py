@@ -1,4 +1,3 @@
-import contextlib
 import math
 
 import numpy as np
@@ -10,6 +9,12 @@ from quarrygen.services.walls.wall_mesh import WallMesh
 from quarrygen.services.walls.wall_runs import WallRun
 from quarrygen.services.walls.wall_section import WallSection
 from tests.constants.walls import (
+    WALL_BACK_SPACINGS,
+    WALL_CREST_LENGTH,
+    WALL_CREST_LIMIT,
+    WALL_CREST_OVERLAP,
+    WALL_CREST_RUN,
+    WALL_CREST_SEEDS,
     WALL_CREST_STEPS,
     WALL_DEGENERATE_AREA,
     WALL_EDGE_VALUES,
@@ -18,6 +23,8 @@ from tests.constants.walls import (
     WALL_GAME_LEAN,
     WALL_GAME_SPACING,
     WALL_GAME_TRIANGLES,
+    WALL_LEAST_BODY_CHANGES,
+    WALL_LEAST_BODY_CREST_DROPS,
     WALL_LOW_END_VALUES,
     WALL_LOW_RISE,
     WALL_RANDOM_SEEDS,
@@ -28,6 +35,7 @@ from tests.constants.walls import (
 )
 from tests.wall_support import (
     edge_vertices,
+    height_over_the_top,
     open_edges,
     quarry_walls,
     triangle_areas,
@@ -84,13 +92,31 @@ def test_build_gives_closed_lods_at_the_limits_of_every_value(changes: dict[str,
 
 
 @pytest.mark.parametrize("changes", WALL_LOW_END_VALUES)
-def test_build_gives_closed_lods_or_rejects_the_layout_where_the_tuck_and_the_crest_drop_use_up_a_low_wall(
-    changes: dict[str, float],
-) -> None:
+def test_build_rejects_a_low_wall_that_the_tuck_and_the_crest_drop_use_up(changes: dict[str, float]) -> None:
     walls = quarry_walls(**changes)
 
-    with contextlib.suppress(LayoutFormatError):
-        assert_section(wall_section(walls, wall_line(WALL_LOW_RISE), wall_span(5.0, 35.0)), walls)
+    with pytest.raises(LayoutFormatError, match=r"^layout\.walls: the wall is -?\d+\.\d\d m high from foot to top"):
+        wall_section(walls, wall_line(WALL_LOW_RISE), wall_span(5.0, 35.0))
+
+
+def test_build_takes_a_wall_down_to_a_tenth_of_a_metre_more_than_the_crest_drop() -> None:
+    accepted, rejected = (
+        quarry_walls(**WALL_LEAST_BODY_CHANGES, crest_drop=drop) for drop in WALL_LEAST_BODY_CREST_DROPS
+    )
+
+    assert_section(wall_section(accepted, wall_line(WALL_LOW_RISE), wall_span(5.0, 35.0)), accepted)
+    with pytest.raises(LayoutFormatError, match=r"m high from foot to top at station 4\.5 m, must be at least 1\.01 m"):
+        wall_section(rejected, wall_line(WALL_LOW_RISE), wall_span(5.0, 35.0))
+
+
+def test_build_spaces_the_back_columns_closer_in_the_near_lods() -> None:
+    walls = quarry_walls(spacing=WALL_GAME_SPACING, triangles=WALL_GAME_TRIANGLES)
+
+    section = wall_section(walls, wall_line(), wall_span(0.0, 32.0, WallRun(*WALL_CREST_RUN)))
+
+    for lod, spacing in zip(section.lods, WALL_BACK_SPACINGS, strict=True):
+        behind = np.all(lod.normals[:, 2:] == 0.0, axis=1) & (lod.crest_depths == 0.0)
+        assert np.max(np.diff(np.unique(lod.uvs[behind, 0]))) == pytest.approx(spacing)
 
 
 @pytest.mark.parametrize(("rise", "start", "changes"), WALL_CREST_STEPS)
@@ -99,9 +125,31 @@ def test_build_gives_closed_lods_where_a_block_steps_back_under_the_crest(
 ) -> None:
     walls = quarry_walls(spacing=WALL_GAME_SPACING, triangles=WALL_GAME_TRIANGLES, **changes)
 
-    section = wall_section(walls, wall_line(rise, WALL_GAME_LEAN), wall_span(start, start + 20.0, WallRun(0.0, 560.0)))
+    section = wall_section(
+        walls,
+        wall_line(rise, WALL_GAME_LEAN),
+        wall_span(start, start + WALL_CREST_LENGTH, WallRun(*WALL_CREST_RUN)),
+    )
 
     assert_section(section, walls)
+    assert height_over_the_top(section.lods[0], WALL_CREST_OVERLAP) <= WALL_CREST_LIMIT
+
+
+@pytest.mark.parametrize("seed", range(WALL_CREST_SEEDS))
+def test_build_keeps_the_rock_under_the_sloping_top_for_random_walls(seed: int) -> None:
+    random = np.random.default_rng(seed)
+    walls = quarry_walls(
+        seed=int(random.integers(-(10**9), 10**9)),
+        spacing=WALL_GAME_SPACING,
+        triangles=WALL_GAME_TRIANGLES,
+        crest_noise=float(random.uniform(0.0, 1.0)),
+        crest_drop=float(random.uniform(0.1, 1.0)),
+    )
+    start = float(random.uniform(*WALL_CREST_RUN)) - WALL_CREST_LENGTH
+    line = wall_line(float(random.uniform(4.0, 20.0)), WALL_GAME_LEAN)
+    span = wall_span(max(start, 0.0), max(start, 0.0) + WALL_CREST_LENGTH, WallRun(*WALL_CREST_RUN))
+
+    assert height_over_the_top(wall_section(walls, line, span).lods[0], WALL_CREST_OVERLAP) <= WALL_CREST_LIMIT
 
 
 @pytest.mark.parametrize("seed", range(WALL_RANDOM_SEEDS))

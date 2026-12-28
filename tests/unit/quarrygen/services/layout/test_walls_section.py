@@ -13,7 +13,15 @@ from quarrygen.services.layout.quarry_layout import (
     WeatheredWall,
 )
 from quarrygen.services.layout.walls_section import WallsReader, WallsWriter
-from tests.constants.walls import WALL_DATA, WALL_FEATURE_SIZES, WALL_LIMIT_STEP, WALL_NUMBER_LIMITS, WALLS_PATH
+from tests.constants.walls import (
+    WALL_ACCEPTED_TUCKS,
+    WALL_DATA,
+    WALL_FEATURE_SIZES,
+    WALL_LIMIT_STEP,
+    WALL_NUMBER_LIMITS,
+    WALL_THIN_TUCKS,
+    WALLS_PATH,
+)
 
 
 def read(data: dict[str, Any]) -> QuarryWalls:
@@ -70,6 +78,17 @@ def test_read_rejects_a_number_past_its_limits(key: str, lowest: float, highest:
     for value in (floor - WALL_LIMIT_STEP, highest + WALL_LIMIT_STEP):
         with pytest.raises(LayoutFormatError, match=rf"^layout\.walls\.{key}: must be between"):
             read(changed((key,), value))
+
+
+@pytest.mark.parametrize(("back_depth", "end_tuck"), WALL_ACCEPTED_TUCKS)
+def test_read_takes_an_end_tuck_that_leaves_a_tenth_of_a_metre_of_rock(back_depth: float, end_tuck: float) -> None:
+    assert end_tuck == read({**WALL_DATA, "back_depth": back_depth, "end_tuck": end_tuck}).end_tuck
+
+
+@pytest.mark.parametrize(("back_depth", "end_tuck"), WALL_THIN_TUCKS)
+def test_read_rejects_an_end_tuck_that_leaves_a_paper_thin_end(back_depth: float, end_tuck: float) -> None:
+    with pytest.raises(LayoutFormatError, match=r"^layout\.walls\.end_tuck: must leave 0\.1 m of rock in front of"):
+        read({**WALL_DATA, "back_depth": back_depth, "end_tuck": end_tuck})
 
 
 @pytest.mark.parametrize("value", [0.19, 30.01, -1.0, 0.0])
