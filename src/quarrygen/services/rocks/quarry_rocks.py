@@ -29,7 +29,7 @@ from quarrygen.services.roads.road_carver import GridWindows, near_polyline
 from quarrygen.services.roads.road_footprint import SurfaceArea
 from quarrygen.services.rocks.foot_rubble import FootRubbleLayer, WallFeet
 from quarrygen.services.rocks.rock_ground import KeepOut, RockGround
-from quarrygen.services.rocks.rock_piles import RockDropper, RockPiles, RockPlacement
+from quarrygen.services.rocks.rock_piles import RockDropper, RockPiles, RockPlacement, largest_rock
 
 
 class QuarryRocks:
@@ -94,7 +94,7 @@ class QuarryRocks:
         anchors: tuple[Anchor, ...],
     ) -> RockGround:
         rocks = self.rocks()
-        reach = max(piece.size for piece in rocks.pieces) * (1.0 + rocks.scale_jitter)
+        reach = largest_rock(rocks)
         road_mask = np.zeros(heights.shape, dtype=np.bool_)
         for area in roads:
             road_mask |= area.mask

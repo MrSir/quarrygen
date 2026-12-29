@@ -300,7 +300,7 @@ Boulder and rubble piles at the toe of both faces, round chosen spoil heaps and 
 | Field | Meaning |
 |---|---|
 | `seed` | The same seed and layout give the same rocks |
-| `pieces` | List of `name` (mesh name), `size` (its longest extent in metres) and `weight` (how often it is picked) |
+| `pieces` | List of `name` (mesh name), `size` (its longest extent in metres; the centres of two rocks stay at least half their two sizes apart, and a rock without room is left out) and `weight` (how often it is picked) |
 | `clearance` | Metres every rock keeps from roads, ramps, the trail and viewpoints |
 | `area_clearance` | Metres every rock keeps from climb lanes, the start pad, the lobe hollow, course and pick-up lines and anchors |
 | `sink` | Share of its size a rock is pushed below the lowest ground under it |
@@ -311,7 +311,7 @@ Boulder and rubble piles at the toe of both faces, round chosen spoil heaps and 
 | `floor_rocks` | Single rocks scattered on the pit floor |
 | `foot_rubble` | Optional, needs `walls`. Rocks lying against the foot of the walls: `pieces` (names); `coverage`, the share (0-1) of the wall length with rubble; `stretch`, the length of one stretch of rubble plus the clean gap after it, at least 1 m; `rocks_per_metre` (0-20) inside a stretch, varied by 40 % from one stretch to the next; `depth` the rubble spreads out from the rock |
 
-A rock that would break a clearance is dropped, so a pile can hold fewer than `min` rocks. A rock's footprint radius is taken as 0.71 of its scaled size.
+A rock that would break a clearance or has no room beside its neighbours is dropped, so a pile can hold fewer than `min` rocks and a stretch of `foot_rubble` fewer than `rocks_per_metre` gives. A rock's footprint radius is taken as 0.71 of its scaled size.
 
 ## `anchors`
 
