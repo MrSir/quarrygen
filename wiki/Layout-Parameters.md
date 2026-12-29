@@ -300,13 +300,13 @@ Boulder and rubble piles at the toe of both faces, round chosen spoil heaps and 
 | Field | Meaning |
 |---|---|
 | `seed` | The same seed and layout give the same rocks |
-| `pieces` | List of `name` (mesh name), `size` (its longest extent in metres; the centres of two rocks stay at least half their two sizes apart, and a rock without room is left out) and `weight` (how often it is picked) |
+| `pieces` | List of `name` (mesh name), `size` (its longest extent in metres, at most 1000; the centres of two rocks stay at least half their two sizes apart, and a rock without room is left out) and `weight` (how often it is picked) |
 | `clearance` | Metres every rock keeps from roads, ramps, the trail and viewpoints |
 | `area_clearance` | Metres every rock keeps from climb lanes, the start pad, the lobe hollow, course and pick-up lines and anchors |
-| `sink` | Share of its size a rock is pushed below the lowest ground under it |
+| `sink` | Share of its size (0-1) a rock is pushed below the lowest ground under it |
 | `scale_jitter` | Random scale variation, a fraction below 1 |
 | `tilt_degrees` | Largest random pitch and roll, at most 45 |
-| `toe_piles` | `pieces` (the piece names a toe pile may use); `spacing` between piles along the toe; `rocks_per_pile` (`min`, `max`); `length` of a pile along the face; `standoff` from the toe line; `depth` it spreads further out |
+| `toe_piles` | `pieces` (the piece names a toe pile may use); `spacing` between piles along the toe, at least 1 m; `rocks_per_pile` (`min`, `max`); `length` of a pile along the face; `standoff` from the toe line; `depth` it spreads further out |
 | `heap_piles` | `heaps` (spoil heap names), `piles` per heap, `rocks_per_pile`, `radius` of a pile |
 | `floor_rocks` | Single rocks scattered on the pit floor |
 | `foot_rubble` | Optional, needs `walls`. Rocks lying against the foot of the walls: `pieces` (names); `coverage`, the share (0-1) of the wall length with rubble; `stretch`, the length of one stretch of rubble plus the clean gap after it, at least 1 m; `rocks_per_metre` (0-20) inside a stretch, varied by 40 % from one stretch to the next; `depth` the rubble spreads out from the rock |

@@ -1,14 +1,17 @@
 import math
 
+from quarrygen.constants import ROCK_SPACING_MIN_CELL
 from quarrygen.services.geometry.arrays import FloatArray
 
 
 class RockSpacing:
     def __init__(self, largest_size: float) -> None:
-        self._cell = largest_size
+        self._cell = max(ROCK_SPACING_MIN_CELL, largest_size)
         self._placed: dict[tuple[int, int], list[tuple[float, float, float]]] = {}
 
     def allows(self, point: FloatArray, size: float) -> bool:
+        if not all(math.isfinite(value) for value in (*point, size)):
+            return False
         column, row = self._key(point)
         return all(
             math.dist(point, (x, y)) >= (size + other) / 2.0

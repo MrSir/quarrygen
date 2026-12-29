@@ -59,7 +59,7 @@ class RockDropper:
         pitch = generator.uniform(-self._rocks.tilt_degrees, self._rocks.tilt_degrees)
         roll = generator.uniform(-self._rocks.tilt_degrees, self._rocks.tilt_degrees)
         size = piece.size * scale
-        if not self._ground.allows(point, size) or not self._spacing.allows(point, size):
+        if not self._spacing.allows(point, size) or not self._ground.allows(point, size):
             return None
         self._spacing.add(point, size)
         height = self._ground.height(point, size) - self._rocks.sink * size
