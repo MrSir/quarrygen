@@ -1,4 +1,8 @@
+import copy
 import dataclasses
+import itertools
+import math
+from collections.abc import Sequence
 from typing import Any
 
 import numpy as np
@@ -13,6 +17,7 @@ from quarrygen.services.layout.quarry_layout import (
     SpoilHeap,
     ToePiles,
 )
+from quarrygen.services.rocks.rock_piles import RockPlacement
 from tests.constants.rocks import (
     ROCK_DATA,
     ROCK_FOOT_RUBBLE,
@@ -20,11 +25,21 @@ from tests.constants.rocks import (
     ROCK_LINE_HEIGHT,
     ROCK_LINE_LENGTH,
     ROCK_LINE_Y,
+    ROCK_TOLERANCE,
 )
 
 
 def rock_data(**overrides: Any) -> dict[str, Any]:
     return {**ROCK_DATA, **overrides}
+
+
+def rock_data_with(keys: tuple[str | int, ...], value: Any) -> dict[str, Any]:
+    data = copy.deepcopy(ROCK_DATA)
+    target: Any = data
+    for key in keys[:-1]:
+        target = target[key]
+    target[keys[-1]] = value
+    return data
 
 
 def rocks(**overrides: Any) -> Rocks:
@@ -60,6 +75,20 @@ def rocks(**overrides: Any) -> Rocks:
 def foot_rubble(**overrides: Any) -> FootRubble:
     values = {**ROCK_FOOT_RUBBLE, **overrides}
     return FootRubble(**{**values, "pieces": tuple(values["pieces"])})
+
+
+def shrunk(value: Rocks, share: float) -> Rocks:
+    return dataclasses.replace(
+        value, pieces=tuple(dataclasses.replace(piece, size=piece.size * share) for piece in value.pieces)
+    )
+
+
+def assert_rocks_keep_apart(placed: Sequence[RockPlacement], value: Rocks) -> None:
+    sizes = {piece.name: piece.size for piece in value.pieces}
+    assert len(placed) > 1
+    for one, other in itertools.combinations(placed, 2):
+        least = (sizes[one.piece] * one.scale + sizes[other.piece] * other.scale) / 2.0
+        assert math.hypot(one.x - other.x, one.y - other.y) >= least - ROCK_TOLERANCE
 
 
 def spoil_heap() -> SpoilHeap:

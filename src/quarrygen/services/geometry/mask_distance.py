@@ -6,6 +6,10 @@ from quarrygen.constants import HEIGHT_GRID_SPACING
 from quarrygen.services.geometry.arrays import BoolArray, FloatArray
 
 
+def grid_steps(reach: float, spacing: float, shape: tuple[int, ...]) -> int:
+    return math.ceil(min(reach / spacing, max(shape)))
+
+
 class MaskDistance:
     def __init__(self, spacing: float = HEIGHT_GRID_SPACING) -> None:
         self._spacing = spacing
@@ -13,7 +17,7 @@ class MaskDistance:
     def evaluate(self, mask: BoolArray, reach: float) -> FloatArray:
         distances = np.where(mask, 0.0, np.inf)
         grown = np.array(mask, dtype=np.bool_)
-        for step in range(1, math.ceil(reach / self._spacing) + 1):
+        for step in range(1, grid_steps(reach, self._spacing, mask.shape) + 1):
             grown = self._dilate(grown)
             distances = np.where(grown & np.isinf(distances), step * self._spacing, distances)
         return np.asarray(distances, dtype=np.float64)
@@ -31,7 +35,7 @@ class SmoothMaskDistance:
         self._spacing = spacing
 
     def evaluate(self, mask: BoolArray, reach: float) -> FloatArray:
-        steps = math.ceil(reach / self._spacing)
+        steps = grid_steps(reach, self._spacing, mask.shape)
         squares = np.where(mask, 0.0, np.inf)
         for axis in range(mask.ndim):
             squares = self._spread(squares, axis, steps)

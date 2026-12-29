@@ -31,7 +31,10 @@ from quarrygen.constants import (
     LAYOUT_WEIGHT_KEY,
     ROCK_FOOT_MAX_DENSITY,
     ROCK_FOOT_MIN_STRETCH,
+    ROCK_MAX_SINK,
+    ROCK_MAX_SIZE,
     ROCK_TILT_LIMIT_DEGREES,
+    ROCK_TOE_MIN_SPACING,
 )
 from quarrygen.services.layout.layout_fields import LayoutFields, LayoutFormatError
 from quarrygen.services.layout.quarry_layout import FootRubble, HeapPiles, RockPiece, RockRange, Rocks, ToePiles
@@ -56,7 +59,7 @@ class RocksReader:
             pieces,
             fields.non_negative_number(LAYOUT_CLEARANCE_KEY),
             fields.non_negative_number(LAYOUT_AREA_CLEARANCE_KEY),
-            fields.non_negative_number(LAYOUT_SINK_KEY),
+            fields.number_between(LAYOUT_SINK_KEY, 0.0, ROCK_MAX_SINK),
             scale_jitter,
             tilt,
             self._toe_piles(fields.section(LAYOUT_TOE_PILES_KEY), names),
@@ -66,11 +69,17 @@ class RocksReader:
         )
 
     @staticmethod
-    def _pieces(fields: LayoutFields) -> tuple[RockPiece, ...]:
+    def _size(piece: LayoutFields) -> float:
+        size = piece.positive_number(LAYOUT_SIZE_KEY)
+        if size > ROCK_MAX_SIZE:
+            raise LayoutFormatError(piece.child_path(LAYOUT_SIZE_KEY), f"must be at most {ROCK_MAX_SIZE}, is {size}")
+        return size
+
+    def _pieces(self, fields: LayoutFields) -> tuple[RockPiece, ...]:
         pieces = tuple(
             RockPiece(
                 piece.text(LAYOUT_NAME_KEY),
-                piece.positive_number(LAYOUT_SIZE_KEY),
+                self._size(piece),
                 piece.positive_number(LAYOUT_WEIGHT_KEY),
             )
             for piece in fields.sections(LAYOUT_PIECES_KEY)
@@ -104,7 +113,7 @@ class RocksReader:
     def _toe_piles(self, fields: LayoutFields, known: tuple[str, ...]) -> ToePiles:
         return ToePiles(
             self._known_pieces(fields, known),
-            fields.positive_number(LAYOUT_SPACING_KEY),
+            fields.number_between(LAYOUT_SPACING_KEY, ROCK_TOE_MIN_SPACING, sys.float_info.max),
             self._range(fields.section(LAYOUT_ROCKS_PER_PILE_KEY)),
             fields.non_negative_number(LAYOUT_LENGTH_KEY),
             fields.non_negative_number(LAYOUT_STANDOFF_KEY),

@@ -17,8 +17,10 @@ from tests.constants.rocks import (
     ROCK_DATA,
     ROCK_FOOT_LIMITS,
     ROCK_FOOT_RUBBLE,
+    ROCK_LIMITS,
+    ROCK_NOT_FINITE,
 )
-from tests.rock_support import foot_rubble, rock_data, rocks
+from tests.rock_support import foot_rubble, rock_data, rock_data_with, rocks
 
 ROCKS_PATH = "layout.rocks"
 
@@ -139,3 +141,23 @@ def test_read_rejects_piece_weights_without_a_finite_sum() -> None:
         read(values)
 
     assert error_info.value.field_path.endswith(".pieces")
+
+
+@pytest.mark.parametrize(("keys", "field", "accepted", "refused"), ROCK_LIMITS)
+def test_read_takes_a_value_up_to_its_limit_and_no_further(
+    keys: tuple[str | int, ...], field: str, accepted: float, refused: float
+) -> None:
+    values = rock_data_with(keys, accepted)
+
+    assert values == RocksWriter().write(read(values))
+    with pytest.raises(LayoutFormatError) as error_info:
+        read(rock_data_with(keys, refused))
+    assert f"{ROCKS_PATH}.{field}" == error_info.value.field_path
+
+
+@pytest.mark.parametrize("value", [0.0, -1.0, *ROCK_NOT_FINITE, "1", None, True])
+def test_read_rejects_a_piece_size(value: Any) -> None:
+    with pytest.raises(LayoutFormatError) as error_info:
+        read(rock_data_with(("pieces", 1, "size"), value))
+
+    assert f"{ROCKS_PATH}.pieces[1].size" == error_info.value.field_path

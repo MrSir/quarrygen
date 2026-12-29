@@ -45,3 +45,10 @@ def test_ground_height_is_the_lowest_under_the_rock() -> None:
     ground = RockGround((rows * 1.0 + columns * 2.0), (), ROCK_GRID_SPACING)
 
     assert pytest.approx(10.0 * 2.0 + 20.0 - 2.0 * 1.0) == ground.height(np.array([10.0, 20.0]), 2.0)
+
+
+@pytest.mark.parametrize("clearance", [float(max(ROCK_GRID_SHAPE)), 1e12, 1.7e308])
+def test_a_huge_clearance_keeps_rocks_off_the_whole_map(clearance: float) -> None:
+    subject = keep_out(clearance)
+
+    assert not any(subject.allows(np.array([10.0, float(row)]), 1.0) for row in range(ROCK_GRID_SHAPE[0]))

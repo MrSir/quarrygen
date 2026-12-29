@@ -1,6 +1,6 @@
 import math
 import random
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass
 
 import numpy as np
@@ -16,6 +16,7 @@ from quarrygen.services.faces.face_lines import FaceLine
 from quarrygen.services.geometry.arrays import FloatArray
 from quarrygen.services.layout.quarry_layout import RockPiece, RockRange, Rocks, SpoilHeap
 from quarrygen.services.rocks.rock_ground import RockGround
+from quarrygen.services.rocks.rock_spacing import RockSpacing
 from quarrygen.services.selection.weighted_pick import pick_weighted
 
 
@@ -31,13 +32,26 @@ class RockPlacement:
     scale: float
 
 
+def largest_rock(rocks: Rocks) -> float:
+    return max(piece.size for piece in rocks.pieces) * (1.0 + rocks.scale_jitter)
+
+
 class RockDropper:
     def __init__(self, rocks: Rocks, ground: RockGround) -> None:
         self._rocks = rocks
         self._ground = ground
+        self._spacing = RockSpacing(largest_rock(rocks))
 
     def pick(self, generator: random.Random, pieces: tuple[RockPiece, ...] | None = None) -> RockPiece:
         return pick_weighted(generator, pieces or self._rocks.pieces)
+
+    def drop_largest_first(
+        self, rocks: Iterable[tuple[RockPiece, FloatArray]], generator: random.Random
+    ) -> Iterator[RockPlacement]:
+        for piece, point in sorted(rocks, key=lambda rock: -rock[0].size):
+            placement = self.drop(piece, point, generator)
+            if placement is not None:
+                yield placement
 
     def drop(self, piece: RockPiece, point: FloatArray, generator: random.Random) -> RockPlacement | None:
         scale = 1.0 + generator.uniform(-self._rocks.scale_jitter, self._rocks.scale_jitter)
@@ -45,8 +59,9 @@ class RockDropper:
         pitch = generator.uniform(-self._rocks.tilt_degrees, self._rocks.tilt_degrees)
         roll = generator.uniform(-self._rocks.tilt_degrees, self._rocks.tilt_degrees)
         size = piece.size * scale
-        if not self._ground.allows(point, size):
+        if not self._spacing.allows(point, size) or not self._ground.allows(point, size):
             return None
+        self._spacing.add(point, size)
         height = self._ground.height(point, size) - self._rocks.sink * size
         return RockPlacement(piece.name, float(point[0]), float(point[1]), height, yaw, pitch, roll, scale)
 
@@ -104,11 +119,8 @@ class RockPiles:
         point: Callable[[RockPiece], FloatArray],
         pieces: tuple[RockPiece, ...] | None = None,
     ) -> Iterator[RockPlacement]:
-        for _ in range(generator.randint(rocks.lowest, rocks.highest)):
-            piece = self._dropper.pick(generator, pieces)
-            placement = self._dropper.drop(piece, point(piece), generator)
-            if placement is not None:
-                yield placement
+        picked = [self._dropper.pick(generator, pieces) for _ in range(generator.randint(rocks.lowest, rocks.highest))]
+        yield from self._dropper.drop_largest_first([(piece, point(piece)) for piece in picked], generator)
 
     def _at_toe(self, line: FaceLine, station: float, piece: RockPiece, generator: random.Random) -> FloatArray:
         piles = self._rocks.toe_piles

@@ -34,12 +34,12 @@ class FootRubbleLayer:
     def _along(self, face: int, run: WallRun, generator: random.Random) -> Iterator[RockPlacement]:
         stations = self._stations(run, generator)
         foot = self._walls.foot(face, run, stations)
+        rocks = []
         for point, outward in zip(foot.points, foot.outward, strict=True):
             piece = self._dropper.pick(generator, self._pieces)
             out = piece.size * ROCK_FOOT_REACH_SHARE + generator.triangular(0.0, self._rubble.depth, 0.0)
-            placement = self._dropper.drop(piece, point + outward * out, generator)
-            if placement is not None:
-                yield placement
+            rocks.append((piece, point + outward * out))
+        yield from self._dropper.drop_largest_first(rocks, generator)
 
     def _stations(self, run: WallRun, generator: random.Random) -> FloatArray:
         count = max(1, round(run.length() / self._rubble.stretch))

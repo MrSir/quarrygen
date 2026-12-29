@@ -2,8 +2,14 @@ import numpy as np
 import pytest
 
 from quarrygen.services.geometry.arrays import BoolArray, FloatArray
-from quarrygen.services.geometry.mask_distance import MaskDistance, SmoothMaskDistance
-from tests.constants.features import MASK_DISTANCE_REACH, MASK_DISTANCE_SEED, MASK_DISTANCE_SHAPE
+from quarrygen.services.geometry.mask_distance import MaskDistance, SmoothMaskDistance, grid_steps
+from tests.constants.features import (
+    MASK_DISTANCE_GRID_STEPS,
+    MASK_DISTANCE_HUGE_REACH,
+    MASK_DISTANCE_REACH,
+    MASK_DISTANCE_SEED,
+    MASK_DISTANCE_SHAPE,
+)
 from tests.constants.terrain import COARSE_HEIGHT_SPACING
 
 
@@ -90,3 +96,22 @@ def test_smooth_evaluate_is_the_distance_to_the_nearest_of_random_cells(seed: in
     result = SmoothMaskDistance().evaluate(mask, float(sum(MASK_DISTANCE_SHAPE)))
 
     np.testing.assert_allclose(nearest, result)
+
+
+@pytest.mark.parametrize(("reach", "spacing", "steps"), MASK_DISTANCE_GRID_STEPS)
+def test_grid_steps_cover_the_reach_but_never_more_than_the_grid(reach: float, spacing: float, steps: int) -> None:
+    assert steps == grid_steps(reach, spacing, MASK_DISTANCE_SHAPE)
+
+
+@pytest.mark.parametrize("seed_cell", [(0, 0), MASK_DISTANCE_SEED, (6, 8)])
+@pytest.mark.parametrize("subject", [MaskDistance(0.5), SmoothMaskDistance(0.5)])
+def test_a_huge_reach_gives_the_distances_of_a_reach_of_the_whole_map(
+    subject: MaskDistance | SmoothMaskDistance, seed_cell: tuple[int, int]
+) -> None:
+    mask = np.zeros(MASK_DISTANCE_SHAPE, dtype=np.bool_)
+    mask[seed_cell] = True
+
+    result = subject.evaluate(mask, MASK_DISTANCE_HUGE_REACH)
+
+    assert bool(np.all(np.isfinite(result))) is True
+    np.testing.assert_array_equal(subject.evaluate(mask, sum(MASK_DISTANCE_SHAPE) * 0.5), result)

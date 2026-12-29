@@ -13,6 +13,7 @@ from quarrygen.services.walls.wall_runs import WallRun
 from quarrygen.services.walls.wall_surface import WallFoot
 from tests.constants.rocks import (
     ROCK_FOOT_REACH,
+    ROCK_FOOT_ROOMY_SHARE,
     ROCK_FOOT_RUBBLE,
     ROCK_FOOT_RUNS,
     ROCK_FOOT_SEEDS,
@@ -23,7 +24,7 @@ from tests.constants.rocks import (
     ROCK_LINE_Y,
     ROCK_TOLERANCE,
 )
-from tests.rock_support import foot_rubble, rocks
+from tests.rock_support import assert_rocks_keep_apart, foot_rubble, rocks, shrunk
 
 
 def straight_foot(_: int, __: WallRun, stations: FloatArray) -> WallFoot:
@@ -77,7 +78,9 @@ def test_every_stretch_holds_one_covered_part_and_a_clean_rest(
     stretch, density = ROCK_FOOT_RUBBLE["stretch"], ROCK_FOOT_RUBBLE["rocks_per_metre"]
     covered = coverage * stretch
 
-    xs = np.array([rock.x for rock in place(mocker, value=rocks(seed=seed), coverage=coverage)])
+    value = shrunk(rocks(seed=seed), ROCK_FOOT_ROOMY_SHARE)
+
+    xs = np.array([rock.x for rock in place(mocker, value=value, coverage=coverage)])
 
     for number in range(round(ROCK_FOOT_RUNS[0][1] / stretch)):
         inside = xs[(xs >= number * stretch) & (xs < (number + 1) * stretch)]
@@ -86,8 +89,31 @@ def test_every_stretch_holds_one_covered_part_and_a_clean_rest(
         assert least - 1.0 <= len(inside) <= most + 1.0
 
 
+@pytest.mark.parametrize("seed", range(ROCK_FOOT_SEEDS))
+def test_rubble_keeps_apart_and_only_leaves_out_rocks_without_room(
+    seed: int, mocker: pytest_mock.MockerFixture
+) -> None:
+    value = rocks(seed=seed)
+
+    placed = place(mocker, value=value, coverage=1.0)
+
+    assert_rocks_keep_apart(placed, value)
+    assert 0 < len(placed) < len(place(mocker, value=shrunk(value, ROCK_FOOT_ROOMY_SHARE), coverage=1.0))
+
+
+def test_rubble_places_the_largest_rocks_of_a_run_first(mocker: pytest_mock.MockerFixture) -> None:
+    sizes = {piece.name: piece.size for piece in rocks().pieces}
+
+    order = [sizes[rock.piece] for rock in place(mocker)]
+
+    assert len(set(order)) == 2
+    assert order == sorted(order, reverse=True)
+
+
 def test_full_coverage_leaves_no_gap(mocker: pytest_mock.MockerFixture) -> None:
-    xs = np.array([rock.x for rock in place(mocker, coverage=1.0)])
+    value = shrunk(rocks(), ROCK_FOOT_ROOMY_SHARE)
+
+    xs = np.array([rock.x for rock in place(mocker, value=value, coverage=1.0)])
     longest = 2.0 / (ROCK_FOOT_RUBBLE["rocks_per_metre"] * ROCK_FOOT_SPREAD[0])
 
     assert np.max(np.diff(np.sort(xs), prepend=0.0, append=ROCK_FOOT_RUNS[0][1])) <= 1.1 * longest
