@@ -26,6 +26,18 @@ FALLOFF_VALUES = (1.0, 1.0, 0.5, 0.0, 0.0)
 MASK_DISTANCE_SHAPE = (7, 9)
 MASK_DISTANCE_SEED = (3, 4)
 MASK_DISTANCE_REACH = 2.0
+MASK_DISTANCE_HUGE_REACH = 1.7e308
+MASK_DISTANCE_GRID_STEPS = (
+    (0.0, 0.5, 0),
+    (0.1, 0.5, 1),
+    (2.0, 0.5, 4),
+    (2.1, 0.5, 5),
+    (4.5, 0.5, 9),
+    (100.0, 0.5, 9),
+    (1.7e308, 1.0, 9),
+    (1.7e308, 0.5, 9),
+    (float("inf"), 1.0, 9),
+)
 POLYLINE_BETWEEN_STATIONS = ((1.0, 5.0), (0.0, 7.0), (3.0, 3.5), (4.0, 6.0))
 POLYLINE_BETWEEN_PATHS = (
     ((1.0, 0.0), (3.0, 0.0), (3.0, 2.0)),

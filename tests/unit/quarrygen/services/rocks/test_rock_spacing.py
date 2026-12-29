@@ -6,12 +6,14 @@ import pytest
 
 from quarrygen.services.rocks.rock_spacing import RockSpacing
 from tests.constants.rocks import (
+    ROCK_NOT_FINITE,
     ROCK_SPACING_CASES,
     ROCK_SPACING_HALF_WIDTH,
     ROCK_SPACING_LARGEST,
     ROCK_SPACING_POINTS,
     ROCK_SPACING_SEEDS,
     ROCK_SPACING_SHARES,
+    ROCK_TINY_SIZES,
 )
 
 
@@ -67,3 +69,38 @@ def test_room_is_the_same_as_against_every_placed_rock(seed: int) -> None:
             spacing.add(np.array([x, y]), size)
             placed.append((x, y, size))
     assert answers == {True, False}
+
+
+@pytest.mark.parametrize("size", [0.0, *ROCK_TINY_SIZES])
+def test_tiny_rocks_have_room_beside_each_other_but_not_on_a_large_one(size: float) -> None:
+    spacing = RockSpacing(size)
+
+    assert spacing.allows(np.array([0.0, 1.0]), size)
+    spacing.add(np.array([0.0, 1.0]), size)
+
+    assert spacing.allows(np.array([0.0, 1.01]), size)
+    assert not spacing.allows(np.array([0.0, 1.01]), 1.0)
+
+
+@pytest.mark.parametrize("point", [(1.7e308, 0.0), (0.0, -1.7e308), (1.7e308, -1.7e308)])
+def test_a_finite_point_far_away_has_room_once(point: tuple[float, float]) -> None:
+    spacing = RockSpacing(ROCK_SPACING_LARGEST)
+
+    assert spacing.allows(np.array(point), 1.0)
+    spacing.add(np.array(point), 1.0)
+
+    assert not spacing.allows(np.array(point), 1.0)
+    assert spacing.allows(np.array([0.0, 0.0]), 1.0)
+
+
+@pytest.mark.parametrize("crowded", [False, True])
+@pytest.mark.parametrize("value", ROCK_NOT_FINITE)
+def test_a_point_or_size_that_is_not_finite_has_no_room(value: float, crowded: bool) -> None:
+    spacing = RockSpacing(1.0)
+    if crowded:
+        spacing.add(np.array([5.0, 5.0]), 1.0)
+
+    assert not spacing.allows(np.array([value, 0.0]), 1.0)
+    assert not spacing.allows(np.array([0.0, value]), 1.0)
+    assert not spacing.allows(np.array([value, value]), 1.0)
+    assert not spacing.allows(np.array([0.0, 0.0]), value)

@@ -1,3 +1,4 @@
+import copy
 import dataclasses
 import itertools
 import math
@@ -30,6 +31,15 @@ from tests.constants.rocks import (
 
 def rock_data(**overrides: Any) -> dict[str, Any]:
     return {**ROCK_DATA, **overrides}
+
+
+def rock_data_with(keys: tuple[str | int, ...], value: Any) -> dict[str, Any]:
+    data = copy.deepcopy(ROCK_DATA)
+    target: Any = data
+    for key in keys[:-1]:
+        target = target[key]
+    target[keys[-1]] = value
+    return data
 
 
 def rocks(**overrides: Any) -> Rocks:

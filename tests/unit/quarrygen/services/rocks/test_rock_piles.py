@@ -6,23 +6,28 @@ import numpy as np
 import pytest
 
 from quarrygen.services.geometry.arrays import FloatArray
+from quarrygen.services.layout.layout_fields import LayoutFields
 from quarrygen.services.layout.quarry_layout import RockPiece, Rocks
+from quarrygen.services.layout.rocks_section import RocksReader
 from quarrygen.services.rocks.rock_ground import KeepOut, RockGround
 from quarrygen.services.rocks.rock_piles import RockDropper, RockPiles, RockPlacement, largest_rock
 from tests.constants.rocks import (
     ROCK_CROWDED_FLOOR,
+    ROCK_EXTREME_LAYOUTS,
     ROCK_FLOOR_HIGH,
     ROCK_FLOOR_LOW,
     ROCK_FLOOR_SPLIT_X,
     ROCK_GRID_SHAPE,
     ROCK_GRID_SPACING,
     ROCK_GROUND_HEIGHT,
+    ROCK_LARGEST_SIZE,
     ROCK_LINE_Y,
+    ROCK_NOT_FINITE,
     ROCK_TINY_SIZES,
     ROCK_TOLERANCE,
 )
 from tests.constants.selection import PICK_COUNT, PICK_WEIGHT_MAGNITUDES, PICK_WEIGHT_SETS
-from tests.rock_support import assert_rocks_keep_apart, rocks, spoil_heap, straight_face
+from tests.rock_support import assert_rocks_keep_apart, rock_data_with, rocks, spoil_heap, straight_face
 from tests.selection_support import assert_shares
 
 
@@ -246,3 +251,41 @@ def test_pick_gives_each_of_the_asked_pieces_its_share(weights: tuple[float, ...
     result = dropper_picks(RockDropper(rocks(), ground()), pieces)
 
     assert_shares(result, [piece.name for piece in pieces], weights)
+
+
+@pytest.mark.parametrize("value", ROCK_NOT_FINITE)
+@pytest.mark.parametrize("axis", [0, 1])
+def test_drop_gives_nothing_at_a_point_that_is_not_finite(axis: int, value: float) -> None:
+    layout = rocks()
+    point = np.array([30.0, 40.0])
+    point[axis] = value
+    mask = np.zeros(ROCK_GRID_SHAPE, dtype=np.bool_)
+
+    assert RockDropper(layout, ground(mask)).drop(layout.pieces[0], point, random.Random(3)) is None
+
+
+@pytest.mark.parametrize("seed", range(5))
+@pytest.mark.parametrize(("keys", "extreme"), ROCK_EXTREME_LAYOUTS)
+def test_every_layout_the_reader_accepts_gives_finite_rocks_that_keep_apart(
+    keys: tuple[str | int, ...], extreme: float, seed: int
+) -> None:
+    value = RocksReader().read(LayoutFields({**rock_data_with(keys, extreme), "seed": seed}, "rocks"))
+    subject = piles(value)
+    low, high = np.array(ROCK_FLOOR_LOW), np.array(ROCK_FLOOR_HIGH)
+
+    placed = (*subject.toe((straight_face(),)), *subject.heaps((spoil_heap(),)), *subject.floor(low, high, everywhere))
+
+    assert all(math.isfinite(number) for rock in placed for number in (rock.x, rock.y, rock.z, rock.scale))
+    assert_rocks_keep_apart(placed, value)
+
+
+def test_a_rock_of_the_largest_size_has_a_finite_height_and_fills_the_map() -> None:
+    piece = RockPiece("Huge", ROCK_LARGEST_SIZE, 1.0)
+    value = rocks(pieces=(piece,), sink=1.0)
+    dropper = RockDropper(value, ground())
+
+    placement = dropper.drop(piece, np.array([30.0, 40.0]), random.Random(3))
+
+    assert placement is not None
+    assert pytest.approx(ROCK_GROUND_HEIGHT - ROCK_LARGEST_SIZE * placement.scale) == placement.z
+    assert dropper.drop(piece, np.array([100.0, 100.0]), random.Random(3)) is None

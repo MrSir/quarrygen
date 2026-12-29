@@ -69,6 +69,28 @@ ROCK_SPACING_CASES: tuple[tuple[tuple[float, float], float, float], ...] = (
 ROCK_SPACING_SHARES = ((0.0, False), (0.5, False), (0.999, False), (1.001, True), (3.0, True))
 ROCK_TINY_SIZES = (0.001, 1e-307, 5e-324)
 ROCK_CROWDED_FLOOR = 400
+ROCK_LARGEST_SIZE = 1000.0
+ROCK_NOT_FINITE = (float("nan"), float("inf"), float("-inf"))
+ROCK_LIMITS: tuple[tuple[tuple[str | int, ...], str, float, float], ...] = (
+    (("pieces", 0, "size"), "pieces[0].size", 1000.0, 1000.1),
+    (("pieces", 2, "size"), "pieces[2].size", 1000.0, 1.7e308),
+    (("sink",), "sink", 1.0, 1.01),
+    (("sink",), "sink", 0.0, -0.01),
+    (("toe_piles", "spacing"), "toe_piles.spacing", 1.0, 0.99),
+    (("toe_piles", "spacing"), "toe_piles.spacing", 1.7e308, 5e-324),
+)
+ROCK_EXTREME_LAYOUTS: tuple[tuple[tuple[str | int, ...], float], ...] = (
+    (("pieces", 0, "size"), 5e-324),
+    (("sink",), 0.0),
+    (("sink",), 1.0),
+    (("toe_piles", "spacing"), 1.0),
+    (("toe_piles", "length"), 0.0),
+    (("toe_piles", "length"), 1.7e308),
+    (("toe_piles", "standoff"), 1.7e308),
+    (("toe_piles", "depth"), 1.7e308),
+    (("heap_piles", "radius"), 0.0),
+    (("heap_piles", "radius"), 1.7e308),
+)
 ROCK_FOOT_LIMITS: tuple[tuple[str, float, float], ...] = (
     ("coverage", 0.0, 1.0),
     ("stretch", 1.0, 1.7e308),
@@ -98,6 +120,7 @@ ROCK_BAD_VALUES: tuple[tuple[str, Any], ...] = (
     ("clearance", -1.0),
     ("area_clearance", -0.5),
     ("sink", -0.1),
+    *(("sink", value) for value in (float("nan"), float("inf"), float("-inf"), "1", None, True)),
     ("scale_jitter", 1.0),
     ("scale_jitter", -0.1),
     ("tilt_degrees", 46.0),
@@ -107,6 +130,7 @@ ROCK_BAD_VALUES: tuple[tuple[str, Any], ...] = (
 )
 ROCK_BAD_NESTED: tuple[tuple[str, str, Any], ...] = (
     ("toe_piles", "spacing", 0.0),
+    *(("toe_piles", "spacing", value) for value in (float("nan"), float("inf"), float("-inf"), "1", None, True)),
     ("toe_piles", "pieces", ["Huge"]),
     ("toe_piles", "length", -1.0),
     ("toe_piles", "standoff", -1.0),
