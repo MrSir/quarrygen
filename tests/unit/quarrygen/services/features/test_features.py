@@ -12,10 +12,11 @@ from quarrygen.services.layout.quarry_layout import (
     Climbs,
     Features,
     QuarryLayout,
+    RubbleSlope,
 )
 from quarrygen.services.roads.road_footprint import SurfaceArea
 from tests.constants.build import SHAPE
-from tests.constants.features import FEATURES
+from tests.constants.features import FEATURES, RUBBLE_TEST
 from tests.constants.roads import ROAD_SURFACES
 from tests.constants.terrain import COARSE_HEIGHT_SPACING
 
@@ -176,6 +177,9 @@ def test_feature_set_wires_the_builder_on_the_pit_terrain(
         patched["MaskDistance"].return_value,
         expected_spacing,
         (),
+        (),
+        (),
+        (),
     )
     assert patched["FeatureSetBuilder"].return_value.build.return_value == result
 
@@ -197,6 +201,34 @@ def test_feature_set_gaps_the_berms_over_every_road_area(
     np.testing.assert_array_equal(
         first.mask | second.mask, patched["FeatureSetBuilder"].return_value.build.call_args.args[0]
     )
+
+
+def test_feature_set_surveys_every_rubble_slope_on_the_pit_terrain(
+    features_layout: QuarryLayout, features: Features, mocker: pytest_mock.MockerFixture
+) -> None:
+    patched = {
+        name: mocker.patch(f"{FEATURES}.{name}")
+        for name in (
+            "pit_height_field",
+            "sample_outline",
+            "NormalLines",
+            "FaceTopEdge",
+            "FeatureSetBuilder",
+            "ClimbLaneSurveyor",
+            "RubbleSlopeSurveyor",
+        )
+    }
+    patched["RubbleSlopeSurveyor"].return_value.survey.side_effect = lambda slope: ("surveyed", slope)
+    slopes = (RubbleSlope(*RUBBLE_TEST), dataclasses.replace(RubbleSlope(*RUBBLE_TEST), name="second"))
+
+    feature_set(
+        dataclasses.replace(features_layout, features=dataclasses.replace(features, rubble_slopes=slopes)), (), SHAPE
+    )
+
+    terrain = patched["pit_height_field"].return_value
+    patched["ClimbLaneSurveyor"].assert_called_once_with(terrain, patched["NormalLines"].return_value)
+    patched["RubbleSlopeSurveyor"].assert_called_once_with(terrain, patched["ClimbLaneSurveyor"].return_value)
+    assert tuple(("surveyed", slope) for slope in slopes) == patched["FeatureSetBuilder"].call_args.args[8]
 
 
 def test_apply_with_road_areas_builds_the_features_on_them(

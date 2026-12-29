@@ -20,7 +20,7 @@ Sections, each optional on its own, each building on the ones above it:
 | `map`, `outline` | Map size; the rim outline, a closed centripetal Catmull-Rom spline through the points |
 | `terrace`, `hillside`, `edge_noise` | The bare pit's heights from the signed distance |
 | `roads` | Rim road, entrance road, shelf loop, two ramps and their links, carved in |
-| `features` | Berms, lobe hollow, scree collapse, spoil heaps, start pad, outer berm |
+| `features` | Berms, lobe hollow, scree collapse, spoil heaps, start pad, rubble slopes, outer berm |
 | `climbs` | Straight climb lanes up one or both faces at a set grade |
 | `surfaces` | The engine's surface names and the default surface per terrace zone |
 | `forest` | Forest mask clearances, the trail and the viewpoints |
@@ -39,6 +39,7 @@ From the quarrygen folder run `poetry run quarrygen <command>`. From another fol
 
 - `outline <layout.json> [--spacing <metres>]`: the outline's control point count, segment count, length, area, bounding box and margins to the map edges. Use it after every outline change.
 - `build <layout.json> <build.json>`: runs the whole layout and writes the build file (README, Build file). Needs every section; about a minute for a 1 km map. A layout error, or an area start on ground steeper than `anchors.start_max_slope`, prints `error: ...` and exits with 1.
+- `walls <layout.json> <output folder>`: builds the closed wall sections of both faces from the `walls` section, one JSON file each with 4 LODs (LOD0 also serves as the collision mesh), with gaps at ramps, climb lanes, rubble slopes and the scree collapse.
 
 From Python, `quarrygen.services.build.quarry_build.build(layout)` returns the same `QuarryBuild`, and `quarrygen.services.build.build_file.to_json` / `load_build` write and read it.
 

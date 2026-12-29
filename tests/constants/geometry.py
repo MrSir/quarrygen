@@ -31,3 +31,4 @@ BENT_PATH_POINTS = ((0.0, 0.0), (0.0, 0.0), (1.5, 0.0), (3.0, 0.0), (3.0, 2.0), 
 BUMP_VALUES = (0.0, 0.0, 3.0, 0.0, 0.0)
 SPIKE_VALUES = (1.0, 0.0, 4.0, 0.0, 2.0, 5.0)
 SMOOTHING_WINDOWS = (3, 5, 9, 21)
+WHOLE_GRID_REACH = 10000.0

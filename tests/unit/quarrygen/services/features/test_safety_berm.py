@@ -2,10 +2,12 @@ import math
 from typing import Any
 
 import numpy as np
+import pytest
 import pytest_mock
 
-from quarrygen.services.features.safety_berm import BermGaps, SafetyBermFeature
-from quarrygen.services.geometry.arrays import FloatArray
+from quarrygen.services.features.safety_berm import BermGaps, RampGaps, SafetyBermFeature
+from quarrygen.services.geometry.arrays import BoolArray, FloatArray
+from quarrygen.services.geometry.mask_distance import SmoothMaskDistance
 from quarrygen.services.layout.quarry_layout import SafetyBerm
 from quarrygen.services.profile.terrace_profile import EdgeDepths
 from quarrygen.services.roads.road_carver import GridWindows
@@ -40,9 +42,26 @@ def outline() -> FloatArray:
     return np.array([[0.0, 0.0], [columns - 1.0, rows - 1.0]])
 
 
-def feature(mocker: pytest_mock.MockerFixture, gaps: FloatArray | None = None) -> tuple[SafetyBermFeature, Any]:
+def ramp_gaps(ramps: BoolArray) -> RampGaps:
+    return RampGaps(ramps, BERM.ramp_taper, BERM.height, SmoothMaskDistance())
+
+
+def no_ramps() -> BoolArray:
+    return np.zeros(FEATURE_GRID_SHAPE, dtype=np.bool_)
+
+
+def ramp_on_the_first_rows() -> BoolArray:
+    ramps = no_ramps()
+    ramps[:BERM_GAP_ROWS] = True
+    return ramps
+
+
+def feature(
+    mocker: pytest_mock.MockerFixture, gaps: FloatArray | None = None, ramps: BoolArray | None = None
+) -> tuple[SafetyBermFeature, Any]:
     edges = mocker.MagicMock()
     edges.edge_depths.side_effect = straight_edges
+    edges.evaluate.side_effect = lambda points: np.full(points.shape[:-1], FEATURE_SHELF_HEIGHT)
     return (
         SafetyBermFeature(
             BERM,
@@ -50,6 +69,7 @@ def feature(mocker: pytest_mock.MockerFixture, gaps: FloatArray | None = None) -
             outline(),
             1.0,
             np.ones(FEATURE_GRID_SHAPE) if gaps is None else gaps,
+            ramp_gaps(no_ramps() if ramps is None else ramps),
             GridWindows(FEATURE_GRID_SHAPE),
         ),
         edges,
@@ -156,6 +176,28 @@ def test_apply_leaves_no_berm_where_the_gap_factor_is_zero(mocker: pytest_mock.M
     assert bool(np.any(result.areas[0].mask[:BERM_GAP_ROWS])) is False
 
 
+def test_apply_fades_the_berm_out_beside_a_ramp_at_ground_level_over_the_ramp_taper(
+    mocker: pytest_mock.MockerFixture,
+) -> None:
+    result = feature(mocker, None, ramp_on_the_first_rows())[0].apply(shelf())
+
+    rises = result.heights[:, RIM_PEAK_COLUMN] - FEATURE_SHELF_HEIGHT
+    steps = np.maximum(np.arange(FEATURE_GRID_SHAPE[0]) - (BERM_GAP_ROWS - 1), 0) / BERM.ramp_taper
+    expected = BERM.height * 0.5 * (1.0 - np.cos(np.pi * np.minimum(steps, 1.0)))
+    np.testing.assert_allclose(expected, rises, atol=FLOAT_TOLERANCE)
+
+
+@pytest.mark.parametrize("cut", [-1.01 * BERM.height, 1.01 * BERM.height])
+def test_apply_keeps_the_berm_where_the_ramp_runs_below_or_above_the_ground(
+    cut: float, mocker: pytest_mock.MockerFixture
+) -> None:
+    ground = shelf() + cut
+
+    result = feature(mocker, None, ramp_on_the_first_rows())[0].apply(ground)
+
+    np.testing.assert_allclose(BERM.height, (result.heights - ground)[:, RIM_PEAK_COLUMN], atol=FLOAT_TOLERANCE)
+
+
 def test_apply_scales_the_berm_by_the_gap_factor(mocker: pytest_mock.MockerFixture) -> None:
     gaps = np.full(FEATURE_GRID_SHAPE, 0.25)
 
@@ -166,9 +208,11 @@ def test_apply_scales_the_berm_by_the_gap_factor(mocker: pytest_mock.MockerFixtu
     )
 
 
-def test_apply_returns_the_berm_area(mocker: pytest_mock.MockerFixture) -> None:
+def test_apply_returns_the_berm_area_on_the_flat_side_of_each_edge(mocker: pytest_mock.MockerFixture) -> None:
     columns = np.arange(FEATURE_GRID_SHAPE[1])
-    on_berm = (np.abs(columns - RIM_PEAK_COLUMN) < HALF_WIDTH) | (np.abs(columns - LIP_PEAK_COLUMN) < HALF_WIDTH)
+    on_rim = (np.abs(columns - RIM_PEAK_COLUMN) < HALF_WIDTH) & (columns <= BERM_RIM_EDGE_X)
+    on_lip = (np.abs(columns - LIP_PEAK_COLUMN) < HALF_WIDTH) & (columns <= BERM_LIP_EDGE_X)
+    on_berm = on_rim | on_lip
     expected = np.repeat(on_berm[np.newaxis, :], FEATURE_GRID_SHAPE[0], axis=0)
     expected[:BERM_GAP_ROWS] = False
 

@@ -110,6 +110,12 @@ class LayoutFields:
             raise LayoutFormatError(path, "must be a non-empty string")
         return value
 
+    def optional_number(self, key: str, default: float) -> float:
+        return self.number(key) if self.has(key) else default
+
+    def optional_non_negative_number(self, key: str, default: float) -> float:
+        return self.non_negative_number(key) if self.has(key) else default
+
     def number_strictly_between(self, key: str, lowest: float, highest: float) -> float:
         value = self.number(key)
         if not lowest < value < highest:
@@ -122,6 +128,12 @@ class LayoutFields:
         value = self._required(key, int, "a whole number")
         if isinstance(value, bool):
             raise LayoutFormatError(self.child_path(key), "must be a whole number")
+        return value
+
+    def number_between(self, key: str, lowest: float, highest: float) -> float:
+        value = self.number(key)
+        if not lowest <= value <= highest:
+            raise LayoutFormatError(self.child_path(key), f"must be between {lowest} and {highest}, is {value}")
         return value
 
     def positive_pair(self, key: str) -> Point2:

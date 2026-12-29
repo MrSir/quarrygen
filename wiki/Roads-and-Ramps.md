@@ -8,7 +8,7 @@ The road network is laid out on the bare pit heights and then carved into them. 
 |---|---|---|---|
 | Rim road | `rim_road` | Closed loop, `rim_road.offset` metres outside the outline everywhere | Follows the ground, smoothed over `smoothing_length` |
 | Entrance road | `entrance_road` | From its first point through the others, then to the nearest point of the rim road's centreline | Follows the ground, smoothed over `smoothing_length` |
-| Shelf loop | `shelf_loop` | Closed loop along the middle of the shelf | Level, at the shelf height |
+| Shelf loop | `shelf_loop` | Closed loop along the middle of the shelf, moved by `shelf_loop.offset` and `detours` | Level, at the shelf height |
 | Entrance ramp | `entrance_ramp` | Down the upper face, from the rim to the shelf | Falls at the ramp's `grade` |
 | Floor ramp | `floor_ramp` | Down the lower face, from the shelf to the floor | Falls at the ramp's `grade` |
 | Entrance ramp top link | `entrance_ramp_top_link` | Joins the rim road to the entrance ramp's top | Straight grade between the two |
@@ -41,6 +41,16 @@ Each link is `link_length` long and as wide as its ramp. It runs along the wall 
 - The **top link** runs back along the wall from the ramp's top to the road above (the rim road for the entrance ramp, the shelf loop for the floor ramp).
 - The **foot link** runs on past the entrance ramp's foot to the shelf loop.
 
+### Benches
+
+With `roads.ramp_bench`, a ramp and its links are carved together as one bench: the road, a verge on the wall side and a verge on the open side. Three things follow the bench's edges:
+
+- **Walls.** A ramp crosses its face, so the cut above it grows from nothing to the full height while the fill below it shrinks. The face's line therefore becomes one open line that passes the ramp twice: it starts as the cut wall at the ramp's top, goes round the pit and ends as the wall below the ramp. Walls lower than 1 m are left out.
+- **Safety berm.** It stands behind the cut edge instead of the bare one, and fades in from the point where the cut is 1 m deep.
+- **Surface.** The verges get the ramp's surface.
+
+The bends where a bench leaves the face must be wide enough for the relief of the walls. If `quarrygen walls` says that a wall folds over itself, raise `link_length`.
+
 ## Carving
 
 Every road has a centreline, a width, a surface and a height along its centreline. Carving a road changes the heights near it in three bands:
@@ -55,9 +65,11 @@ Every road has a centreline, a width, a surface and a height along its centrelin
 
 - **Road.** Level side to side apart from a crown: the surface falls at `crossfall` from the centreline to each edge.
 - **Shoulder.** Beyond each edge, the ground blends back to the terrain over `shoulder.width`. A linear blend takes up a small step at the edge (at most 5 % of the shoulder width).
-- **Batter.** Whatever the blend can't take up is taken up by a cut or fill slope at `shoulder.slope`, never steeper than that or than the terrain beside it. So a road along a face sits in a cut on its uphill side and on a fill on its downhill side.
+- **Batter.** Whatever the blend can't take up is taken up by a cut or fill slope at `shoulder.slope`, never steeper than that or than the terrain beside it. Where the ground rises beside the road, `shoulder.cut_slope` replaces that slope if it is given, so a road can run beside a steep wall without flattening it. `shelf_loop.fill_slope` does the same for the ground that falls beside the shelf loop: without it, a loop close to the lip of a steep wall leaves a bank of fill standing against that wall. So a road along a face sits in a cut on its uphill side and on a fill on its downhill side.
 
 Roads are carved in this order: entrance road, rim road, shelf loop, the links, then the ramps. Once a road is carved, its footprint is **protected**: a later road's shoulders and batters leave it alone, though the later road's own surface still wins where the two overlap. That is how junctions stay clean: the rim road isn't dug up by the entrance road's shoulders, and a link meets the road above it without a step.
+
+Where a later road's batter would reach a protected road, it steepens before it gets there: next to that road the changed ground is at most as steep as the later road's steepest cut or fill slope, so the batter meets the road's edge without a sheer drop. If the two roads are too close for that slope, the remaining step stands at the later road's edge.
 
 ## Surface areas
 

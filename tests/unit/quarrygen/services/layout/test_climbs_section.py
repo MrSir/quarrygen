@@ -49,6 +49,12 @@ def test_read_accepts_a_negative_foot_offset(climbs_data: dict[str, Any]) -> Non
         ("name", "", "name: must not be empty"),
         ("surface", "", "surface: must not be empty"),
         ("angle_degrees", "north", "angle_degrees: must be a number"),
+        ("foot_radius", -1.0, "foot_radius: must be at least 0, is -1.0"),
+        ("crest_radius", -1.0, "crest_radius: must be at least 0, is -1.0"),
+        ("foot_radius", float("nan"), "foot_radius: must be finite"),
+        ("crest_radius", float("inf"), "crest_radius: must be finite"),
+        ("bank_slope", 0.0, "bank_slope: must be greater than 0, is 0.0"),
+        ("bank_slope", None, "bank_slope: must be a number"),
         ("faces", [], "faces: needs at least 1 face"),
         ("faces", {}, "faces: must be a list"),
     ],
@@ -134,6 +140,24 @@ def test_read_rejects_missing_lanes(climbs_data: dict[str, Any]) -> None:
         read(climbs_data)
 
     assert f"{CLIMBS_PATH}.lanes: missing" == str(error_info.value)
+
+
+def test_read_takes_straight_unbanked_lanes_by_default(climbs_data: dict[str, Any]) -> None:
+    lane = read(climbs_data).lanes[0]
+
+    assert (0.0, 0.0, None) == (lane.foot_radius, lane.crest_radius, lane.bank_slope)
+
+
+@pytest.mark.parametrize("values", [(30.0, 11.0, 0.9), (0.0, 11.0, 0.9), (30.0, 0.0, 0.9)])
+def test_the_radii_and_the_bank_slope_round_trip(
+    values: tuple[float, float, float], climbs_data: dict[str, Any]
+) -> None:
+    climbs_data["lanes"][0].update(zip(("foot_radius", "crest_radius", "bank_slope"), values, strict=True))
+    climbs = read(climbs_data)
+    lane = climbs.lanes[0]
+
+    assert values == (lane.foot_radius, lane.crest_radius, lane.bank_slope)
+    assert climbs == read(ClimbsWriter().write(climbs))
 
 
 def test_write(climbs_data: dict[str, Any], climbs: Climbs) -> None:

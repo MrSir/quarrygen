@@ -1,3 +1,4 @@
+import math
 from typing import Any
 
 import pytest
@@ -338,3 +339,26 @@ def test_number_strictly_between_errors(value: Any, problem: str) -> None:
         LayoutFields({"grade": value}, LAYOUT_ROOT_NAME).number_strictly_between("grade", 0.0, 1.0)
 
     assert f"layout.grade: {problem}" == str(error_info.value)
+
+
+@pytest.mark.parametrize("method", ["optional_number", "optional_non_negative_number"])
+def test_optional_numbers_take_the_default_only_when_the_key_is_missing(method: str) -> None:
+    fields = LayoutFields({"present": 0}, "layout")
+
+    assert (0.0, 7.0) == (getattr(fields, method)("present", 7.0), getattr(fields, method)("absent", 7.0))
+
+
+@pytest.mark.parametrize(
+    ("method", "value", "message"),
+    [
+        ("optional_number", None, "layout.key: must be a number"),
+        ("optional_number", math.inf, "layout.key: must be finite"),
+        ("optional_non_negative_number", -0.1, "layout.key: must be at least 0, is -0.1"),
+        ("optional_non_negative_number", math.nan, "layout.key: must be finite"),
+    ],
+)
+def test_optional_numbers_reject_bad_values(method: str, value: Any, message: str) -> None:
+    with pytest.raises(LayoutFormatError) as error_info:
+        getattr(LayoutFields({"key": value}, "layout"), method)("key", 1.0)
+
+    assert message == str(error_info.value)

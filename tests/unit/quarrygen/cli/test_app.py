@@ -179,3 +179,34 @@ def test_build_requires_a_layout_and_an_output(
 
     assert CLI_USAGE_EXIT_CODE == result.exit_code
     load_layout.assert_not_called()
+
+
+def test_walls_writes_every_section_into_a_new_folder(
+    runner: CliRunner, tmp_path: Path, mocker: pytest_mock.MockerFixture
+) -> None:
+    load_layout = mocker.patch(f"{APP}.load_layout")
+    wall_sections = mocker.patch(f"{APP}.wall_sections", return_value=iter(("first", "second")))
+    writer = mocker.patch(f"{APP}.WallFileWriter")
+    writer.return_value.write.side_effect = lambda section, folder: folder / f"{section}.json"
+    output = tmp_path / "new" / "walls"
+
+    result = runner.invoke(app, ["walls", str(tmp_path), str(output)])
+
+    assert 0 == result.exit_code
+    assert f"wrote {output / 'first.json'}\nwrote {output / 'second.json'}\n" == result.stdout
+    assert output.is_dir() is True
+    load_layout.assert_called_once_with(tmp_path)
+    wall_sections.assert_called_once_with(load_layout.return_value)
+
+
+@pytest.mark.parametrize("error", [LayoutFormatError("layout.walls", "missing"), FileNotFoundError(CLI_LOAD_PROBLEM)])
+def test_walls_reports_errors(
+    error: Exception, runner: CliRunner, tmp_path: Path, mocker: pytest_mock.MockerFixture
+) -> None:
+    load_layout = mocker.patch(f"{APP}.load_layout")
+    wall_sections = mocker.patch(f"{APP}.wall_sections", side_effect=error)
+
+    result = runner.invoke(app, ["walls", str(tmp_path), str(tmp_path)])
+
+    assert (ERROR_EXIT_CODE, f"error: {error}\n") == (result.exit_code, result.stderr)
+    wall_sections.assert_called_once_with(load_layout.return_value)

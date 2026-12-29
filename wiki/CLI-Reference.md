@@ -1,10 +1,11 @@
 # CLI Reference
 
-quarrygen has two commands:
+quarrygen has four commands:
 
 ```
 quarrygen outline <layout.json> [--spacing <metres>]
 quarrygen build <layout.json> <build.json>
+quarrygen walls <layout.json> <output folder>
 ```
 
 Run them through Poetry: `poetry run quarrygen …` from the quarrygen folder, or `poetry -P <quarrygen folder> run quarrygen …` from anywhere else. `quarrygen --help` and `quarrygen <command> --help` print the usage.
@@ -77,6 +78,15 @@ Before it writes anything, `build` also checks that every climb lane start and e
 ```
 error: anchor main_climb_start: ground slope <slope> is steeper than start_max_slope 0.05
 ```
+
+## `walls`
+
+Builds the wall sections of both faces from the layout's `walls` section and writes one JSON file per section, named after it, with 4 LODs. LOD0 also serves as the collision mesh.
+
+| Argument | Meaning |
+|---|---|
+| `layout` | The layout JSON file. It needs a `walls` section. |
+| `output` | The folder to write to. It is created if it doesn't exist. |
 
 ## Paths
 

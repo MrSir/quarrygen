@@ -23,6 +23,13 @@ ROCK_DATA: dict[str, Any] = {
     "heap_piles": {"heaps": ["west_heap"], "piles": 4, "rocks_per_pile": {"min": 3, "max": 5}, "radius": 2.5},
     "floor_rocks": 12,
 }
+ROCK_FOOT_RUBBLE: dict[str, Any] = {
+    "pieces": ["Small", "Medium"],
+    "coverage": 0.6,
+    "stretch": 20.0,
+    "rocks_per_metre": 3.0,
+    "depth": 2.5,
+}
 ROCK_HEAP: dict[str, Any] = {
     "name": "west_heap",
     "centre": (60.0, 60.0),
@@ -41,6 +48,33 @@ ROCK_FLOOR_HIGH = (100.0, 110.0)
 ROCK_FLOOR_SPLIT_X = 60.0
 ROCK_ROAD_ROW = 60
 ROCK_TOLERANCE = 1e-9
+ROCK_FOOT_SEEDS = 40
+ROCK_FOOT_RUNS = ((0.0, 100.0), (10.0, 35.0), (4.0, 5.0))
+ROCK_FOOT_REACH = 0.3
+ROCK_FOOT_SPREAD = (0.6, 1.4)
+ROCK_FOOT_LIMITS: tuple[tuple[str, float, float], ...] = (
+    ("coverage", 0.0, 1.0),
+    ("stretch", 1.0, 1.7e308),
+    ("rocks_per_metre", 0.0, 20.0),
+    ("depth", 0.0, 1.7e308),
+)
+ROCK_BAD_FOOT_RUBBLE: tuple[tuple[str, Any], ...] = (
+    ("pieces", []),
+    ("pieces", ["Huge"]),
+    ("pieces", "Small"),
+    ("coverage", -0.01),
+    ("coverage", 1.01),
+    ("stretch", 0.99),
+    ("stretch", 0.0),
+    ("rocks_per_metre", -0.01),
+    ("rocks_per_metre", 20.01),
+    ("depth", -0.01),
+    *(
+        (key, value)
+        for key in ("coverage", "stretch", "rocks_per_metre", "depth")
+        for value in (float("nan"), float("inf"), float("-inf"), "1", None, True)
+    ),
+)
 ROCK_BAD_VALUES: tuple[tuple[str, Any], ...] = (
     ("seed", 1.5),
     ("pieces", []),

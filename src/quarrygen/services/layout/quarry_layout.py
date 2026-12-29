@@ -25,6 +25,7 @@ class PlayableBounds:
 class WideSpot:
     angle_degrees: float
     spread_degrees: float
+    extra_width: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -84,6 +85,10 @@ class RoadSurfaces:
 class Shoulder:
     width: float
     slope: float
+    cut_slope: float | None = None
+
+    def steepest_cut(self) -> float:
+        return self.slope if self.cut_slope is None else self.cut_slope
 
 
 @dataclass(frozen=True)
@@ -99,8 +104,18 @@ class EntranceRoad:
 
 
 @dataclass(frozen=True)
+class RoadDetour:
+    angle_degrees: float
+    spread_degrees: float
+    offset: float
+
+
+@dataclass(frozen=True)
 class ShelfLoop:
     width: float
+    offset: float = 0.0
+    detours: tuple[RoadDetour, ...] = ()
+    fill_slope: float | None = None
 
 
 @dataclass(frozen=True)
@@ -110,6 +125,13 @@ class Ramp:
     start_angle_degrees: float
     clockwise: bool
     face_offset: float
+
+
+@dataclass(frozen=True)
+class RampBench:
+    wall_verge: float
+    edge_verge: float
+    fill_slope: float
 
 
 @dataclass(frozen=True)
@@ -124,6 +146,7 @@ class Roads:
     shelf_loop: ShelfLoop
     entrance_ramp: Ramp
     floor_ramp: Ramp
+    ramp_bench: RampBench | None = None
 
 
 @dataclass(frozen=True)
@@ -135,6 +158,7 @@ class SafetyBerm:
     lip_offset: float
     gap_taper: float
     surface: str
+    ramp_taper: float
 
     def edge_offset(self, face: int) -> float:
         return (self.rim_offset, self.lip_offset)[face]
@@ -204,6 +228,22 @@ class OuterBerm:
 
 
 @dataclass(frozen=True)
+class RubbleSlope:
+    name: str
+    angle_degrees: float
+    face: int
+    edge_offset: float
+    slope: float
+    width: float
+    foot_radius: float
+    crest_radius: float
+    bank_slope: float
+    berm_height: float
+    berm_width: float
+    surface: str
+
+
+@dataclass(frozen=True)
 class Features:
     safety_berm: SafetyBerm
     lobe_hollow: LobeHollow
@@ -211,6 +251,7 @@ class Features:
     spoil_heaps: SpoilHeaps
     start_pad: StartPad
     outer_berm: OuterBerm
+    rubble_slopes: tuple[RubbleSlope, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -230,6 +271,9 @@ class ClimbLane:
     run_out: float
     run_in: float
     surface: str
+    foot_radius: float = 0.0
+    crest_radius: float = 0.0
+    bank_slope: float | None = None
 
 
 @dataclass(frozen=True)
@@ -249,36 +293,6 @@ class SurfaceZones:
 class Surfaces:
     names: tuple[str, ...]
     zones: SurfaceZones
-
-
-@dataclass(frozen=True)
-class FacePiece:
-    name: str
-    weight: float
-
-
-@dataclass(frozen=True)
-class CutFaces:
-    seed: int
-    straight_pieces: tuple[FacePiece, ...]
-    in_corner_piece: str
-    out_corner_piece: str
-    piece_width: float
-    piece_height: float
-    overlap: float
-    toe_standoff: float
-    lip_standoff: float
-    sink: float
-    tuck: float
-    bottom_setback: float
-    max_hover: float
-    clearance: float
-    corner_threshold_degrees: float
-    yaw_jitter_degrees: float
-    lean_jitter_degrees: float
-    scale_jitter: float
-    toe_wall_height: float = 0.0
-    toe_wall_standoff: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -313,6 +327,15 @@ class HeapPiles:
 
 
 @dataclass(frozen=True)
+class FootRubble:
+    pieces: tuple[str, ...]
+    coverage: float
+    stretch: float
+    rocks_per_metre: float
+    depth: float
+
+
+@dataclass(frozen=True)
 class Rocks:
     seed: int
     pieces: tuple[RockPiece, ...]
@@ -324,6 +347,7 @@ class Rocks:
     toe_piles: ToePiles
     heap_piles: HeapPiles
     floor_rocks: int
+    foot_rubble: FootRubble | None = None
 
 
 @dataclass(frozen=True)
@@ -409,6 +433,56 @@ class Anchors:
 
 
 @dataclass(frozen=True)
+class BlastedWall:
+    bed_height: float
+    block_width: float
+    facet_size: float
+
+
+@dataclass(frozen=True)
+class SawnWall:
+    step_height: float
+    block_width: float
+
+
+@dataclass(frozen=True)
+class WeatheredWall:
+    lump_size: float
+
+
+@dataclass(frozen=True)
+class WallZone:
+    style: str
+    face: int
+    angle_degrees: float
+    length: float
+
+
+@dataclass(frozen=True)
+class QuarryWalls:
+    seed: int
+    section_length: float
+    spacing: float
+    stand_off: float
+    back_depth: float
+    foot_depth: float
+    crest_noise: float
+    crest_drop: float
+    crest_break: float
+    crest_block: float
+    clearance: float
+    end_taper: float
+    end_tuck: float
+    triangles: tuple[int, ...]
+    depth: float
+    blasted: BlastedWall
+    sawn: SawnWall
+    weathered: WeatheredWall
+    style_blend: float
+    zones: tuple[WallZone, ...]
+
+
+@dataclass(frozen=True)
 class QuarryLayout:
     map_size: MapSize
     outline: tuple[Point2, ...]
@@ -422,5 +496,5 @@ class QuarryLayout:
     forest: Forest | None = None
     anchors: Anchors | None = None
     playable_bounds: PlayableBounds | None = None
-    cut_faces: CutFaces | None = None
     rocks: Rocks | None = None
+    walls: QuarryWalls | None = None

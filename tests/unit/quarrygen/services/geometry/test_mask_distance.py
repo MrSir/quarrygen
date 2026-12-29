@@ -2,7 +2,7 @@ import numpy as np
 import pytest
 
 from quarrygen.services.geometry.arrays import BoolArray, FloatArray
-from quarrygen.services.geometry.mask_distance import MaskDistance
+from quarrygen.services.geometry.mask_distance import MaskDistance, SmoothMaskDistance
 from tests.constants.features import MASK_DISTANCE_REACH, MASK_DISTANCE_SEED, MASK_DISTANCE_SHAPE
 from tests.constants.terrain import COARSE_HEIGHT_SPACING
 
@@ -57,3 +57,36 @@ def test_evaluate_leaves_the_mask_unchanged() -> None:
     MaskDistance().evaluate(mask, MASK_DISTANCE_REACH)
 
     np.testing.assert_array_equal(seeded_mask(), mask)
+
+
+def straight_steps() -> FloatArray:
+    rows, columns = np.indices(MASK_DISTANCE_SHAPE)
+    return np.asarray(np.hypot(rows - MASK_DISTANCE_SEED[0], columns - MASK_DISTANCE_SEED[1]), dtype=np.float64)
+
+
+@pytest.mark.parametrize("spacing", [0.5, 1.0, COARSE_HEIGHT_SPACING])
+def test_smooth_evaluate_gives_the_straight_distance_everywhere_within_reach(spacing: float) -> None:
+    within = straight_steps() <= MASK_DISTANCE_REACH
+
+    result = SmoothMaskDistance(spacing).evaluate(seeded_mask(), MASK_DISTANCE_REACH * spacing)
+
+    np.testing.assert_allclose((straight_steps() * spacing)[within], result[within])
+    assert bool(np.all(result[~within] > MASK_DISTANCE_REACH * spacing)) is True
+
+
+def test_smooth_evaluate_of_an_empty_mask_is_infinite_everywhere() -> None:
+    result = SmoothMaskDistance().evaluate(np.zeros(MASK_DISTANCE_SHAPE, dtype=np.bool_), MASK_DISTANCE_REACH)
+
+    assert bool(np.all(np.isinf(result))) is True
+
+
+@pytest.mark.parametrize("seed", range(20))
+def test_smooth_evaluate_is_the_distance_to_the_nearest_of_random_cells(seed: int) -> None:
+    mask = np.random.default_rng(seed).random(MASK_DISTANCE_SHAPE) < 0.1
+    mask[MASK_DISTANCE_SEED] = True
+    cells, places = np.argwhere(mask), np.moveaxis(np.indices(MASK_DISTANCE_SHAPE), 0, -1)
+    nearest = np.min(np.linalg.norm(places[:, :, np.newaxis] - cells, axis=-1), axis=-1)
+
+    result = SmoothMaskDistance().evaluate(mask, float(sum(MASK_DISTANCE_SHAPE)))
+
+    np.testing.assert_allclose(nearest, result)

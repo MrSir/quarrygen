@@ -37,6 +37,15 @@ def test_evaluate_stays_between_the_minimum_and_maximum_round_the_loop() -> None
     assert [True, True] == [bool(np.min(widths) >= SHELF_MIN_WIDTH), bool(np.max(widths) <= SHELF_MAX_WIDTH)]
 
 
+def test_evaluate_adds_the_extra_width_of_each_spot_on_top_of_the_maximum() -> None:
+    spots = (WideSpot(0.0, 10.0, 6.5), WideSpot(0.0, 10.0, 2.0), WideSpot(180.0, 10.0))
+    widths = ShelfWidthProfile(ShelfWidth(SHELF_MIN_WIDTH, SHELF_MAX_WIDTH, spots)).evaluate(
+        np.radians([0.0, 90.0, 180.0, 360.0])
+    )
+
+    assert [SHELF_MAX_WIDTH + 8.5, SHELF_MIN_WIDTH, SHELF_MAX_WIDTH, SHELF_MAX_WIDTH + 8.5] == pytest.approx(widths)
+
+
 def test_evaluate_without_wide_spots_is_the_minimum_everywhere() -> None:
     np.testing.assert_allclose(np.full(ANGLE_SAMPLE_COUNT, SHELF_MIN_WIDTH), profile().evaluate(loop_angles()))
 

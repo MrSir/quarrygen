@@ -5,6 +5,7 @@ from quarrygen.constants import (
     LANDSCAPE_MAX_FACE_SLOPE,
     LAYOUT_ANGLE_DEGREES_KEY,
     LAYOUT_BENCH_HEIGHTS_KEY,
+    LAYOUT_EXTRA_WIDTH_KEY,
     LAYOUT_FACE_ROUNDING_KEY,
     LAYOUT_FACE_SLOPE_KEY,
     LAYOUT_FLOOR_HEIGHT_KEY,
@@ -62,7 +63,11 @@ class TerraceReader:
 
     @staticmethod
     def _wide_spot(fields: LayoutFields) -> WideSpot:
-        return WideSpot(fields.number(LAYOUT_ANGLE_DEGREES_KEY), fields.positive_number(LAYOUT_SPREAD_DEGREES_KEY))
+        return WideSpot(
+            fields.number(LAYOUT_ANGLE_DEGREES_KEY),
+            fields.positive_number(LAYOUT_SPREAD_DEGREES_KEY),
+            fields.optional_non_negative_number(LAYOUT_EXTRA_WIDTH_KEY, 0.0),
+        )
 
 
 class TerraceWriter:
@@ -80,8 +85,15 @@ class TerraceWriter:
         return {
             LAYOUT_MIN_KEY: shelf_width.min_width,
             LAYOUT_MAX_KEY: shelf_width.max_width,
-            LAYOUT_WIDE_SPOTS_KEY: [
-                {LAYOUT_ANGLE_DEGREES_KEY: spot.angle_degrees, LAYOUT_SPREAD_DEGREES_KEY: spot.spread_degrees}
-                for spot in shelf_width.wide_spots
-            ],
+            LAYOUT_WIDE_SPOTS_KEY: [TerraceWriter._wide_spot(spot) for spot in shelf_width.wide_spots],
         }
+
+    @staticmethod
+    def _wide_spot(spot: WideSpot) -> dict[str, Any]:
+        values: dict[str, Any] = {
+            LAYOUT_ANGLE_DEGREES_KEY: spot.angle_degrees,
+            LAYOUT_SPREAD_DEGREES_KEY: spot.spread_degrees,
+        }
+        if spot.extra_width > 0.0:
+            values[LAYOUT_EXTRA_WIDTH_KEY] = spot.extra_width
+        return values

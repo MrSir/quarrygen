@@ -1,24 +1,15 @@
 import numpy as np
 
-from quarrygen.constants import (
-    NOISE_HASH_SEED,
-    NOISE_HASH_X,
-    NOISE_HASH_Y,
-    NOISE_MANTISSA_SCALE,
-    NOISE_MANTISSA_SHIFT,
-    NOISE_MIX_FIRST,
-    NOISE_MIX_SECOND,
-    NOISE_MIX_SHIFT,
-    NOISE_UINT64_MASK,
-)
-from quarrygen.services.geometry.arrays import FloatArray, Int64Array, UInt64Array
+from quarrygen.services.geometry.arrays import FloatArray, Int64Array
+from quarrygen.services.geometry.lattice_hash import LatticeHash
 from quarrygen.services.layout.quarry_layout import NoiseLayer
 
 
 class ValueNoise2D:
-    def __init__(self, layer: NoiseLayer) -> None:
+    def __init__(self, layer: NoiseLayer, columns: int | None = None) -> None:
         self._layer = layer
-        self._seed_hash = np.uint64((layer.seed * NOISE_HASH_SEED) & NOISE_UINT64_MASK)
+        self._columns = columns
+        self._hash = LatticeHash(layer.seed)
 
     def evaluate(self, points: FloatArray) -> FloatArray:
         coordinates = np.asarray(points, dtype=np.float64)
@@ -34,20 +25,7 @@ class ValueNoise2D:
         return self._layer.amplitude * self._lerp(south, north, fade[..., 1])
 
     def _lattice(self, ix: Int64Array, iy: Int64Array) -> FloatArray:
-        hashed = self._mix(
-            (ix.view(np.uint64) * np.uint64(NOISE_HASH_X))
-            ^ (iy.view(np.uint64) * np.uint64(NOISE_HASH_Y))
-            ^ self._seed_hash,
-        )
-        unit = (hashed >> np.uint64(NOISE_MANTISSA_SHIFT)).astype(np.float64) * NOISE_MANTISSA_SCALE
-        return 2.0 * unit - 1.0
-
-    @staticmethod
-    def _mix(hashed: UInt64Array) -> UInt64Array:
-        shift = np.uint64(NOISE_MIX_SHIFT)
-        hashed = (hashed ^ (hashed >> shift)) * np.uint64(NOISE_MIX_FIRST)
-        hashed = (hashed ^ (hashed >> shift)) * np.uint64(NOISE_MIX_SECOND)
-        return hashed ^ (hashed >> shift)
+        return self._hash.signed(ix if self._columns is None else ix % self._columns, iy)
 
     @staticmethod
     def _fade(fractions: FloatArray) -> FloatArray:

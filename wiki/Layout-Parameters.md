@@ -30,13 +30,14 @@ The bare pit's height profile across its walls. See [Terrace Profile](Terrace-Pr
 |---|---|---|---|
 | `floor_height` | number | `2.0` | The height of the flat pit floor. |
 | `bench_heights` | two numbers > 0 | `[15.0, 12.0]` | The upper bench (rim down to shelf) and the lower bench (shelf down to floor). The shelf is level at `floor_height + bench_heights[1]`, and the rim at the outline's lowest point is `bench_heights[0]` above the shelf. |
-| `face_slope` | > 0, at most 2.0 | `1.5` | How steeply both faces fall, rise over run. `2.0` is about 63°. |
+| `face_slope` | > 0, at most 5.7 | `1.5` | How steeply both faces fall, rise over run. `5.7` is about 80°. On a 1 m grid a steep face is only a few vertices wide, so its ground texture stretches. |
 | `face_rounding` | ≥ 0 | `3.0` | Each face starts this far inside the outline, and its top and toe are rounded over this distance either side. It must be less than half the narrowest face width. |
 | `shelf_width.min` | > 0 | `18.0` | The shelf's width away from the wide spots. At least twice `face_rounding`. |
 | `shelf_width.max` | > 0 | `21.0` | The shelf's width at the centre of each wide spot. At least `min`. |
 | `shelf_width.wide_spots[]` | list | | Places where the shelf widens. Can be empty. |
 | `…wide_spots[].angle_degrees` | number | `-90.0` | Where the wide spot is centred, round the outline's centroid. |
 | `…wide_spots[].spread_degrees` | > 0 | `25.0` | How far either side of the centre the widening reaches. |
+| `…wide_spots[].extra_width` | ≥ 0, optional | `6.0` | Metres added at the centre of this spot, beyond `max`. |
 
 ## `hillside` (optional)
 
@@ -73,6 +74,7 @@ Five roads, laid out from the bare pit and carved into its heights. See [Roads a
 | `crossfall` | [0, 1) | `0.02` | How steeply each road falls from its centreline to each edge (a crown). `0` is flat side to side. |
 | `shoulder.width` | > 0 | `4.0` | How far beyond each road edge the shoulder blends back to the terrain. |
 | `shoulder.slope` | > 0 | `1.5` | The steepest the shoulder's cut or fill batter may be. |
+| `shoulder.cut_slope` | > 0, optional | `4.6` | The steepest cut batter, where the ground rises beside the road. Without it, `shoulder.slope`. Set it to `face_slope` or roads flatten steep walls beside them. |
 | `smoothing_length` | > 0 | `30.0` | Over how many metres the ground is smoothed under the rim and entrance roads, so they follow the ground without its bumps. |
 | `link_length` | > 0 | `30.0` | The length of each ramp link. |
 | `rim_road.width` | > 0 | `8.0` | Width of the closed road round the pit. |
@@ -80,6 +82,9 @@ Five roads, laid out from the bare pit and carved into its heights. See [Roads a
 | `entrance_road.width` | > 0 | `8.0` | Width of the road in from the map edge. |
 | `entrance_road.points` | at least 1 point | `[[250, 0], [252, 60]]` | The road runs from the first point (normally on the map edge) through the others, then to the nearest point of the rim road's centreline. |
 | `shelf_loop.width` | > 0 | `8.0` | Width of the closed, level road along the middle of the shelf. |
+| `shelf_loop.offset` | number, optional | `-1.5` | Moves the loop off the middle of the shelf. Positive is towards the pit. |
+| `shelf_loop.fill_slope` | > 0, optional | `4.6` | The steepest fill batter beside the loop. Without it, `shoulder.slope`. Set it to `face_slope` where the loop runs close to the lip of a steep wall. |
+| `shelf_loop.detours[]` | list, optional | | Places where the loop moves further, each with `angle_degrees`, `spread_degrees` (> 0) and `offset`, for example round the foot of a climb lane. |
 | `entrance_ramp` | ramp | | The ramp down the upper face, from the rim to the shelf. |
 | `floor_ramp` | ramp | | The ramp down the lower face, from the shelf to the floor. |
 
@@ -92,6 +97,14 @@ Each ramp has these fields:
 | `start_angle_degrees` | number | `-80.0` | The ramp starts at the top of its face at the outline point nearest this angle. |
 | `direction` | `"clockwise"` or `"counterclockwise"` | `"clockwise"` | Which way round the wall the ramp runs as it goes down. |
 | `face_offset` | number | `5.0` | How far outwards the centreline is moved from the line where the bare face is as high as the ramp. Positive moves it into the wall, so the ramp sits in a cut. Negative moves it out over the drop, so it sits on a fill. |
+
+The optional `ramp_bench` gives both ramps and their links room for rock walls. See [Roads and Ramps](Roads-and-Ramps#benches).
+
+| Field | Rule | Example | Meaning |
+|---|---|---|---|
+| `wall_verge` | 0 to 10 | `3.5` | Extra level ground between the road and the wall above it. |
+| `edge_verge` | 0 to 10 | `0.5` | Extra level ground between the road and the drop. |
+| `fill_slope` | (0, 5.7) | `4.6` | Slope of the fill below the bench. Set it to `face_slope` when walls are built in front of it. |
 
 ## `features`
 
@@ -109,6 +122,7 @@ A bump along the rim and along the shelf's outer lip.
 | `rim_offset` | number | `-4.5` | How far past the rim edge, towards the pit, the bump's centre is. Negative moves it back from the edge. |
 | `lip_offset` | number | `2.0` | The same, for the shelf's outer lip (the top of the lower face). |
 | `gap_taper` | > 0 | `2.0` | Over how many metres the bump rises back to full height either side of a gap. |
+| `ramp_taper` | > 0, optional | `gap_taper` | Over how many metres the bump rises back where a ramp crosses the edge at ground level. |
 | `surface` | text | `"LooseDirt"` | The berm's surface. |
 
 ### `lobe_hollow`
@@ -179,6 +193,23 @@ A rising band along every map edge that keeps riders on the map.
 | `gap_taper` | > 0 | `30.0` | Over how many metres the berm rises back either side of a road, so the entrance road comes through it. |
 | `surface` | text | `"Rock"` | The berm's surface. |
 
+### `rubble_slopes` (optional)
+
+Slopes that can be ridden down with care. See [Features and Climb Lanes](Features-and-Climb-Lanes#rubble-slopes).
+
+| Field | Rule | Example | Meaning |
+|---|---|---|---|
+| `name` | text, unique | `"upper_rubble_slope"` | The area name. The banks get the name plus `_bank`. |
+| `angle_degrees` | number | `-171.0` | Where along the wall. |
+| `face` | `"upper"` or `"lower"` | `"upper"` | The face it goes down. |
+| `edge_offset` | number | `-7.0` | How far past the face's top edge the slope starts. Negative cuts it back into the ground behind. |
+| `slope` | (0, 1) | `0.78` | How steeply it falls. |
+| `width` | > 0 | `10.0` | Width of the slope between its banks. |
+| `foot_radius`, `crest_radius` | ≥ 0 | `10.0`, `6.0` | Radius of the arc at the bottom and the top. |
+| `bank_slope` | > 0 | `0.9` | How steeply its sides are cut or filled. |
+| `berm_height`, `berm_width` | ≥ 0, > 0 | `0.5`, `4.0` | The low berm behind its crest, in place of the safety berm. |
+| `surface` | text | `"Gravel"` | Its surface. |
+
 ## `climbs`
 
 Straight lanes up the faces at a set grade. See [Features and Climb Lanes](Features-and-Climb-Lanes#climb-lanes).
@@ -197,6 +228,9 @@ Straight lanes up the faces at a set grade. See [Features and Climb Lanes](Featu
 | `lanes[].run_out` | ≥ 0 | `6.0` | Length of the level stretch at the top of each face. |
 | `lanes[].run_in` | ≥ 0 | `12.0` | How far past the lowest foot the `<lane>_start` anchor is. |
 | `lanes[].surface` | text | `"LooseDirt"` | The lane's surface. |
+| `lanes[].foot_radius` | ≥ 0, optional | `30.0` | Radius of the arc at the foot of each slope. `0` is a sharp corner. |
+| `lanes[].crest_radius` | ≥ 0, optional | `11.0` | Radius of the arc at the top of each slope. |
+| `lanes[].bank_slope` | > 0, optional | `0.9` | How steeply the fill either side of the lane falls. Without it the sides blend over `blend`. |
 
 ## `surfaces`
 
@@ -230,27 +264,34 @@ See [Surfaces, Forest and Anchors](Surfaces-Forest-and-Anchors#forest-mask).
 | `viewpoints[].sign_distance` | > 0 | `9.5` | How far from the rim point towards the trail the sign anchor is. |
 | `viewpoints[].sign_offset` | number | `1.8` | How far to the left of that line the sign anchor is. |
 
-## `cut_faces` (optional)
+## `walls` (optional)
 
-Rock-face pieces laid over both faces.
+Read by `quarrygen walls`; `build` only lists the section names. The README explains how the sections are made.
 
-| Field | Meaning |
-|---|---|
-| `seed` | Seeds the variant choice and the jitter |
-| `straight_pieces` | List of `{"name", "weight"}`: mesh names, each picked in proportion to its weight (above 0); names unique, not empty |
-| `in_corner_piece`, `out_corner_piece` | Mesh names |
-| `piece_width`, `piece_height` | Size of the unscaled mesh in metres |
-| `overlap` | Metres neighbouring pieces overlap; less than `piece_width` |
-| `bottom_setback` | Metres a raised bottom edge (an upper stack level, or a span above a ramp) is tucked behind the back plane |
-| `max_hover` | Metres a piece's back plane may stand above the Landscape; a wider overhang is trimmed off its side |
-| `toe_standoff` | Metres the back plane stands in front of the Landscape face at the toe |
-| `lip_standoff` | The same at the lip; negative sits behind the face |
-| `toe_wall_height` | Optional. Metres of upright collision wall above the ground at the foot of every face, so it cannot be ridden up; real metres whatever the piece's scale |
-| `toe_wall_standoff` | Optional. Metres the front of that wall stands in front of the back plane at the ground; set it so the front sits inside the pieces' collision at the ground and shows above it |
-| `sink`, `tuck` | Metres the piece reaches below the toe and stops short of the lip |
-| `clearance` | Metres a piece keeps from ramps, the scree and climb lanes |
-| `corner_threshold_degrees` | Turn within one piece from which a corner piece is used |
-| `yaw_jitter_degrees`, `lean_jitter_degrees`, `scale_jitter` | Random variation; `scale_jitter` is a fraction below 1 |
+| Field | Range | Meaning |
+|---|---|---|
+| `seed` | whole number | Seeds the relief and the crest. |
+| `section_length` | 10-60 | Length wanted; each run between two gaps is cut into equal sections nearest to it. |
+| `spacing` | 0.1-2 | Largest grid cell. The grid is rounded up to whole 64-cell blocks. |
+| `stand_off` | 0-10 | Least distance in front of the terrain face. |
+| `back_depth` | 0.1-10 | How far the back lies behind the terrain face. |
+| `foot_depth` | 0-10 | How far the wall reaches below the toe. |
+| `crest_noise` | 0-1 | The top stands 0 to twice this above the lip. |
+| `crest_drop` | 0-1 | How much lower the back edge of the top is, on top of `crest_break`. |
+| `crest_break` | 0-1 | How deep missing blocks reach below the top edge. 0 leaves the edge whole. |
+| `crest_block` | 0.2-30 | Average length of a missing block along the wall. |
+| `triangles` | 4 falling counts | Triangles of LOD0 to LOD3. |
+| `depth` | > 0, at most 3 | Average relief depth; the relief is at most twice as deep. |
+| `blasted.bed_height`, `block_width`, `facet_size` | 0.2-30 | Average sizes of the beds, blocks and fracture facets. |
+| `sawn.step_height`, `sawn.block_width` | 0.2-30 | Height of one sawn step, and the length of one block along it. |
+| `weathered.lump_size` | 0.2-30 | Size of the largest rounded lumps. |
+| `style_blend` | 0.1-60 | Metres over which two styles blend. |
+| `style_zones` | list | `style` (`sawn` or `weathered`), `face`, `angle_degrees` (the middle, round the outline's centroid) and `length` in metres. The rest is blasted. |
+| `clearance` | 0-10 | Metres a gap reaches past the ramp, lane or slope that needs it. |
+| `end_taper` | 0-60 | Metres over which a wall sinks into the terrain at a gap. |
+| `end_tuck` | 0-10, at least 0.1 below `back_depth` | How far behind the terrain the end lies. |
+
+A wall must be 1-40 m high. At a run end, its height plus `foot_depth` minus `end_tuck` must be at least `crest_drop` + 0.1 m, and away from the ends also `crest_break` more. An edge that bends too tightly for the relief depth stops with an error.
 
 ## `rocks` (optional)
 
@@ -268,6 +309,7 @@ Boulder and rubble piles at the toe of both faces, round chosen spoil heaps and 
 | `toe_piles` | `pieces` (the piece names a toe pile may use); `spacing` between piles along the toe; `rocks_per_pile` (`min`, `max`); `length` of a pile along the face; `standoff` from the toe line; `depth` it spreads further out |
 | `heap_piles` | `heaps` (spoil heap names), `piles` per heap, `rocks_per_pile`, `radius` of a pile |
 | `floor_rocks` | Single rocks scattered on the pit floor |
+| `foot_rubble` | Optional, needs `walls`. Rocks lying against the foot of the walls: `pieces` (names); `coverage`, the share (0-1) of the wall length with rubble; `stretch`, the length of one stretch of rubble plus the clean gap after it, at least 1 m; `rocks_per_metre` (0-20) inside a stretch, varied by 40 % from one stretch to the next; `depth` the rubble spreads out from the rock |
 
 A rock that would break a clearance is dropped, so a pile can hold fewer than `min` rocks. A rock's footprint radius is taken as 0.71 of its scaled size.
 

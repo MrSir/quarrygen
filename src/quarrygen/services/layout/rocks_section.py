@@ -4,8 +4,10 @@ from typing import Any
 from quarrygen.constants import (
     LAYOUT_AREA_CLEARANCE_KEY,
     LAYOUT_CLEARANCE_KEY,
+    LAYOUT_COVERAGE_KEY,
     LAYOUT_DEPTH_KEY,
     LAYOUT_FLOOR_ROCKS_KEY,
+    LAYOUT_FOOT_RUBBLE_KEY,
     LAYOUT_HEAP_PILES_KEY,
     LAYOUT_HEAPS_KEY,
     LAYOUT_LENGTH_KEY,
@@ -15,6 +17,7 @@ from quarrygen.constants import (
     LAYOUT_PIECES_KEY,
     LAYOUT_PILES_KEY,
     LAYOUT_RADIUS_KEY,
+    LAYOUT_ROCKS_PER_METRE_KEY,
     LAYOUT_ROCKS_PER_PILE_KEY,
     LAYOUT_SCALE_JITTER_KEY,
     LAYOUT_SEED_KEY,
@@ -22,13 +25,16 @@ from quarrygen.constants import (
     LAYOUT_SIZE_KEY,
     LAYOUT_SPACING_KEY,
     LAYOUT_STANDOFF_KEY,
+    LAYOUT_STRETCH_KEY,
     LAYOUT_TILT_KEY,
     LAYOUT_TOE_PILES_KEY,
     LAYOUT_WEIGHT_KEY,
+    ROCK_FOOT_MAX_DENSITY,
+    ROCK_FOOT_MIN_STRETCH,
     ROCK_TILT_LIMIT_DEGREES,
 )
 from quarrygen.services.layout.layout_fields import LayoutFields, LayoutFormatError
-from quarrygen.services.layout.quarry_layout import HeapPiles, RockPiece, RockRange, Rocks, ToePiles
+from quarrygen.services.layout.quarry_layout import FootRubble, HeapPiles, RockPiece, RockRange, Rocks, ToePiles
 
 
 class RocksReader:
@@ -44,6 +50,7 @@ class RocksReader:
                 fields.child_path(LAYOUT_TILT_KEY), f"must be at most {ROCK_TILT_LIMIT_DEGREES}, is {tilt}"
             )
         pieces = self._pieces(fields)
+        names = tuple(piece.name for piece in pieces)
         return Rocks(
             fields.integer(LAYOUT_SEED_KEY),
             pieces,
@@ -52,9 +59,10 @@ class RocksReader:
             fields.non_negative_number(LAYOUT_SINK_KEY),
             scale_jitter,
             tilt,
-            self._toe_piles(fields.section(LAYOUT_TOE_PILES_KEY), tuple(piece.name for piece in pieces)),
+            self._toe_piles(fields.section(LAYOUT_TOE_PILES_KEY), names),
             self._heap_piles(fields.section(LAYOUT_HEAP_PILES_KEY)),
             fields.bounded_integer(LAYOUT_FLOOR_ROCKS_KEY, 0, sys.maxsize),
+            self._foot_rubble(fields, names),
         )
 
     @staticmethod
@@ -73,13 +81,29 @@ class RocksReader:
         fields.check_total_weight(LAYOUT_PIECES_KEY, tuple(piece.weight for piece in pieces))
         return pieces
 
-    def _toe_piles(self, fields: LayoutFields, known: tuple[str, ...]) -> ToePiles:
+    @staticmethod
+    def _known_pieces(fields: LayoutFields, known: tuple[str, ...]) -> tuple[str, ...]:
         pieces = fields.texts(LAYOUT_PIECES_KEY)
         unknown = [name for name in pieces if name not in known]
         if unknown:
             raise LayoutFormatError(fields.child_path(LAYOUT_PIECES_KEY), f"has no rock pieces {unknown}")
+        return pieces
+
+    def _foot_rubble(self, fields: LayoutFields, known: tuple[str, ...]) -> FootRubble | None:
+        if not fields.has(LAYOUT_FOOT_RUBBLE_KEY):
+            return None
+        rubble = fields.section(LAYOUT_FOOT_RUBBLE_KEY)
+        return FootRubble(
+            self._known_pieces(rubble, known),
+            rubble.number_between(LAYOUT_COVERAGE_KEY, 0.0, 1.0),
+            rubble.number_between(LAYOUT_STRETCH_KEY, ROCK_FOOT_MIN_STRETCH, sys.float_info.max),
+            rubble.number_between(LAYOUT_ROCKS_PER_METRE_KEY, 0.0, ROCK_FOOT_MAX_DENSITY),
+            rubble.non_negative_number(LAYOUT_DEPTH_KEY),
+        )
+
+    def _toe_piles(self, fields: LayoutFields, known: tuple[str, ...]) -> ToePiles:
         return ToePiles(
-            pieces,
+            self._known_pieces(fields, known),
             fields.positive_number(LAYOUT_SPACING_KEY),
             self._range(fields.section(LAYOUT_ROCKS_PER_PILE_KEY)),
             fields.non_negative_number(LAYOUT_LENGTH_KEY),
@@ -129,6 +153,21 @@ class RocksWriter:
                 LAYOUT_RADIUS_KEY: rocks.heap_piles.radius,
             },
             LAYOUT_FLOOR_ROCKS_KEY: rocks.floor_rocks,
+            **self._foot_rubble(rocks.foot_rubble),
+        }
+
+    @staticmethod
+    def _foot_rubble(rubble: FootRubble | None) -> dict[str, Any]:
+        if rubble is None:
+            return {}
+        return {
+            LAYOUT_FOOT_RUBBLE_KEY: {
+                LAYOUT_PIECES_KEY: list(rubble.pieces),
+                LAYOUT_COVERAGE_KEY: rubble.coverage,
+                LAYOUT_STRETCH_KEY: rubble.stretch,
+                LAYOUT_ROCKS_PER_METRE_KEY: rubble.rocks_per_metre,
+                LAYOUT_DEPTH_KEY: rubble.depth,
+            }
         }
 
     @staticmethod

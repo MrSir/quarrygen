@@ -1,5 +1,5 @@
 FEATURES_LAYOUT_FILE = "terraced_circle_features_layout.json"
-FEATURE_SAFETY_BERM = (1.5, 8.0, 0.6, -4.5, 2.0, 2.0, "LooseDirt")
+FEATURE_SAFETY_BERM = (1.5, 8.0, 0.6, -4.5, 2.0, 2.0, "LooseDirt", 2.0)
 FEATURE_LOBE_HOLLOW = ((275.0, 215.0), 15.0, 1.5, 6.0, 6.0, "MudDeep", "MudShallow")
 FEATURE_SCREE_COLLAPSE = (0.0, 1, 14.0, 0.75, 0.5, 3.0, "Gravel")
 FEATURE_SCREE_FACE_NAME = "lower"
@@ -38,7 +38,7 @@ FEATURE_GRID_SHAPE = (41, 61)
 FEATURE_FLOOR_HEIGHT = 2.0
 FEATURE_SHELF_HEIGHT = 14.0
 FEATURE_FACE_SLOPE = 1.5
-BERM_TEST = (1.5, 8.0, 0.6, -4.0, 2.0, 2.0, "LooseDirt")
+BERM_TEST = (1.5, 8.0, 0.6, -4.0, 2.0, 2.0, "LooseDirt", 6.0)
 BERM_RIM_EDGE_X = 12.0
 BERM_LIP_EDGE_X = 30.0
 BERM_GAP_ROWS = 10
@@ -111,6 +111,39 @@ FEATURE_STEP_LENGTH = 1.0
 FEATURE_FLATNESS_TOLERANCE = 1e-6
 FEATURE_RUN_LENGTH = 40.0
 FEATURE_OUTER_SAMPLE_SHARE = 0.25
+
+RUBBLE_TEST = ("test_rubble", 0.0, 0, 2.0, 0.8, 6.0, 5.0, 3.0, 0.9, 0.5, 4.0, "Gravel")
+RUBBLE_GRID_SHAPE = (81, 101)
+RUBBLE_ORIGIN = (30.0, 40.0)
+RUBBLE_TOP_HEIGHT = 27.0
+RUBBLE_BOTTOM_HEIGHT = 15.0
+RUBBLE_FACE_WIDTH = 3.0
+RUBBLE_HIGH_SECTION = (0.0, 0.0, 3.125, 22.2, 19.7)
+RUBBLE_WALL_SLOPE = 4.6
+RUBBLE_WALL_ROUNDING = 0.8
+RUBBLE_WALL_SHELF_WIDTHS = (12.0, 13.0)
+RUBBLE_WALL_ANGLE = -170.0
+RUBBLE_WALL_UPPER = ("upper_rubble", RUBBLE_WALL_ANGLE, 0, -5.0, 0.78, 10.0, 5.0, 5.0, 0.9, 0.5, 4.0, "Gravel")
+RUBBLE_WALL_LOWER = ("lower_rubble", RUBBLE_WALL_ANGLE, 1, -5.0, 0.78, 10.0, 5.0, 5.0, 0.9, 0.5, 4.0, "Gravel")
+RUBBLE_CORE_TOLERANCE = 1e-6
+RUBBLE_NEAR_SHELF_WIDTHS = (14.0, 14.0)
+RUBBLE_FAR_SHELF_WIDTHS = (25.0, 25.0)
+RUBBLE_NEAR_CREST_RADIUS = 6.0
+WALL_LANE_BANK_SLOPE = 0.9
+RUBBLE_LAYOUT_SLOPE = {
+    "name": "lower_rubble_slope",
+    "angle_degrees": -170.0,
+    "face": "lower",
+    "edge_offset": 1.0,
+    "slope": 0.78,
+    "width": 10.0,
+    "foot_radius": 5.0,
+    "crest_radius": 5.0,
+    "bank_slope": 0.9,
+    "berm_height": 0.5,
+    "berm_width": 4.0,
+    "surface": "Gravel",
+}
 
 FEATURES = "quarrygen.services.features.features"
 

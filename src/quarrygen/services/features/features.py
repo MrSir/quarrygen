@@ -1,6 +1,7 @@
 import numpy as np
 
 from quarrygen.constants import (
+    BERM_CROSSING_ROADS,
     HEIGHT_GRID_SPACING,
     LAYOUT_FEATURES_KEY,
     LAYOUT_MAP_KEY,
@@ -8,17 +9,20 @@ from quarrygen.constants import (
     LAYOUT_ROOT_NAME,
 )
 from quarrygen.services.climbs.climb_lane import ClimbLaneGeometry
-from quarrygen.services.climbs.climb_lanes import ClimbLaneFeature, climb_lanes
+from quarrygen.services.climbs.climb_lanes import ClimbLaneFeature, ClimbLaneSurveyor, climb_lanes
+from quarrygen.services.faces.wall_lines import cut_lips
 from quarrygen.services.features.feature import Feature, FeatureResult
 from quarrygen.services.features.lobe_hollow import LobeHollowFeature
 from quarrygen.services.features.outer_berm import OuterBermFeature
-from quarrygen.services.features.safety_berm import BermGaps, SafetyBermFeature
+from quarrygen.services.features.ramp_edge_depths import CutEdge, CutStartGaps, RampEdgeDepths
+from quarrygen.services.features.rubble_slope import RubbleSlopeFeature, RubbleSlopeGeometry, RubbleSlopeSurveyor
+from quarrygen.services.features.safety_berm import BermGaps, EdgeDepthSource, RampGaps, SafetyBermFeature
 from quarrygen.services.features.scree_collapse import EdgeSection, FaceTopEdge, ScreeCollapseFeature
 from quarrygen.services.features.spoil_heap import SpoilHeapFeature
 from quarrygen.services.features.start_pad import StartPadFeature
 from quarrygen.services.geometry.arrays import BoolArray, FloatArray
 from quarrygen.services.geometry.grid import vertex_grid
-from quarrygen.services.geometry.mask_distance import MaskDistance
+from quarrygen.services.geometry.mask_distance import MaskDistance, SmoothMaskDistance
 from quarrygen.services.layout.layout_fields import LayoutFormatError
 from quarrygen.services.layout.quarry_layout import EdgeNoise, Features, PlayableBounds, QuarryLayout
 from quarrygen.services.outline.outline_sampler import sample_outline
@@ -27,7 +31,7 @@ from quarrygen.services.profile.rounded_ramp import RoundedRamp
 from quarrygen.services.roads.normal_lines import NormalLines, NormalLineSearch
 from quarrygen.services.roads.road_carver import GridWindows
 from quarrygen.services.roads.road_footprint import SurfaceArea
-from quarrygen.services.roads.road_network import heights_with_roads, road_areas, road_network
+from quarrygen.services.roads.road_network import RoadNetwork, heights_with_roads, road_areas, road_network
 from quarrygen.services.roads.road_paths import RoadPaths
 
 
@@ -54,6 +58,9 @@ class FeatureSetBuilder:
         distance: MaskDistance,
         spacing: float = HEIGHT_GRID_SPACING,
         lanes: tuple[ClimbLaneGeometry, ...] = (),
+        rubble_slopes: tuple[RubbleSlopeGeometry, ...] = (),
+        ramps: tuple[SurfaceArea, ...] = (),
+        cuts: tuple[CutEdge, ...] = (),
     ) -> None:
         self._layout = layout
         self._features = features
@@ -63,18 +70,25 @@ class FeatureSetBuilder:
         self._distance = distance
         self._spacing = spacing
         self._lanes = lanes
+        self._rubble_slopes = rubble_slopes
+        self._ramps = ramps
+        self._cuts = cuts
 
     def build(self, road_mask: BoolArray) -> FeatureSet:
         features = self._features
         scree = self._scree_section()
         lanes = self._climb_lanes(road_mask)
+        rubble = tuple(RubbleSlopeFeature(geometry, self._windows) for geometry in self._rubble_slopes)
         return FeatureSet((
             LobeHollowFeature(features.lobe_hollow, self._windows),
             self._scree_collapse(scree),
             *self._spoil_heaps(),
             StartPadFeature(features.start_pad, self._windows, self._spacing),
+            *rubble,
             *lanes,
-            self._safety_berm(road_mask | self._scree_gap(scree, road_mask.shape) | self._lane_gaps(lanes, road_mask)),
+            self._safety_berm(
+                road_mask | self._scree_gap(scree, road_mask.shape) | self._slope_gaps((*lanes, *rubble), road_mask)
+            ),
             self._outer_berm(road_mask),
         ))
 
@@ -85,10 +99,10 @@ class FeatureSetBuilder:
         )
 
     @staticmethod
-    def _lane_gaps(lanes: tuple[ClimbLaneFeature, ...], road_mask: BoolArray) -> BoolArray:
+    def _slope_gaps(slopes: tuple[ClimbLaneFeature | RubbleSlopeFeature, ...], road_mask: BoolArray) -> BoolArray:
         mask = np.zeros(road_mask.shape, dtype=np.bool_)
-        for lane in lanes:
-            mask |= lane.gap_mask(road_mask.shape)
+        for slope in slopes:
+            mask |= slope.gap_mask(road_mask.shape)
         return mask
 
     def _scree_section(self) -> EdgeSection:
@@ -136,14 +150,23 @@ class FeatureSetBuilder:
     def _safety_berm(self, road_mask: BoolArray) -> SafetyBermFeature:
         berm = self._features.safety_berm
         noise = (self._layout.edge_noise or EdgeNoise.silent()).distance.amplitude
+        widest = max((cut.setback for cut in self._cuts), default=0.0)
+        reach = berm.width / 2.0 + abs(berm.rim_offset) + noise + self._spacing + widest
+        starts = CutStartGaps(self._cuts, berm.width / 2.0 + abs(berm.rim_offset), berm.ramp_taper, self._windows)
         return SafetyBermFeature(
             berm,
-            self._terrain,
+            self._berm_edges(reach),
             sample_outline(self._layout.outline),
-            berm.width / 2.0 + abs(berm.rim_offset) + noise + self._spacing,
-            BermGaps(berm.gap_taper, self._distance).factor(road_mask),
+            reach,
+            np.minimum(BermGaps(berm.gap_taper, self._distance).factor(road_mask), starts.factor(road_mask.shape)),
+            RampGaps(
+                _union(self._ramps, road_mask.shape), berm.ramp_taper, berm.height, SmoothMaskDistance(self._spacing)
+            ),
             self._windows,
         )
+
+    def _berm_edges(self, reach: float) -> EdgeDepthSource:
+        return RampEdgeDepths(self._terrain, self._cuts, reach) if self._cuts else self._terrain
 
 
 def feature_set(
@@ -152,10 +175,12 @@ def feature_set(
     shape: tuple[int, ...],
     spacing: float = HEIGHT_GRID_SPACING,
     lanes: tuple[ClimbLaneGeometry, ...] | None = None,
+    network: RoadNetwork | None = None,
 ) -> FeatureSet:
     features = _features(layout)
     terrain = pit_height_field(layout)
     lines = NormalLines(sample_outline(layout.outline))
+    surveyor = RubbleSlopeSurveyor(terrain, ClimbLaneSurveyor(terrain, lines))
     builder = FeatureSetBuilder(
         layout,
         features,
@@ -165,6 +190,9 @@ def feature_set(
         MaskDistance(spacing),
         spacing,
         _lanes(layout) if lanes is None else lanes,
+        tuple(surveyor.survey(slope) for slope in features.rubble_slopes),
+        tuple(area for area in areas if area.name in BERM_CROSSING_ROADS),
+        tuple(CutEdge(lip) for lip in cut_lips(layout, terrain, network or road_network(layout))),
     )
     return builder.build(_union(areas, shape))
 

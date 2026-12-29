@@ -236,7 +236,19 @@ def test_save_layout(tmp_path: Path, quarry_layout: QuarryLayout, mocker: pytest
     writer_class.return_value.write_file.assert_called_once_with(quarry_layout, tmp_path)
 
 
-SECTIONS = ["terrace", "hillside", "edge_noise", "roads", "features", "climbs", "surfaces", "forest", "anchors"]
+SECTIONS = [
+    "terrace",
+    "hillside",
+    "edge_noise",
+    "roads",
+    "features",
+    "climbs",
+    "surfaces",
+    "forest",
+    "anchors",
+    "rocks",
+    "walls",
+]
 
 
 def section_readers(mocker: pytest_mock.MockerFixture) -> dict[str, Any]:
