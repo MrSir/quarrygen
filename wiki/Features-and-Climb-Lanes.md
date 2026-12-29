@@ -10,9 +10,10 @@ Features are applied in a fixed order, each on the heights left by the one befor
 2. Scree collapse
 3. Spoil heaps
 4. Start pad
-5. Climb lanes, in the order listed
-6. Safety berm
-7. Outer berm
+5. Rock garden
+6. Rubble slopes, then climb lanes, each in the order listed
+7. Safety berm
+8. Outer berm
 
 The berms come last, so they can be cut away over everything a rider must be able to cross: road footprints and climb lanes.
 
@@ -24,6 +25,7 @@ Each feature also returns its **surface areas** (name, surface, mask). They are 
 | Scree collapse | `scree_collapse` |
 | Spoil heaps | each heap's `name` |
 | Start pad | `start_pad` |
+| Rock garden | `rock_garden` |
 | Climb lanes | each lane's `name` |
 | Safety berm | `safety_berm` |
 | Outer berm | `outer_berm` |
@@ -56,6 +58,12 @@ A `long_side` replaces the side slope round `angle_degrees` with its own gentler
 ## Start pad
 
 All heights within `radius` of `centre` are set to the height at the centre, and blend back to the terrain over `blend`. Use it under a course's first point, so that the start passes the flat-ground check.
+
+## Rock garden
+
+A rectangular ditch `length` by `width` at the rim, centred on `centre`, with its long side pointing at `angle_degrees` (from east, counterclockwise). Ground level is the height at the centre. From the rim the ground falls in a straight slope over `side_width`, on all four sides, to a level floor `depth` below ground level, so each side's slope is `depth / side_width`. Ground outside the rectangle doesn't change. Where the ground inside isn't level, the sides run from the ground there to the same floor.
+
+The whole rectangle must be on the pit floor, or the build stops with an error. Loose rocks keep off it, as off the start pad. The boulders that fill a rock garden are the game's job.
 
 ## Climb lanes
 

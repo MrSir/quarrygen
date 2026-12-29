@@ -1,6 +1,8 @@
 from dataclasses import dataclass
 from typing import TypeAlias
 
+from quarrygen.services.layout.wall_layout import QuarryWalls
+
 Point2: TypeAlias = tuple[float, float]
 
 
@@ -244,6 +246,17 @@ class RubbleSlope:
 
 
 @dataclass(frozen=True)
+class RockGarden:
+    centre: Point2
+    length: float
+    width: float
+    angle_degrees: float
+    depth: float
+    side_width: float
+    surface: str
+
+
+@dataclass(frozen=True)
 class Features:
     safety_berm: SafetyBerm
     lobe_hollow: LobeHollow
@@ -252,6 +265,7 @@ class Features:
     start_pad: StartPad
     outer_berm: OuterBerm
     rubble_slopes: tuple[RubbleSlope, ...] = ()
+    rock_garden: RockGarden | None = None
 
 
 @dataclass(frozen=True)
@@ -430,56 +444,6 @@ class Anchors:
     courses: tuple[Course, ...]
     pick_up: PickUp
     benchmark_route: BenchmarkRoute
-
-
-@dataclass(frozen=True)
-class BlastedWall:
-    bed_height: float
-    block_width: float
-    facet_size: float
-
-
-@dataclass(frozen=True)
-class SawnWall:
-    step_height: float
-    block_width: float
-
-
-@dataclass(frozen=True)
-class WeatheredWall:
-    lump_size: float
-
-
-@dataclass(frozen=True)
-class WallZone:
-    style: str
-    face: int
-    angle_degrees: float
-    length: float
-
-
-@dataclass(frozen=True)
-class QuarryWalls:
-    seed: int
-    section_length: float
-    spacing: float
-    stand_off: float
-    back_depth: float
-    foot_depth: float
-    crest_noise: float
-    crest_drop: float
-    crest_break: float
-    crest_block: float
-    clearance: float
-    end_taper: float
-    end_tuck: float
-    triangles: tuple[int, ...]
-    depth: float
-    blasted: BlastedWall
-    sawn: SawnWall
-    weathered: WeatheredWall
-    style_blend: float
-    zones: tuple[WallZone, ...]
 
 
 @dataclass(frozen=True)

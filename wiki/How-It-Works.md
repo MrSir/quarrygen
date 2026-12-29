@@ -48,7 +48,7 @@ Every road also gives a **surface area**: its name, its surface and a mask of th
 
 ## 4. Features and climb lanes
 
-The features are added on top of the carved heights in a fixed order: lobe hollow, scree collapse, spoil heaps, start pad, climb lanes, safety berm, outer berm. The two berms are cut away where roads and lanes cross them. Each feature returns its own surface areas. See [Features and Climb Lanes](Features-and-Climb-Lanes).
+The features are added on top of the carved heights in a fixed order: lobe hollow, scree collapse, spoil heaps, start pad, rock garden, climb lanes, safety berm, outer berm. The two berms are cut away where roads and lanes cross them. Each feature returns its own surface areas. See [Features and Climb Lanes](Features-and-Climb-Lanes).
 
 These are the **final heights**. Everything after this point reads them but doesn't change them.
 

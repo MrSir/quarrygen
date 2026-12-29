@@ -1,7 +1,13 @@
 import numpy as np
 
-from quarrygen.constants import HEIGHT_GRID_SPACING, LAYOUT_ROOT_NAME, LAYOUT_TERRACE_KEY
-from quarrygen.services.geometry.arrays import FloatArray
+from quarrygen.constants import (
+    HEIGHT_GRID_SPACING,
+    LAYOUT_ROOT_NAME,
+    LAYOUT_TERRACE_KEY,
+    LOWER_FACE_INDEX,
+    TERRACE_FACE_COORDINATES,
+)
+from quarrygen.services.geometry.arrays import BoolArray, FloatArray
 from quarrygen.services.geometry.grid import vertex_grid
 from quarrygen.services.geometry.polygon import polar_angles, polygon_centroid
 from quarrygen.services.layout.layout_fields import LayoutFormatError
@@ -69,6 +75,11 @@ class PitHeightField:
         upper_bench = self._terrace.bench_heights[0] + self._hillside.rise(points)
         lower_bench = np.full_like(upper_bench, self._terrace.bench_heights[1])
         return distance, shelf_widths, upper_bench, lower_bench
+
+
+def on_pit_floor(terrain: PitHeightField, points: FloatArray) -> BoolArray:
+    toe = TERRACE_FACE_COORDINATES[LOWER_FACE_INDEX][1]
+    return np.asarray(terrain.terrace_coordinate(points) > toe, dtype=np.bool_)
 
 
 def pit_height_field(layout: QuarryLayout) -> PitHeightField:

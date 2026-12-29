@@ -10,7 +10,7 @@ from quarrygen.constants import (
     WALL_EDGE_STEPS,
 )
 from quarrygen.services.geometry.arrays import BoolArray, FloatArray
-from quarrygen.services.layout.quarry_layout import QuarryWalls
+from quarrygen.services.layout.wall_layout import QuarryWalls
 from quarrygen.services.walls.bisection_grid import BisectionGrid
 from quarrygen.services.walls.wall_mesh import BackSteps, WallMesh, WallShell
 from quarrygen.services.walls.wall_runs import WallSpan

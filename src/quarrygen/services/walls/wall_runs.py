@@ -17,7 +17,7 @@ from quarrygen.services.faces.face_lines import FaceLine
 from quarrygen.services.geometry.arrays import BoolArray, FloatArray
 from quarrygen.services.geometry.falloff import cosine_falloff
 from quarrygen.services.geometry.grid_sampler import GridSampler
-from quarrygen.services.layout.quarry_layout import QuarryWalls
+from quarrygen.services.layout.wall_layout import QuarryWalls
 
 
 @dataclass(frozen=True)

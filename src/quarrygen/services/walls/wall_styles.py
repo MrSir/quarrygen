@@ -3,7 +3,7 @@ import numpy as np
 from quarrygen.constants import BLASTED_STYLE, WALL_ACCENT_STYLES
 from quarrygen.services.faces.face_lines import FaceLine
 from quarrygen.services.geometry.arrays import FloatArray
-from quarrygen.services.layout.quarry_layout import WallZone
+from quarrygen.services.layout.wall_layout import WallZone
 
 
 class WallStyles:

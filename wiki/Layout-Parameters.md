@@ -108,7 +108,7 @@ The optional `ramp_bench` gives both ramps and their links room for rock walls. 
 
 ## `features`
 
-Added to the heights after the roads, in this order: lobe hollow, scree collapse, spoil heaps, start pad, climb lanes, safety berm, outer berm. All six are required when the section is present. See [Features and Climb Lanes](Features-and-Climb-Lanes).
+Added to the heights after the roads, in this order: lobe hollow, scree collapse, spoil heaps, start pad, rock garden, rubble slopes, climb lanes, safety berm, outer berm. All are required when the section is present, except `rock_garden` and `rubble_slopes`. See [Features and Climb Lanes](Features-and-Climb-Lanes).
 
 ### `safety_berm`
 
@@ -180,6 +180,22 @@ A level pad.
 | `radius` | > 0 | `6.0` | Pad radius. |
 | `blend` | > 0 | `3.0` | Over how many metres it blends back to the terrain. |
 | `surface` | text | `"HardDirt"` | The pad's surface. |
+
+### `rock_garden` (optional)
+
+A ditch with four sloped sides in the pit floor. See [Features and Climb Lanes](Features-and-Climb-Lanes#rock-garden).
+
+| Field | Rule | Example | Meaning |
+|---|---|---|---|
+| `centre` | point | `[200.0, 180.0]` | Ditch centre. Ground level is the height found here. |
+| `length` | 4 to 100 | `20.0` | Long side at the rim. |
+| `width` | 4 to 100 | `10.0` | Short side at the rim. |
+| `angle_degrees` | -180 to 180 | `30.0` | Direction of the long side, from east, counterclockwise. |
+| `depth` | 0.1 to 3 | `0.5` | How far the floor is below ground level. |
+| `side_width` | at least 1, less than half of the shorter of `length` and `width` | `2.0` | Over how many metres each side falls to the floor. |
+| `surface` | text | `"HardDirt"` | The ditch's surface. |
+
+The whole rectangle must be on the pit floor.
 
 ### `outer_berm`
 
@@ -302,7 +318,7 @@ Boulder and rubble piles at the toe of both faces, round chosen spoil heaps and 
 | `seed` | The same seed and layout give the same rocks |
 | `pieces` | List of `name` (mesh name), `size` (its longest extent in metres, at most 1000; the centres of two rocks stay at least half their two sizes apart, and a rock without room is left out) and `weight` (how often it is picked) |
 | `clearance` | Metres every rock keeps from roads, ramps, the trail and viewpoints |
-| `area_clearance` | Metres every rock keeps from climb lanes, the start pad, the lobe hollow, course and pick-up lines and anchors |
+| `area_clearance` | Metres every rock keeps from climb lanes, rubble slopes, the start pad, the rock garden, the lobe hollow, course and pick-up lines and anchors |
 | `sink` | Share of its size (0-1) a rock is pushed below the lowest ground under it |
 | `scale_jitter` | Random scale variation, a fraction below 1 |
 | `tilt_degrees` | Largest random pitch and roll, at most 45 |

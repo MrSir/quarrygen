@@ -46,7 +46,7 @@ from quarrygen.constants import (
     WALL_MIN_THICKNESS,
 )
 from quarrygen.services.layout.layout_fields import LayoutFields, LayoutFormatError
-from quarrygen.services.layout.quarry_layout import BlastedWall, QuarryWalls, SawnWall, WallZone, WeatheredWall
+from quarrygen.services.layout.wall_layout import BlastedWall, QuarryWalls, SawnWall, WallZone, WeatheredWall
 
 
 class WallsReader:

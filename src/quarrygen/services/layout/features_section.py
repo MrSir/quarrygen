@@ -24,6 +24,7 @@ from quarrygen.constants import (
     LAYOUT_RADIUS_KEY,
     LAYOUT_RAMP_TAPER_KEY,
     LAYOUT_RIM_OFFSET_KEY,
+    LAYOUT_ROCK_GARDEN_KEY,
     LAYOUT_ROUNDING_KEY,
     LAYOUT_RUBBLE_SLOPES_KEY,
     LAYOUT_SAFETY_BERM_KEY,
@@ -47,12 +48,14 @@ from quarrygen.services.layout.quarry_layout import (
     LobeHollow,
     LongSide,
     OuterBerm,
+    RockGarden,
     SafetyBerm,
     ScreeCollapse,
     SpoilHeap,
     SpoilHeaps,
     StartPad,
 )
+from quarrygen.services.layout.rock_garden_section import RockGardenReader, RockGardenWriter
 from quarrygen.services.layout.rubble_slopes_section import RubbleSlopesReader, RubbleSlopesWriter
 
 
@@ -66,7 +69,14 @@ class FeaturesReader:
             self._start_pad(fields.section(LAYOUT_START_PAD_KEY)),
             self._outer_berm(fields.section(LAYOUT_OUTER_BERM_KEY)),
             RubbleSlopesReader().read(fields),
+            self._rock_garden(fields),
         )
+
+    @staticmethod
+    def _rock_garden(fields: LayoutFields) -> RockGarden | None:
+        if not fields.has(LAYOUT_ROCK_GARDEN_KEY):
+            return None
+        return RockGardenReader().read(fields.section(LAYOUT_ROCK_GARDEN_KEY))
 
     def _safety_berm(self, fields: LayoutFields) -> SafetyBerm:
         berm = SafetyBerm(
@@ -195,6 +205,8 @@ class FeaturesWriter:
         }
         if features.rubble_slopes:
             values[LAYOUT_RUBBLE_SLOPES_KEY] = RubbleSlopesWriter().write(features.rubble_slopes)
+        if features.rock_garden is not None:
+            values[LAYOUT_ROCK_GARDEN_KEY] = RockGardenWriter().write(features.rock_garden)
         return values
 
     @staticmethod

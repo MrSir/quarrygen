@@ -7,8 +7,8 @@ import pytest
 from quarrygen.constants import LOWER_FACE_INDEX, UPPER_FACE_INDEX
 from quarrygen.services.layout.features_section import FeaturesReader, FeaturesWriter
 from quarrygen.services.layout.layout_fields import LayoutFields, LayoutFormatError
-from quarrygen.services.layout.quarry_layout import Features
-from tests.constants.features import FEATURE_SAFETY_BERM
+from quarrygen.services.layout.quarry_layout import Features, RockGarden
+from tests.constants.features import FEATURE_SAFETY_BERM, ROCK_GARDEN_DATA
 
 FEATURES_PATH = "layout.features"
 
@@ -270,3 +270,31 @@ def test_write_leaves_out_a_missing_long_side(features: Features) -> None:
 
 def test_write_then_read_round_trips(features: Features) -> None:
     assert features == read(FeaturesWriter().write(features))
+
+
+def test_read_without_a_rock_garden_gives_none(features_data: dict[str, Any]) -> None:
+    assert read(features_data).rock_garden is None
+
+
+def test_read_takes_the_rock_garden(features_data: dict[str, Any]) -> None:
+    features_data["rock_garden"] = ROCK_GARDEN_DATA
+
+    assert RockGarden((30.0, 20.0), 20.0, 10.0, 30.0, 0.5, 2.0, "Rock") == read(features_data).rock_garden
+
+
+@pytest.mark.parametrize("value", [None, [], 1.0])
+def test_read_rejects_a_rock_garden_that_is_no_object(value: object, features_data: dict[str, Any]) -> None:
+    features_data["rock_garden"] = value
+
+    with pytest.raises(LayoutFormatError, match=r"^layout\.features\.rock_garden: must be an object"):
+        read(features_data)
+
+
+def test_write_leaves_out_a_missing_rock_garden(features: Features) -> None:
+    assert "rock_garden" not in FeaturesWriter().write(features)
+
+
+def test_write_puts_in_the_rock_garden(features: Features) -> None:
+    garden = RockGarden((30.0, 20.0), 20.0, 10.0, 30.0, 0.5, 2.0, "Rock")
+
+    assert ROCK_GARDEN_DATA == FeaturesWriter().write(dataclasses.replace(features, rock_garden=garden))["rock_garden"]
