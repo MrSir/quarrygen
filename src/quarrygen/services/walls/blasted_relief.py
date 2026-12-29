@@ -20,7 +20,8 @@ from quarrygen.constants import (
 )
 from quarrygen.services.geometry.arrays import FloatArray, Int64Array
 from quarrygen.services.geometry.lattice_hash import LatticeHash
-from quarrygen.services.layout.quarry_layout import BlastedWall, NoiseLayer
+from quarrygen.services.layout.quarry_layout import NoiseLayer
+from quarrygen.services.layout.wall_layout import BlastedWall
 from quarrygen.services.walls.wall_noise import JitteredCells, WallNoise, whole_cells
 
 

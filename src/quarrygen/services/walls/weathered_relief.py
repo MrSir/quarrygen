@@ -2,7 +2,8 @@ import numpy as np
 
 from quarrygen.constants import LUMP_OCTAVES
 from quarrygen.services.geometry.arrays import FloatArray
-from quarrygen.services.layout.quarry_layout import NoiseLayer, WeatheredWall
+from quarrygen.services.layout.quarry_layout import NoiseLayer
+from quarrygen.services.layout.wall_layout import WeatheredWall
 from quarrygen.services.walls.wall_noise import WallNoise
 
 

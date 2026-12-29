@@ -8,14 +8,13 @@ from quarrygen.constants import (
     LAYOUT_FEATURES_KEY,
     LAYOUT_FOREST_KEY,
     LAYOUT_LOBE_HOLLOW_KEY,
+    LAYOUT_ROCK_GARDEN_KEY,
     LAYOUT_ROCKS_KEY,
     LAYOUT_ROOT_NAME,
     LAYOUT_START_PAD_KEY,
     LAYOUT_WALLS_KEY,
     LOBE_MUD_AREA_SUFFIX,
     LOBE_WATER_AREA_SUFFIX,
-    LOWER_FACE_INDEX,
-    TERRACE_FACE_COORDINATES,
 )
 from quarrygen.services.anchors.anchor import Anchor
 from quarrygen.services.faces.face_lines import FaceLine
@@ -24,7 +23,7 @@ from quarrygen.services.geometry.arrays import BoolArray, FloatArray
 from quarrygen.services.layout.layout_fields import LayoutFormatError
 from quarrygen.services.layout.quarry_layout import QuarryLayout, Rocks, SpoilHeap
 from quarrygen.services.outline.outline_sampler import sample_outline
-from quarrygen.services.profile.pit_height_field import PitHeightField
+from quarrygen.services.profile.pit_height_field import PitHeightField, on_pit_floor
 from quarrygen.services.roads.road_carver import GridWindows, near_polyline
 from quarrygen.services.roads.road_footprint import SurfaceArea
 from quarrygen.services.rocks.foot_rubble import FootRubbleLayer, WallFeet
@@ -82,8 +81,7 @@ class QuarryRocks:
         return tuple(known[name] for name in rocks.heap_piles.heaps)
 
     def on_floor(self, point: FloatArray) -> bool:
-        toe = TERRACE_FACE_COORDINATES[LOWER_FACE_INDEX][1]
-        return bool(self._terrain.terrace_coordinate(point[np.newaxis, :])[0] > toe)
+        return bool(on_pit_floor(self._terrain, point[np.newaxis, :])[0])
 
     def ground(
         self,
@@ -111,6 +109,7 @@ class QuarryRocks:
     def areas(self, shape: tuple[int, ...], features: Sequence[SurfaceArea], anchors: tuple[Anchor, ...]) -> BoolArray:
         names = {
             LAYOUT_START_PAD_KEY,
+            LAYOUT_ROCK_GARDEN_KEY,
             LAYOUT_LOBE_HOLLOW_KEY + LOBE_WATER_AREA_SUFFIX,
             LAYOUT_LOBE_HOLLOW_KEY + LOBE_MUD_AREA_SUFFIX,
         }

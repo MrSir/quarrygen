@@ -2,7 +2,7 @@ from collections.abc import Iterator
 
 from quarrygen.services.faces.face_lines import FaceLine
 from quarrygen.services.geometry.arrays import FloatArray
-from quarrygen.services.layout.quarry_layout import QuarryWalls
+from quarrygen.services.layout.wall_layout import QuarryWalls
 from quarrygen.services.walls.styled_relief import styled_relief
 from quarrygen.services.walls.wall_runs import WallPlanner, WallRun, WallSpan
 from quarrygen.services.walls.wall_section import WallSection, WallSectionBuilder

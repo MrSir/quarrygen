@@ -3,7 +3,7 @@ import numpy as np
 from quarrygen.constants import SAWN_SEED_OFFSET, WEATHERED_SEED_OFFSET
 from quarrygen.services.faces.face_lines import FaceLine
 from quarrygen.services.geometry.arrays import FloatArray
-from quarrygen.services.layout.quarry_layout import QuarryWalls
+from quarrygen.services.layout.wall_layout import QuarryWalls
 from quarrygen.services.walls.blasted_relief import blasted_relief, wall_swell
 from quarrygen.services.walls.sawn_relief import SawnRelief
 from quarrygen.services.walls.wall_relief import WallRelief

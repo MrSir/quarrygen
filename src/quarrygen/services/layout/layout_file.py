@@ -48,7 +48,6 @@ from quarrygen.services.layout.quarry_layout import (
     PlayableBounds,
     Point2,
     QuarryLayout,
-    QuarryWalls,
     Roads,
     Rocks,
     Surfaces,
@@ -58,6 +57,7 @@ from quarrygen.services.layout.roads_section import RoadsReader, RoadsWriter
 from quarrygen.services.layout.rocks_section import RocksReader, RocksWriter
 from quarrygen.services.layout.surfaces_section import SurfacesReader, SurfacesWriter
 from quarrygen.services.layout.terrace_section import TerraceReader, TerraceWriter
+from quarrygen.services.layout.wall_layout import QuarryWalls
 from quarrygen.services.layout.walls_section import WallsReader, WallsWriter
 
 

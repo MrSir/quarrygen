@@ -15,6 +15,7 @@ from quarrygen.services.features.feature import Feature, FeatureResult
 from quarrygen.services.features.lobe_hollow import LobeHollowFeature
 from quarrygen.services.features.outer_berm import OuterBermFeature
 from quarrygen.services.features.ramp_edge_depths import CutEdge, CutStartGaps, RampEdgeDepths
+from quarrygen.services.features.rock_garden import RockGardenFeature
 from quarrygen.services.features.rubble_slope import RubbleSlopeFeature, RubbleSlopeGeometry, RubbleSlopeSurveyor
 from quarrygen.services.features.safety_berm import BermGaps, EdgeDepthSource, RampGaps, SafetyBermFeature
 from quarrygen.services.features.scree_collapse import EdgeSection, FaceTopEdge, ScreeCollapseFeature
@@ -84,6 +85,7 @@ class FeatureSetBuilder:
             self._scree_collapse(scree),
             *self._spoil_heaps(),
             StartPadFeature(features.start_pad, self._windows, self._spacing),
+            *self._rock_garden(),
             *rubble,
             *lanes,
             self._safety_berm(
@@ -91,6 +93,12 @@ class FeatureSetBuilder:
             ),
             self._outer_berm(road_mask),
         ))
+
+    def _rock_garden(self) -> tuple[RockGardenFeature, ...]:
+        garden = self._features.rock_garden
+        if garden is None:
+            return ()
+        return (RockGardenFeature(garden, self._terrain, self._windows, self._spacing),)
 
     def _climb_lanes(self, road_mask: BoolArray) -> tuple[ClimbLaneFeature, ...]:
         return tuple(

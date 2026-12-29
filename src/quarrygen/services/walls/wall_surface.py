@@ -24,7 +24,8 @@ from quarrygen.services.faces.face_lines import FaceLine
 from quarrygen.services.geometry.arrays import FloatArray
 from quarrygen.services.geometry.polyline import MovingAverage
 from quarrygen.services.layout.layout_fields import LayoutFormatError
-from quarrygen.services.layout.quarry_layout import NoiseLayer, QuarryWalls
+from quarrygen.services.layout.quarry_layout import NoiseLayer
+from quarrygen.services.layout.wall_layout import QuarryWalls
 from quarrygen.services.walls.broken_crest import BrokenCrest
 from quarrygen.services.walls.wall_noise import WallNoise
 from quarrygen.services.walls.wall_relief import WallRelief

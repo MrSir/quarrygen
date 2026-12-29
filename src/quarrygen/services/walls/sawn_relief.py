@@ -3,7 +3,7 @@ import numpy as np
 from quarrygen.constants import SAWN_JOINT_JITTER, SAWN_OFFSETS
 from quarrygen.services.geometry.arrays import FloatArray
 from quarrygen.services.geometry.lattice_hash import LatticeHash
-from quarrygen.services.layout.quarry_layout import SawnWall
+from quarrygen.services.layout.wall_layout import SawnWall
 from quarrygen.services.walls.wall_noise import JitteredCells
 
 

@@ -7,7 +7,7 @@ After the final heights are made, the build adds what a game needs on top of the
 Every vertex gets one surface name, from `surfaces.names`. The map is painted in three passes, and later passes win:
 
 1. **Zones.** Each vertex starts with its terrace zone's default from `surfaces.zones`: `outside`, `face`, `shelf` or `floor`. The zone comes from the [terrace coordinate](Terrace-Profile#terrace-coordinate), so it follows the noisy edges.
-2. **Feature areas**, in feature order: lobe hollow (water, then mud), scree collapse, spoil heaps, start pad, climb lanes, safety berm, outer berm.
+2. **Feature areas**, in feature order: lobe hollow (water, then mud), scree collapse, spoil heaps, start pad, rock garden, climb lanes, safety berm, outer berm.
 3. **Road areas**: rim road, entrance road, shelf loop, the links, then the ramps.
 
 So a road always wins over a feature, and a ramp wins over the road it joins.

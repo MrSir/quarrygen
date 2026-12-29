@@ -13,7 +13,7 @@ Everything the CLI does is available from Python, and each stage of the build ca
 | `LayoutReader().read(data)` | Checks an already-parsed JSON object and returns a `QuarryLayout`. |
 | `LayoutWriter().write(layout)` | Turns a `QuarryLayout` back into a JSON-ready dict. |
 
-`QuarryLayout` and its sections are frozen dataclasses in `quarrygen.services.layout.quarry_layout`. Optional sections are `None` when they are missing. Use `dataclasses.replace` to change a value and build again:
+`QuarryLayout` and its sections are frozen dataclasses in `quarrygen.services.layout.quarry_layout` (the wall sections in `wall_layout`). Optional sections are `None` when they are missing. Use `dataclasses.replace` to change a value and build again:
 
 ```python
 from dataclasses import replace
