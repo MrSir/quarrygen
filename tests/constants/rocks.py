@@ -51,7 +51,24 @@ ROCK_TOLERANCE = 1e-9
 ROCK_FOOT_SEEDS = 40
 ROCK_FOOT_RUNS = ((0.0, 100.0), (10.0, 35.0), (4.0, 5.0))
 ROCK_FOOT_REACH = 0.3
+ROCK_FOOT_ROOMY_SHARE = 1e-4
 ROCK_FOOT_SPREAD = (0.6, 1.4)
+ROCK_SPACING_SEEDS = 50
+ROCK_SPACING_POINTS = 80
+ROCK_SPACING_LARGEST = 2.5
+ROCK_SPACING_HALF_WIDTH = 6.0
+ROCK_SPACING_CASES: tuple[tuple[tuple[float, float], float, float], ...] = (
+    ((10.0, 10.0), 2.5, 2.5),
+    ((10.0, 10.0), 2.5, 0.3),
+    ((10.0, 10.0), 0.3, 2.5),
+    ((0.0, 0.0), 2.5, 2.5),
+    ((-2.5, 2.5), 1.0, 2.5),
+    ((2.4999, 7.5001), 2.5, 2.5),
+    ((600.0, 600.0), 0.001, 0.001),
+)
+ROCK_SPACING_SHARES = ((0.0, False), (0.5, False), (0.999, False), (1.001, True), (3.0, True))
+ROCK_TINY_SIZES = (0.001, 1e-307, 5e-324)
+ROCK_CROWDED_FLOOR = 400
 ROCK_FOOT_LIMITS: tuple[tuple[str, float, float], ...] = (
     ("coverage", 0.0, 1.0),
     ("stretch", 1.0, 1.7e308),
