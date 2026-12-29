@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 
 from quarrygen.services.layout.layout_fields import LayoutFormatError
-from quarrygen.services.layout.quarry_layout import QuarryWalls
+from quarrygen.services.layout.wall_layout import QuarryWalls
 from quarrygen.services.walls.wall_mesh import WallMesh
 from quarrygen.services.walls.wall_runs import WallRun
 from quarrygen.services.walls.wall_section import WallSection

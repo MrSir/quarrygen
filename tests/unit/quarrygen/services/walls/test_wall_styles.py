@@ -2,7 +2,7 @@ import numpy as np
 import pytest
 
 from quarrygen.constants import LOWER_FACE_INDEX, UPPER_FACE_INDEX, WALL_ACCENT_STYLES
-from quarrygen.services.layout.quarry_layout import WallZone
+from quarrygen.services.layout.wall_layout import WallZone
 from quarrygen.services.walls.wall_styles import WallStyles
 from tests.constants.faces import FACE_CIRCLE_CENTRE
 from tests.wall_support import wall_line

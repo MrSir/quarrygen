@@ -172,3 +172,25 @@ FEATURE_CLASSES = (
     "vertex_grid",
     "FeatureSet",
 )
+
+ROCK_GARDEN_DATA = {
+    "centre": [30.0, 20.0],
+    "length": 20.0,
+    "width": 10.0,
+    "angle_degrees": 30.0,
+    "depth": 0.5,
+    "side_width": 2.0,
+    "surface": "Rock",
+}
+ROCK_GARDEN_GRID_SHAPE = (41, 61)
+ROCK_GARDEN_GROUND_GRADE = (0.02, 0.01)
+ROCK_GARDEN_PIT_CENTRE = (250.0, 250.0)
+ROCK_GARDEN_ANGLES = (0.0, 30.0)
+ROCK_GARDEN_FLOOR_SIZE = (16.0, 6.0)
+ROCK_GARDEN_FLOOR_SIZE_TOLERANCE = 1.0
+ROCK_GARDEN_SLOPE_SHARE = 0.05
+ROCK_GARDEN_WALL_CENTRES = ((250.0, 180.0), (320.0, 250.0), (200.0, 300.0), (600.0, 250.0), (-50.0, -50.0))
+ROCK_GARDEN_WALL_SIZE = (100.0, 10.0)
+ROCK_GARDEN_FLOOR_ROCKS = 200
+ROCK_GARDEN_ROCK_MARGIN = 6.0
+ROCK_GARDEN_FAR_TRAIL = ((10.0, 10.0), (20.0, 10.0))

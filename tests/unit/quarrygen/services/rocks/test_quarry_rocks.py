@@ -7,6 +7,7 @@ import pytest_mock
 
 from quarrygen.constants import (
     LAYOUT_LOBE_HOLLOW_KEY,
+    LAYOUT_ROCK_GARDEN_KEY,
     LAYOUT_START_PAD_KEY,
     LOBE_MUD_AREA_SUFFIX,
     LOBE_WATER_AREA_SUFFIX,
@@ -202,3 +203,11 @@ def test_place_gives_the_toe_the_heap_the_floor_and_then_the_foot_rocks(mocker: 
     np.testing.assert_array_equal([1.0, 2.0], low)
     np.testing.assert_array_equal([9.0, 8.0], high)
     assert subject.on_floor == on_floor
+
+
+def test_areas_mark_the_rock_garden() -> None:
+    features = (area(LAYOUT_ROCK_GARDEN_KEY, 5, 25),)
+
+    mask = quarry_rocks(layout()).areas(ROCK_GRID_SHAPE, features, anchors())
+
+    assert mask[5, 25]

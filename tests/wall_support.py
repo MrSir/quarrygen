@@ -6,7 +6,7 @@ from quarrygen.constants import GEOMETRY_EPSILON, LOWER_FACE_INDEX
 from quarrygen.services.faces.face_lines import FaceLine
 from quarrygen.services.geometry.arrays import FloatArray, Int64Array
 from quarrygen.services.layout.layout_fields import LayoutFields
-from quarrygen.services.layout.quarry_layout import QuarryWalls
+from quarrygen.services.layout.wall_layout import QuarryWalls
 from quarrygen.services.layout.walls_section import WallsReader
 from quarrygen.services.walls.styled_relief import styled_relief
 from quarrygen.services.walls.wall_mesh import WallMesh

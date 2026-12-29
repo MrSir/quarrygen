@@ -7,7 +7,7 @@ import pytest_mock
 
 from quarrygen.constants import LUMP_OCTAVES, SAWN_OFFSETS
 from quarrygen.services.geometry.arrays import FloatArray
-from quarrygen.services.layout.quarry_layout import BlastedWall, SawnWall, WeatheredWall
+from quarrygen.services.layout.wall_layout import BlastedWall, SawnWall, WeatheredWall
 from quarrygen.services.walls.blasted_relief import BeddedBlocks, RockFacets, blasted_relief
 from quarrygen.services.walls.sawn_relief import SawnRelief
 from quarrygen.services.walls.styled_relief import StyledRelief, SwollenRelief

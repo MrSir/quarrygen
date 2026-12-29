@@ -5,7 +5,12 @@ import numpy as np
 import pytest
 import pytest_mock
 
-from quarrygen.constants import HEIGHT_GRID_SPACING, LOWER_FACE_INDEX, UPPER_FACE_INDEX
+from quarrygen.constants import (
+    HEIGHT_GRID_SPACING,
+    LOWER_FACE_INDEX,
+    TERRACE_FACE_COORDINATES,
+    UPPER_FACE_INDEX,
+)
 from quarrygen.services.layout.layout_fields import LayoutFormatError
 from quarrygen.services.layout.quarry_layout import (
     EdgeNoise,
@@ -14,7 +19,12 @@ from quarrygen.services.layout.quarry_layout import (
     QuarryLayout,
     Terrace,
 )
-from quarrygen.services.profile.pit_height_field import PitHeightField, heights, pit_height_field
+from quarrygen.services.profile.pit_height_field import (
+    PitHeightField,
+    heights,
+    on_pit_floor,
+    pit_height_field,
+)
 from tests.constants.layout import UNIT_SQUARE_MAP_SIZE
 from tests.constants.terrain import (
     COARSE_HEIGHT_SPACING,
@@ -321,3 +331,13 @@ def test_edge_depths_give_the_profile_the_same_inputs_as_evaluate(
         ],
         list(parts["profile"].edge_depths.call_args.args),
     )
+
+
+def test_on_pit_floor_is_past_the_toe_of_the_lower_face(mocker: pytest_mock.MockerFixture) -> None:
+    terrain = mocker.MagicMock()
+    toe = TERRACE_FACE_COORDINATES[LOWER_FACE_INDEX][1]
+    terrain.terrace_coordinate.return_value = np.array([toe - 0.1, toe, toe + 0.1])
+    found = np.zeros((3, 2))
+
+    np.testing.assert_array_equal([False, False, True], on_pit_floor(terrain, found))
+    terrain.terrace_coordinate.assert_called_once_with(found)

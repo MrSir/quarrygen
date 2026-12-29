@@ -178,3 +178,19 @@ def test_build_needs_the_playable_bounds_for_the_outer_berm(
 
     with pytest.raises(LayoutFormatError, match=r"^layout\.map\.playable_bounds: missing$"):
         builder(layout, collaborators(mocker), COARSE_HEIGHT_SPACING).build(road_mask())
+
+
+def test_build_puts_the_rock_garden_straight_after_the_start_pad(
+    features_layout: QuarryLayout, features: Features, mocker: pytest_mock.MockerFixture
+) -> None:
+    patched = patched_classes(mocker)
+    garden_feature = mocker.patch("quarrygen.services.features.features.RockGardenFeature")
+    parts = collaborators(mocker)
+    garden = mocker.MagicMock()
+    layout = dataclasses.replace(features_layout, features=dataclasses.replace(features, rock_garden=garden))
+
+    builder(layout, parts, COARSE_HEIGHT_SPACING).build(road_mask())
+
+    garden_feature.assert_called_once_with(garden, parts["terrain"], parts["windows"], COARSE_HEIGHT_SPACING)
+    built = patched["FeatureSet"].call_args.args[0]
+    assert built[built.index(patched["StartPadFeature"].return_value) + 1] is garden_feature.return_value
