@@ -57,24 +57,36 @@ class PitHeightField:
     def face_bottom(self, face: int) -> float:
         return (self.shelf_height, self.floor_height)[face]
 
-    def evaluate(self, points: FloatArray) -> FloatArray:
-        inputs = self._profile_inputs(points)
+    def outline_distances(self, points: FloatArray) -> FloatArray:
+        return self._distance_field.evaluate(points)
+
+    def evaluate(self, points: FloatArray, outline_distances: FloatArray | None = None) -> FloatArray:
+        inputs = self._profile_inputs(points, outline_distances)
         profile_height = self._profile.height(*inputs)
         face_weight = self._profile.face_weight(*inputs)
         return self._terrace.floor_height + profile_height + face_weight * self._face_noise.evaluate(points)
 
-    def terrace_coordinate(self, points: FloatArray) -> FloatArray:
-        return self._profile.terrace_coordinate(*self._profile_inputs(points))
+    def terrace_coordinate(self, points: FloatArray, outline_distances: FloatArray | None = None) -> FloatArray:
+        return self._profile.terrace_coordinate(*self._profile_inputs(points, outline_distances))
 
-    def edge_depths(self, points: FloatArray) -> EdgeDepths:
-        return self._profile.edge_depths(*self._profile_inputs(points))
+    def edge_depths(self, points: FloatArray, outline_distances: FloatArray | None = None) -> EdgeDepths:
+        return self._profile.edge_depths(*self._profile_inputs(points, outline_distances))
 
-    def _profile_inputs(self, points: FloatArray) -> tuple[FloatArray, FloatArray, FloatArray, FloatArray]:
-        distance = self._distance_field.evaluate(points) + self._distance_noise.evaluate(points)
+    def _profile_inputs(
+        self, points: FloatArray, outline_distances: FloatArray | None
+    ) -> tuple[FloatArray, FloatArray, FloatArray, FloatArray]:
+        distance = self._measured(points, outline_distances) + self._distance_noise.evaluate(points)
         shelf_widths = self._shelf_widths.evaluate(polar_angles(points, self._pit_centre))
         upper_bench = self._terrace.bench_heights[0] + self._hillside.rise(points)
         lower_bench = np.full_like(upper_bench, self._terrace.bench_heights[1])
         return distance, shelf_widths, upper_bench, lower_bench
+
+    def _measured(self, points: FloatArray, outline_distances: FloatArray | None) -> FloatArray:
+        if outline_distances is None:
+            return self.outline_distances(points)
+        if np.shape(outline_distances) != np.shape(points)[:-1]:
+            raise ValueError("outline distances must hold one value for each point")
+        return outline_distances
 
 
 def on_pit_floor(terrain: PitHeightField, points: FloatArray) -> BoolArray:
@@ -99,6 +111,8 @@ def pit_height_field(layout: QuarryLayout) -> PitHeightField:
     )
 
 
-def heights(layout: QuarryLayout, spacing: float = HEIGHT_GRID_SPACING) -> FloatArray:
+def heights(
+    layout: QuarryLayout, spacing: float = HEIGHT_GRID_SPACING, outline_distances: FloatArray | None = None
+) -> FloatArray:
     grid = vertex_grid(layout.map_size.width, layout.map_size.depth, spacing)
-    return pit_height_field(layout).evaluate(grid)
+    return pit_height_field(layout).evaluate(grid, outline_distances)

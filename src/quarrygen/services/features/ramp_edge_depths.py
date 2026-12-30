@@ -58,11 +58,14 @@ class RampEdgeDepths:
         self._cuts = cuts
         self._reach = reach
 
-    def evaluate(self, points: FloatArray) -> FloatArray:
-        return self._terrain.evaluate(points)
+    def outline_distances(self, points: FloatArray) -> FloatArray:
+        return self._terrain.outline_distances(points)
 
-    def edge_depths(self, points: FloatArray) -> EdgeDepths:
-        bare = self._terrain.edge_depths(points)
+    def evaluate(self, points: FloatArray, outline_distances: FloatArray | None = None) -> FloatArray:
+        return self._terrain.evaluate(points, outline_distances)
+
+    def edge_depths(self, points: FloatArray, outline_distances: FloatArray | None = None) -> EdgeDepths:
+        bare = self._terrain.edge_depths(points, outline_distances)
         depths = [bare.face(face) for face in (UPPER_FACE_INDEX, LOWER_FACE_INDEX)]
         for cut in self._cuts:
             depths[cut.face] = cut.deepen(points, depths[cut.face], self._reach)

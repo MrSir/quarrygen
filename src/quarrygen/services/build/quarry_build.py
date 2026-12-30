@@ -55,7 +55,6 @@ from quarrygen.services.geometry.mask_distance import MaskDistance
 from quarrygen.services.layout.layout_fields import LayoutFormatError
 from quarrygen.services.layout.quarry_layout import Anchors, Forest, PlayableBounds, QuarryLayout, Roads
 from quarrygen.services.outline.outline_sampler import sample_outline
-from quarrygen.services.outline.signed_distance import SignedDistanceField
 from quarrygen.services.profile.pit_height_field import PitHeightField, pit_height_field
 from quarrygen.services.roads.normal_lines import NormalLines, NormalLineSearch
 from quarrygen.services.roads.road_carver import GridWindows
@@ -107,6 +106,7 @@ class TerrainResult:
     roads: tuple[SurfaceArea, ...]
     lanes: tuple[ClimbLaneGeometry, ...]
     featured: FeatureResult
+    outline_distances: FloatArray
     trails: tuple[SurfaceArea, ...] = ()
     rubble_slopes: tuple[str, ...] = ()
 
@@ -140,7 +140,7 @@ class QuarryBuilder:
             heights,
             surface_map(
                 self._layout,
-                self._terrain.terrace_coordinate(grid),
+                self._terrain.terrace_coordinate(grid, terrain.outline_distances),
                 (
                     *result.featured.areas,
                     *result.trails,
@@ -148,7 +148,7 @@ class QuarryBuilder:
                     *result.roads,
                 ),
             ),
-            self.forest_mask(grid, result, paths),
+            self.forest_mask(result, paths),
             self._bounds(),
             anchors,
             self.benchmark_route(result.network, paths, anchors, placer),
@@ -215,13 +215,16 @@ class QuarryBuilder:
 
     def terrain(self) -> TerrainResult:
         network = road_network(self._layout)
-        carved = heights_with_roads(self._layout, self._spacing, network)
+        distances = self._terrain.outline_distances(
+            vertex_grid(self._layout.map_size.width, self._layout.map_size.depth, self._spacing)
+        )
+        carved = heights_with_roads(self._layout, self._spacing, network, distances)
         roads = road_areas(network, carved.shape, self._spacing)
         lanes = climb_lanes(self._layout)
         featured = feature_set(self._layout, roads, carved.shape, self._spacing, lanes, network).apply(carved)
         features = self._layout.features
         rubble = () if features is None else tuple(slope.name for slope in features.rubble_slopes)
-        return TerrainResult(network, roads, lanes, featured, rubble_slopes=rubble)
+        return TerrainResult(network, roads, lanes, featured, distances, rubble_slopes=rubble)
 
     def with_trail(self, result: TerrainResult, paths: ForestPaths) -> TerrainResult:
         carved = TrailCarver(self._forest(), self._roads().crossfall, self._spacing).carve(
@@ -238,7 +241,7 @@ class QuarryBuilder:
         trails = TrailBuilder(network.rim_road.centreline, paths)
         return ForestPathBuilder(trails, ViewpointBuilder(self._top_edge)).build(self._forest())
 
-    def forest_mask(self, grid: FloatArray, result: TerrainResult, paths: ForestPaths) -> UInt8Array:
+    def forest_mask(self, result: TerrainResult, paths: ForestPaths) -> UInt8Array:
         shape = result.featured.heights.shape
         mask = ForestMask(
             self._forest(),
@@ -247,8 +250,7 @@ class QuarryBuilder:
             GridWindows(shape, self._spacing),
             (result.network.rim_road, result.network.entrance_road),
         )
-        distances = SignedDistanceField(sample_outline(self._layout.outline)).evaluate(grid)
-        return mask.evaluate(distances, self.blocked(result), paths)
+        return mask.evaluate(result.outline_distances, self.blocked(result), paths)
 
     @staticmethod
     def berms(result: TerrainResult) -> tuple[SurfaceArea, ...]:

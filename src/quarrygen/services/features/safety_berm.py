@@ -13,9 +13,11 @@ from quarrygen.services.roads.road_carver import GridWindow, GridWindows
 
 
 class EdgeDepthSource(Protocol):
-    def edge_depths(self, points: FloatArray) -> EdgeDepths: ...
+    def outline_distances(self, points: FloatArray) -> FloatArray: ...
 
-    def evaluate(self, points: FloatArray) -> FloatArray: ...
+    def edge_depths(self, points: FloatArray, outline_distances: FloatArray | None = None) -> EdgeDepths: ...
+
+    def evaluate(self, points: FloatArray, outline_distances: FloatArray | None = None) -> FloatArray: ...
 
 
 class BermGaps:
@@ -60,10 +62,11 @@ class SafetyBermFeature:
 
     def apply(self, heights: FloatArray) -> FeatureResult:
         window = self._windows.around(self._outline, self._reach)
-        depths = self._edges.edge_depths(window.points)
+        distances = self._edges.outline_distances(window.points)
+        depths = self._edges.edge_depths(window.points, distances)
         terrain = heights[window.rows, window.columns]
         flat_side = self.on_flat_side(depths)
-        ramp_factor = self._ramp_gaps.factor(window, flat_side, terrain - self._edges.evaluate(window.points))
+        ramp_factor = self._ramp_gaps.factor(window, flat_side, terrain - self._edges.evaluate(window.points, distances))
         bump = self.cross_section(depths) * np.minimum(self._gaps[window.rows, window.columns], ramp_factor)
         painted = (bump > GEOMETRY_EPSILON) & flat_side
         return FeatureResult(
