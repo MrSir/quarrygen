@@ -1,3 +1,4 @@
+import dataclasses
 from typing import Any
 
 import pytest
@@ -5,6 +6,8 @@ import pytest
 from quarrygen.services.layout.layout_fields import LayoutFields, LayoutFormatError
 from quarrygen.services.layout.quarry_layout import RockGarden
 from quarrygen.services.layout.rock_garden_section import RockGardenReader, RockGardenWriter
+from tests.boulder_support import boulder_data, boulder_fill
+from tests.constants.boulders import BOULDER_DATA
 from tests.constants.features import ROCK_GARDEN_DATA
 
 GARDEN_PATH = "layout.features.rock_garden"
@@ -101,6 +104,29 @@ def test_read_rejects_a_missing_value(field: str) -> None:
 
     with pytest.raises(LayoutFormatError, match=rf"^layout\.features\.rock_garden\.{field}: missing"):
         RockGardenReader().read(LayoutFields(data, GARDEN_PATH))
+
+
+def test_read_takes_the_boulders_with_the_depth_of_the_ditch() -> None:
+    garden = read(depth=1.5, boulders=boulder_data(top=[-1.5, 0.2]))
+
+    assert boulder_fill(top=[-1.5, 0.2]) == garden.boulders
+
+
+def test_read_rejects_a_top_below_the_ditch() -> None:
+    with pytest.raises(LayoutFormatError, match=r"^layout\.features\.rock_garden\.boulders\.top: "):
+        read(depth=0.4, boulders=boulder_data(top=[-0.5, 0.2]))
+
+
+@pytest.mark.parametrize("value", [None, [], 1.0])
+def test_read_rejects_boulders_that_are_no_object(value: object) -> None:
+    with pytest.raises(LayoutFormatError, match=r"^layout\.features\.rock_garden\.boulders: must be an object"):
+        read(boulders=value)
+
+
+def test_write_puts_in_the_boulders() -> None:
+    garden = dataclasses.replace(GARDEN, boulders=boulder_fill())
+
+    assert {**ROCK_GARDEN_DATA, "boulders": BOULDER_DATA} == RockGardenWriter().write(garden)
 
 
 def test_write() -> None:

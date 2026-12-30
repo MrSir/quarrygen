@@ -10,8 +10,10 @@ from quarrygen.services.features.feature import FeatureResult
 from quarrygen.services.layout.layout_fields import LayoutFormatError
 from quarrygen.services.layout.quarry_layout import (
     QuarryLayout,
+    RockGarden,
 )
 from quarrygen.services.walls.wall_runs import WallRun, WallSpan
+from tests.boulder_support import boulder_fill, small_garden, with_rock_garden
 from tests.constants.build import QUARRY_BUILD, SHAPE
 from tests.constants.terrain import COARSE_HEIGHT_SPACING
 from tests.quarry_build_parts import area, quarry_builder, terrain_result
@@ -234,6 +236,47 @@ def test_rocks_are_empty_without_a_rocks_section(build_layout: QuarryLayout, moc
 
     assert () == builder.rocks(terrain_result(mocker), mocker.MagicMock(), ())
     quarry_rocks.assert_not_called()
+
+
+@pytest.mark.parametrize("garden", [None, small_garden()])
+def test_rock_garden_rocks_are_empty_without_boulders(
+    garden: RockGarden | None, build_layout: QuarryLayout, mocker: pytest_mock.MockerFixture
+) -> None:
+    fill = mocker.patch(f"{QUARRY_BUILD}.RockGardenFill")
+    builder, _ = quarry_builder(with_rock_garden(build_layout, garden), mocker)
+
+    assert () == builder.rock_garden_rocks(FeatureResult(np.zeros(SHAPE), (), 1.0))
+    fill.assert_not_called()
+
+
+def test_rock_garden_rocks_are_empty_without_features(
+    build_layout: QuarryLayout, mocker: pytest_mock.MockerFixture
+) -> None:
+    builder, _ = quarry_builder(dataclasses.replace(build_layout, features=None), mocker)
+
+    assert () == builder.rock_garden_rocks(FeatureResult(np.zeros(SHAPE), ()))
+
+
+@pytest.mark.parametrize("level", [0.0, -3.5])
+def test_rock_garden_rocks_fill_the_ditch_in_the_featured_terrain(
+    level: float, build_layout: QuarryLayout, mocker: pytest_mock.MockerFixture
+) -> None:
+    fill = mocker.patch(f"{QUARRY_BUILD}.RockGardenFill")
+    garden = small_garden(boulders=boulder_fill())
+    featured = FeatureResult(np.zeros(SHAPE), (), level)
+    builder, _ = quarry_builder(with_rock_garden(build_layout, garden), mocker)
+
+    result = builder.rock_garden_rocks(featured)
+
+    fill.assert_called_once_with(garden, garden.boulders, featured.heights, level, COARSE_HEIGHT_SPACING)
+    assert fill.return_value.place.return_value == result
+
+
+def test_rock_garden_rocks_need_the_ground_level(build_layout: QuarryLayout, mocker: pytest_mock.MockerFixture) -> None:
+    builder, _ = quarry_builder(with_rock_garden(build_layout, small_garden(boulders=boulder_fill())), mocker)
+
+    with pytest.raises(LayoutFormatError, match=r"^layout\.features\.rock_garden: missing"):
+        builder.rock_garden_rocks(FeatureResult(np.zeros(SHAPE), ()))
 
 
 @pytest.mark.parametrize("has_walls", [False, True])

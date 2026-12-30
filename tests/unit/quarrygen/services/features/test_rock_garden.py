@@ -87,6 +87,12 @@ def test_apply_leaves_the_ground_outside_the_rectangle_unchanged(
     )
 
 
+def test_apply_gives_the_ground_level_at_the_centre(mocker: pytest_mock.MockerFixture) -> None:
+    expected = float(np.array(GARDEN.centre) @ np.array(ROCK_GARDEN_GROUND_GRADE))
+
+    assert expected == pytest.approx(feature(mocker).apply(sloping_ground()).garden_level)
+
+
 def test_apply_does_not_change_the_given_heights(mocker: pytest_mock.MockerFixture) -> None:
     ground = sloping_ground()
 

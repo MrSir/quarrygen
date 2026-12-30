@@ -40,6 +40,20 @@ def test_feature_set_apply_runs_the_features_in_order_on_each_result(mocker: pyt
     assert ["first", "second", "third"] == [found.name for found in result.areas]
 
 
+@pytest.mark.parametrize(
+    ("levels", "expected"),
+    [((None, None), None), ((0.0, None), 0.0), ((None, -2.0), -2.0), ((1.0, None, None), 1.0)],
+)
+def test_feature_set_apply_keeps_the_ground_level_of_the_rock_garden(
+    levels: tuple[float | None, ...], expected: float | None, mocker: pytest_mock.MockerFixture
+) -> None:
+    features = tuple(mocker.MagicMock() for _ in levels)
+    for feature, level in zip(features, levels, strict=True):
+        feature.apply.return_value = FeatureResult(np.zeros(SHAPE), (), level)
+
+    assert expected == FeatureSet(features).apply(np.zeros(SHAPE)).garden_level
+
+
 def test_feature_set_apply_without_features_keeps_the_heights() -> None:
     heights = np.ones(SHAPE)
 
@@ -284,7 +298,7 @@ def test_quarry_heights_runs_pit_roads_then_features_on_one_road_network(
     carved = mocker.patch(f"{FEATURES}.heights_with_roads", return_value=np.zeros(SHAPE))
     roads = (area("road"),)
     road_areas = mocker.patch(f"{FEATURES}.road_areas", return_value=roads)
-    featured = FeatureResult(np.ones(SHAPE), (area("feature"),))
+    featured = FeatureResult(np.ones(SHAPE), (area("feature"),), 0.0)
     apply_features = mocker.patch(f"{FEATURES}.apply", return_value=featured)
 
     result = quarry_heights(features_layout) if spacing is None else quarry_heights(features_layout, spacing)
@@ -294,4 +308,5 @@ def test_quarry_heights_runs_pit_roads_then_features_on_one_road_network(
     road_areas.assert_called_once_with(network.return_value, SHAPE, expected_spacing)
     apply_features.assert_called_once_with(carved.return_value, features_layout, roads, expected_spacing)
     assert featured.heights is result.heights
+    assert 0.0 == result.garden_level
     assert ["road", "feature"] == [found.name for found in result.areas]

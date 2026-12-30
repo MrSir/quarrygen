@@ -140,5 +140,16 @@ def test_with_trail_carves_the_trail_clear_of_the_road_and_berm_footprints(
     assert (result_terrain.featured.areas, carved.areas) == (result.featured.areas, result.trails)
 
 
+def test_with_trail_keeps_the_ground_level_of_the_rock_garden(
+    build_layout: QuarryLayout, mocker: pytest_mock.MockerFixture
+) -> None:
+    mocker.patch(f"{QUARRY_BUILD}.TrailCarver")
+    given = terrain_result(mocker)
+    given = dataclasses.replace(given, featured=dataclasses.replace(given.featured, garden_level=2.5))
+    builder, _ = quarry_builder(build_layout, mocker)
+
+    assert 2.5 == builder.with_trail(given, mocker.MagicMock()).featured.garden_level
+
+
 def test_footprints_of_no_areas_are_empty() -> None:
     np.testing.assert_array_equal(np.zeros(SHAPE, dtype=np.bool_), QuarryBuilder.footprints((), SHAPE))

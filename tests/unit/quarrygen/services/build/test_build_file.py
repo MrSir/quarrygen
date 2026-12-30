@@ -32,6 +32,7 @@ def quarry_build() -> QuarryBuild:
         (FenceLine("west_viewpoint", np.array([[1.0, 1.0, 1.0], [2.0, 2.0, 2.0]])),),
         (RockPlacement("BoulderA", 1.0, 2.0, 3.0, 45.0, 5.0, -5.0, 1.1),),
         ("Upper01", "Lower01"),
+        (RockPlacement("BoulderB", 4.0, 5.0, 6.0, 90.0, 0.0, 0.0, 0.4),),
     )
 
 
@@ -61,6 +62,16 @@ def build_data() -> dict[str, Any]:
             }
         ],
         "walls": ["Upper01", "Lower01"],
+        "rock_garden_rocks": [
+            {
+                "piece": "BoulderB",
+                "position": [4.0, 5.0, 6.0],
+                "yaw_degrees": 90.0,
+                "pitch_degrees": 0.0,
+                "roll_degrees": 0.0,
+                "scale": 0.4,
+            }
+        ],
     }
 
 
@@ -77,6 +88,7 @@ def assert_same_build(expected: QuarryBuild, actual: QuarryBuild) -> None:
     assert expected.playable_bounds == actual.playable_bounds
     assert expected.rocks == actual.rocks
     assert expected.walls == actual.walls
+    assert expected.rock_garden_rocks == actual.rock_garden_rocks
     np.testing.assert_array_equal(expected.trail, actual.trail)
     assert [fence.name for fence in expected.fences] == [fence.name for fence in actual.fences]
     for expected_fence, actual_fence in zip(expected.fences, actual.fences, strict=True):
@@ -128,6 +140,14 @@ def test_reader_read_gives_no_rocks_for_a_build_without_them() -> None:
     del data["rocks"]
 
     assert () == BuildReader().read(data).rocks
+
+
+def test_reader_read_gives_no_rock_garden_rocks_for_an_older_build_without_them() -> None:
+    data = build_data()
+    del data["rock_garden_rocks"]
+    data["format_version"] = BUILD_FORMAT_VERSION - 1
+
+    assert () == BuildReader().read(data).rock_garden_rocks
 
 
 def test_reader_rock_reads_whole_numbers_as_floats() -> None:
