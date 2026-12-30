@@ -2,7 +2,7 @@ import numpy as np
 import pytest
 
 from quarrygen.constants import HEIGHT_GRID_SPACING
-from quarrygen.services.build.quarry_build import QuarryBuild, build
+from quarrygen.services.build.quarry_build import QuarryBuild, TerrainResult
 from quarrygen.services.geometry.arrays import BoolArray, FloatArray
 from quarrygen.services.geometry.grid import vertex_grid
 from quarrygen.services.geometry.grid_sampler import GridSampler
@@ -10,12 +10,6 @@ from quarrygen.services.layout.quarry_layout import QuarryLayout
 from quarrygen.services.outline.outline_sampler import sample_outline
 from quarrygen.services.outline.signed_distance import SignedDistanceField
 from quarrygen.services.roads.road_footprint import SurfaceArea
-from quarrygen.services.roads.road_network import RoadNetwork, road_areas
-
-
-@pytest.fixture(scope="session")
-def quarry_build(build_layout: QuarryLayout) -> QuarryBuild:
-    return build(build_layout)
 
 
 @pytest.fixture(scope="session")
@@ -34,8 +28,8 @@ def build_signed_distances(build_layout: QuarryLayout, build_grid: FloatArray) -
 
 
 @pytest.fixture(scope="session")
-def build_road_areas(build_network: RoadNetwork, quarry_build: QuarryBuild) -> tuple[SurfaceArea, ...]:
-    return road_areas(build_network, quarry_build.heights.shape, quarry_build.spacing)
+def build_road_areas(build_terrain_result: TerrainResult) -> tuple[SurfaceArea, ...]:
+    return build_terrain_result.roads
 
 
 @pytest.fixture(scope="session")

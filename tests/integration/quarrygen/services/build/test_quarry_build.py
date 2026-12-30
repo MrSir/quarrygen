@@ -1,4 +1,3 @@
-import hashlib
 from pathlib import Path
 
 import numpy as np
@@ -10,6 +9,7 @@ from quarrygen.services.build.build_file import load_build, to_json
 from quarrygen.services.build.quarry_build import QuarryBuild, build
 from quarrygen.services.climbs.climb_lane import ClimbLaneGeometry, LaneSection
 from quarrygen.services.features.feature import FeatureResult
+from quarrygen.services.features.features import quarry_heights
 from quarrygen.services.geometry.arrays import BoolArray, FloatArray
 from quarrygen.services.geometry.grid_sampler import GridSampler
 from quarrygen.services.geometry.mask_distance import MaskDistance
@@ -334,16 +334,15 @@ def test_build_lifts_the_trail_and_fences_to_the_grid(quarry_build: QuarryBuild,
         np.testing.assert_allclose(build_sampler.sample(line[:, :2]), line[:, 2], atol=FLOAT_TOLERANCE)
 
 
-def test_build_twice_gives_the_same_build_file(
-    quarry_build: QuarryBuild, build_layout: QuarryLayout, tmp_path: Path
+def test_quarry_heights_are_the_featured_heights_of_the_build_terrain(
+    build_layout: QuarryLayout, build_featured: FeatureResult
 ) -> None:
-    first = tmp_path / f"first_{BUILD_OUTPUT_FILE}"
-    second = tmp_path / f"second_{BUILD_OUTPUT_FILE}"
+    result = quarry_heights(build_layout)
 
-    to_json(quarry_build, first)
-    to_json(build(build_layout), second)
-
-    assert hashlib.sha256(first.read_bytes()).hexdigest() == hashlib.sha256(second.read_bytes()).hexdigest()
+    np.testing.assert_array_equal(build_featured.heights, result.heights)
+    assert [area.name for area in build_featured.areas] == [area.name for area in result.areas]
+    for expected, actual in zip(build_featured.areas, result.areas, strict=True):
+        np.testing.assert_array_equal(expected.mask, actual.mask)
 
 
 def test_build_to_json_then_load_build_gives_back_the_same_build(quarry_build: QuarryBuild, tmp_path: Path) -> None:

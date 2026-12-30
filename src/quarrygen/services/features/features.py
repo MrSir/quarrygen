@@ -214,16 +214,18 @@ def apply(
     layout: QuarryLayout,
     areas: tuple[SurfaceArea, ...] | None = None,
     spacing: float = HEIGHT_GRID_SPACING,
+    network: RoadNetwork | None = None,
 ) -> FeatureResult:
-    roads = road_areas(road_network(layout), heights.shape, spacing) if areas is None else areas
-    return feature_set(layout, roads, heights.shape, spacing).apply(heights)
+    roads = network or road_network(layout)
+    surfaces = road_areas(roads, heights.shape, spacing) if areas is None else areas
+    return feature_set(layout, surfaces, heights.shape, spacing, network=roads).apply(heights)
 
 
 def quarry_heights(layout: QuarryLayout, spacing: float = HEIGHT_GRID_SPACING) -> FeatureResult:
     network = road_network(layout)
     carved = heights_with_roads(layout, spacing, network)
     roads = road_areas(network, carved.shape, spacing)
-    featured = apply(carved, layout, roads, spacing)
+    featured = apply(carved, layout, roads, spacing, network)
     return FeatureResult(featured.heights, roads + featured.areas, featured.garden_level)
 
 

@@ -6,7 +6,8 @@ from typer.testing import CliRunner
 
 from quarrygen.cli.app import app
 from quarrygen.constants import ERROR_EXIT_CODE, LAYOUT_FORMAT_VERSION, LAYOUT_FORMAT_VERSION_KEY
-from quarrygen.services.build.build_file import load_build
+from quarrygen.services.build.build_file import load_build, to_json
+from quarrygen.services.build.quarry_build import QuarryBuild
 from tests.constants.build import BUILD_OUTPUT_FILE
 from tests.constants.layout import CLI_REPORT_LINE_COUNT, MISSING_LAYOUT_FILE, SAVED_LAYOUT_FILE
 
@@ -73,14 +74,17 @@ def test_outline_fails_for_a_newer_format_version(
     )
 
 
-def test_build_writes_a_build_file_of_the_build_fixture(
-    runner: CliRunner, build_layout_path: Path, tmp_path: Path
+def test_build_writes_the_same_build_file_as_the_shared_build(
+    runner: CliRunner, build_layout_path: Path, quarry_build: QuarryBuild, tmp_path: Path
 ) -> None:
     output = tmp_path / BUILD_OUTPUT_FILE
 
     result = runner.invoke(app, ["build", str(build_layout_path), str(output)])
 
+    expected = tmp_path / f"expected_{BUILD_OUTPUT_FILE}"
+    to_json(quarry_build, expected)
     build = load_build(output)
+    assert expected.read_bytes() == output.read_bytes()
     assert (0, f"wrote {output}") == (result.exit_code, result.stdout.strip())
     assert ("main_climb_start", (501, 501)) == (build.anchors[0].name, build.heights.shape)
 

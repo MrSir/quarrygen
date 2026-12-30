@@ -1,4 +1,6 @@
 import dataclasses
+from collections.abc import Callable
+from functools import cache
 
 import numpy as np
 import pytest
@@ -6,7 +8,6 @@ import pytest
 from quarrygen.constants import HEIGHT_GRID_SPACING, LOWER_FACE_INDEX, TERRACE_FACE_COORDINATES, UPPER_FACE_INDEX
 from quarrygen.services.climbs.climb_lanes import ClimbLaneSurveyor
 from quarrygen.services.features.feature import FeatureResult
-from quarrygen.services.features.features import quarry_heights
 from quarrygen.services.features.rubble_slope import RubbleSlopeSurveyor
 from quarrygen.services.geometry.arrays import BoolArray, FloatArray
 from quarrygen.services.geometry.grid import vertex_grid
@@ -21,6 +22,7 @@ from quarrygen.services.layout.quarry_layout import (
 from quarrygen.services.outline.outline_sampler import sample_outline
 from quarrygen.services.profile.pit_height_field import pit_height_field
 from quarrygen.services.roads.normal_lines import NormalLines
+from tests.carved_ground import CarvedGround, carved_ground
 from tests.constants.features import (
     RUBBLE_CORE_TOLERANCE,
     RUBBLE_FAR_SHELF_WIDTHS,
@@ -34,6 +36,8 @@ from tests.constants.features import (
     RUBBLE_WALL_UPPER,
     WALL_LANE_BANK_SLOPE,
 )
+
+WallGrounds = Callable[[tuple[float, float]], CarvedGround]
 
 SLOPES = {"upper": RubbleSlope(*RUBBLE_WALL_UPPER), "lower": RubbleSlope(*RUBBLE_WALL_LOWER)}
 
@@ -62,13 +66,14 @@ def with_slopes(
 
 
 @pytest.fixture(scope="module")
-def plain(features_layout: QuarryLayout) -> FeatureResult:
-    return quarry_heights(with_slopes(features_layout, ()))
+def grounds(features_layout: QuarryLayout) -> WallGrounds:
+    return cache(lambda shelf_widths: carved_ground(with_slopes(features_layout, (), shelf_widths)))
 
 
 @pytest.fixture(scope="module")
-def sloped(features_layout: QuarryLayout) -> dict[str, FeatureResult]:
-    return {face: quarry_heights(with_slopes(features_layout, (slope,))) for face, slope in SLOPES.items()}
+def sloped(features_layout: QuarryLayout, grounds: WallGrounds) -> dict[str, FeatureResult]:
+    ground = grounds(RUBBLE_WALL_SHELF_WIDTHS)
+    return {face: ground.featured(with_slopes(features_layout, (slope,))) for face, slope in SLOPES.items()}
 
 
 @pytest.fixture(scope="module")
@@ -81,7 +86,7 @@ def area_mask(result: FeatureResult, name: str) -> BoolArray:
 
 
 @pytest.mark.parametrize("face", list(SLOPES))
-def test_quarry_heights_follow_the_rubble_slope_below_its_crest(
+def test_apply_follows_the_rubble_slope_below_its_crest(
     face: str, features_layout: QuarryLayout, sloped: dict[str, FeatureResult], grid: FloatArray
 ) -> None:
     layout = with_slopes(features_layout, (SLOPES[face],))
@@ -98,42 +103,42 @@ def test_quarry_heights_follow_the_rubble_slope_below_its_crest(
 
 
 def test_the_lower_rubble_slope_never_cuts_the_rim_and_the_upper_wall(
-    features_layout: QuarryLayout, plain: FeatureResult, sloped: dict[str, FeatureResult], grid: FloatArray
+    grounds: WallGrounds, sloped: dict[str, FeatureResult]
 ) -> None:
-    coordinates = pit_height_field(with_slopes(features_layout, ())).terrace_coordinate(grid)
-    upper_bench = coordinates <= TERRACE_FACE_COORDINATES[UPPER_FACE_INDEX][1]
+    ground = grounds(RUBBLE_WALL_SHELF_WIDTHS)
+    upper_bench = ground.terrace_coordinates <= TERRACE_FACE_COORDINATES[UPPER_FACE_INDEX][1]
 
-    cut = (plain.heights - sloped["lower"].heights)[upper_bench]
+    cut = (ground.featured(ground.layout).heights - sloped["lower"].heights)[upper_bench]
 
     assert 0.0 == pytest.approx(float(np.max(cut)), abs=RUBBLE_CORE_TOLERANCE)
 
 
-def largest_change(changed: QuarryLayout, unchanged: QuarryLayout, wall: BoolArray) -> float:
-    return float(np.max(np.abs(quarry_heights(changed).heights - quarry_heights(unchanged).heights)[wall]))
+def largest_change(changed: QuarryLayout, ground: CarvedGround, wall: BoolArray) -> float:
+    return float(np.max(np.abs(ground.featured(changed).heights - ground.featured(ground.layout).heights)[wall]))
 
 
 @pytest.mark.parametrize(
     ("face", "shelf_widths"), [("lower", RUBBLE_NEAR_SHELF_WIDTHS), ("upper", RUBBLE_FAR_SHELF_WIDTHS)]
 )
 def test_a_rubble_slope_leaves_the_other_wall_unchanged(
-    face: str, shelf_widths: tuple[float, float], features_layout: QuarryLayout, grid: FloatArray
+    face: str, shelf_widths: tuple[float, float], features_layout: QuarryLayout, grounds: WallGrounds
 ) -> None:
     slope = dataclasses.replace(SLOPES[face], crest_radius=RUBBLE_NEAR_CREST_RADIUS)
-    unchanged = with_slopes(features_layout, (), shelf_widths)
-    coordinates = pit_height_field(unchanged).terrace_coordinate(grid)
+    ground = grounds(shelf_widths)
+    coordinates = ground.terrace_coordinates
     walls = {
         "lower": coordinates <= TERRACE_FACE_COORDINATES[UPPER_FACE_INDEX][1],
         "upper": coordinates >= TERRACE_FACE_COORDINATES[LOWER_FACE_INDEX][0],
     }
 
     assert 0.0 == pytest.approx(
-        largest_change(with_slopes(features_layout, (slope,), shelf_widths), unchanged, walls[face]),
+        largest_change(with_slopes(features_layout, (slope,), shelf_widths), ground, walls[face]),
         abs=RUBBLE_CORE_TOLERANCE,
     )
 
 
 def test_a_banked_climb_lane_on_the_upper_wall_leaves_the_lower_wall_unchanged(
-    features_layout: QuarryLayout, grid: FloatArray
+    grounds: WallGrounds,
 ) -> None:
     lane = ClimbLane(
         "wall_lane",
@@ -149,23 +154,23 @@ def test_a_banked_climb_lane_on_the_upper_wall_leaves_the_lower_wall_unchanged(
         crest_radius=RUBBLE_NEAR_CREST_RADIUS,
         bank_slope=WALL_LANE_BANK_SLOPE,
     )
-    unchanged = dataclasses.replace(with_slopes(features_layout, (), RUBBLE_NEAR_SHELF_WIDTHS), climbs=None)
-    coordinates = pit_height_field(unchanged).terrace_coordinate(grid)
+    ground = grounds(RUBBLE_NEAR_SHELF_WIDTHS)
 
+    assert ground.layout.climbs is None
     assert 0.0 == pytest.approx(
         largest_change(
-            dataclasses.replace(unchanged, climbs=Climbs((lane,))),
-            unchanged,
-            coordinates >= TERRACE_FACE_COORDINATES[LOWER_FACE_INDEX][0],
+            dataclasses.replace(ground.layout, climbs=Climbs((lane,))),
+            ground,
+            ground.terrace_coordinates >= TERRACE_FACE_COORDINATES[LOWER_FACE_INDEX][0],
         ),
         abs=RUBBLE_CORE_TOLERANCE,
     )
 
 
 @pytest.mark.parametrize("face", list(SLOPES))
-def test_quarry_heights_with_a_rubble_slope_are_the_same_every_time(
-    face: str, features_layout: QuarryLayout, sloped: dict[str, FeatureResult]
+def test_apply_with_a_rubble_slope_is_the_same_every_time(
+    face: str, features_layout: QuarryLayout, sloped: dict[str, FeatureResult], grounds: WallGrounds
 ) -> None:
-    again = quarry_heights(with_slopes(features_layout, (SLOPES[face],)))
+    again = grounds(RUBBLE_WALL_SHELF_WIDTHS).featured(with_slopes(features_layout, (SLOPES[face],)))
 
     np.testing.assert_array_equal(sloped[face].heights, again.heights)

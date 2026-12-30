@@ -55,8 +55,8 @@ tests/
 - Everything is tested with pytest in the Poetry environment: `poetry run pytest tests`. On Windows, add `--basetemp` pointing at a private folder if pytest cannot use its default temp folder.
 - Tests use only this repo's fixtures (`tests/fixtures/`), never a game's data. Tests of one game's quarry live in that game's repo.
 - The `tests/unit` and `tests/integration` trees mirror `src/quarrygen`.
-  - **Unit tests** mock the methods of collaborating classes.
-  - **Integration tests** mock only the lowest level.
+  - **Unit tests** mock everything outside the method or function under test: every function, class and method it calls from another module, whether slow or fast. Only plain data stays real (constants, dataclasses that hold values, NumPy, `tmp_path` files). A module with many collaborators has one fixture that patches all of them. A unit test that takes over 1 s has something unmocked. It never builds terrain, a road network or a quarry.
+  - **Integration tests** mock only the lowest level. An expensive result is built once per run, in a session-scoped `conftest.py` fixture that every test shares. `pytest-xdist` runs a session fixture once in each worker, so tests that share one are put in the same `xdist_group` by `tests/conftest.py`. A test that changes only the features of a layout reuses the ground with `CarvedGround` (`tests/carved_ground.py`).
 - Write plain pytest functions. Do not use test classes or `unittest`. Mock only with `mocker: pytest_mock.MockerFixture`, never with `monkeypatch`. Assign every `mocker.patch(...)` to a variable and assert on it. Use `mocker.MagicMock`, not `Mock` or `create_autospec`. For properties, use `mocker.patch("full.path.Class.prop", new_callable=mocker.PropertyMock)`. Patch names where the module under test looks them up.
 - Before writing new fixtures, check the `conftest.py` files from the test's directory up to `tests/` and reuse what is there.
 - Write assertions as `assert expected == actual`. Use `is`/`is not` for booleans and `None`. Use `assert_called_once()` when the call has no arguments. Compare floating-point arrays with `numpy.testing` or `pytest.approx`.

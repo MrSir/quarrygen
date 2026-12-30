@@ -1,3 +1,4 @@
+BUILD_TERRAIN_FIXTURE = "build_terrain_result"
 BUILD_LAYOUT_FILE = "terraced_circle_build_layout.json"
 BUILD_OUTPUT_FILE = "quarry_build.json"
 BUILD_PLAYABLE_BOUNDS = (0.5, 0.25, 1.5, 1.75)
