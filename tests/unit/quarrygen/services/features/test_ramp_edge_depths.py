@@ -63,20 +63,37 @@ def test_start_gaps_of_several_cuts_take_the_smaller_factor_and_none_give_ones()
     np.testing.assert_array_equal(1.0, CutStartGaps((), 4.0, 6.0, windows).factor(FEATURE_GRID_SHAPE))
 
 
+@pytest.mark.parametrize("distances", [None, np.array([-3.0])])
 @pytest.mark.parametrize("face", [UPPER_FACE_INDEX, LOWER_FACE_INDEX])
-def test_edge_depths_deepen_only_the_face_of_the_cut(face: int, mocker: pytest_mock.MockerFixture) -> None:
+def test_edge_depths_deepen_only_the_face_of_the_cut(
+    face: int, distances: FloatArray | None, mocker: pytest_mock.MockerFixture
+) -> None:
     terrain = mocker.MagicMock()
     terrain.edge_depths.return_value = EdgeDepths(np.array([BARE]), np.array([BARE]))
     points = np.array([[25.0, 22.0]])
 
-    result = RampEdgeDepths(terrain, (cut(face=face),), REACH).edge_depths(points)
+    result = RampEdgeDepths(terrain, (cut(face=face),), REACH).edge_depths(points, distances)
 
-    terrain.edge_depths.assert_called_once_with(points)
+    terrain.edge_depths.assert_called_once_with(points, distances)
+    terrain.outline_distances.assert_not_called()
     assert [2.0, BARE] == pytest.approx([float(result.face(face)[0]), float(result.face(1 - face)[0])])
 
 
-def test_evaluate_is_the_terrain(mocker: pytest_mock.MockerFixture) -> None:
+@pytest.mark.parametrize("distances", [None, np.zeros(3)])
+def test_evaluate_is_the_terrain(distances: FloatArray | None, mocker: pytest_mock.MockerFixture) -> None:
     terrain = mocker.MagicMock()
 
-    assert terrain.evaluate.return_value == RampEdgeDepths(terrain, (), REACH).evaluate(LIP)
-    terrain.evaluate.assert_called_once_with(LIP)
+    result = RampEdgeDepths(terrain, (), REACH).evaluate(LIP, distances)
+
+    assert terrain.evaluate.return_value == result
+    terrain.evaluate.assert_called_once_with(LIP, distances)
+    terrain.outline_distances.assert_not_called()
+
+
+def test_outline_distances_are_the_terrain_ones(mocker: pytest_mock.MockerFixture) -> None:
+    terrain = mocker.MagicMock()
+
+    result = RampEdgeDepths(terrain, (), REACH).outline_distances(LIP)
+
+    assert terrain.outline_distances.return_value == result
+    terrain.outline_distances.assert_called_once_with(LIP)

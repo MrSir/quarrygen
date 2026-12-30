@@ -30,4 +30,5 @@ def terrain_result(mocker: pytest_mock.MockerFixture, areas: tuple[SurfaceArea, 
         (area("rim_road", (0, 0)),),
         (mocker.MagicMock(),),
         FeatureResult(np.zeros(SHAPE), areas),
+        np.zeros(SHAPE),
     )

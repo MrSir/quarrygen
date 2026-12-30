@@ -65,15 +65,14 @@ def test_forest_mask_plants_outside_the_rim_road_offset_and_clears_the_blocked_c
 ) -> None:
     patched = {
         name: mocker.patch(f"{QUARRY_BUILD}.{name}")
-        for name in ("ForestMask", "MaskDistance", "GridWindows", "SignedDistanceField", "sample_outline")
+        for name in ("ForestMask", "MaskDistance", "GridWindows")
     }
     blocked = mocker.patch(f"{QUARRY_BUILD}.QuarryBuilder.blocked")
-    grid = np.zeros((*SHAPE, 2))
     result_terrain = terrain_result(mocker)
     paths = mocker.MagicMock()
-    builder, _ = quarry_builder(build_layout, mocker)
+    builder, parts = quarry_builder(build_layout, mocker)
 
-    result = builder.forest_mask(grid, result_terrain, paths)
+    result = builder.forest_mask(result_terrain, paths)
 
     patched["MaskDistance"].assert_called_once_with(COARSE_HEIGHT_SPACING)
     patched["GridWindows"].assert_called_once_with(SHAPE, COARSE_HEIGHT_SPACING)
@@ -84,12 +83,10 @@ def test_forest_mask_plants_outside_the_rim_road_offset_and_clears_the_blocked_c
         patched["GridWindows"].return_value,
         (result_terrain.network.rim_road, result_terrain.network.entrance_road),
     )
-    patched["sample_outline"].assert_called_once_with(build_layout.outline)
-    patched["SignedDistanceField"].assert_called_once_with(patched["sample_outline"].return_value)
-    patched["SignedDistanceField"].return_value.evaluate.assert_called_once_with(grid)
+    parts["terrain"].outline_distances.assert_not_called()
     blocked.assert_called_once_with(result_terrain)
     patched["ForestMask"].return_value.evaluate.assert_called_once_with(
-        patched["SignedDistanceField"].return_value.evaluate.return_value, blocked.return_value, paths
+        result_terrain.outline_distances, blocked.return_value, paths
     )
     assert patched["ForestMask"].return_value.evaluate.return_value == result
 
@@ -99,7 +96,7 @@ def test_forest_mask_needs_a_roads_section(build_layout: QuarryLayout, mocker: p
     builder, _ = quarry_builder(dataclasses.replace(build_layout, roads=None), mocker)
 
     with pytest.raises(LayoutFormatError) as error_info:
-        builder.forest_mask(np.zeros((*SHAPE, 2)), terrain_result(mocker), mocker.MagicMock())
+        builder.forest_mask(terrain_result(mocker), mocker.MagicMock())
 
     assert "layout.roads: missing" == str(error_info.value)
     patched.assert_not_called()
