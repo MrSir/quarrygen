@@ -162,7 +162,7 @@ Coordinates are metres, origin at the map's south-west corner, x east, y north. 
   - `entrance_ramp`: down the upper face from the rim to the shelf; `floor_ramp`: down the lower face from the shelf to the floor. A ramp starts at the outline point nearest `start_angle_degrees` (round the outline's centroid, counter-clockwise from east) and runs along the wall in `direction`, falling at `grade` from the face's top height to its toe height. Its centreline follows the line where the bare face is as high as the ramp, moved `face_offset` metres outwards (positive: into the wall, so the ramp sits in a cut; negative: out over the drop, so it sits on a fill).
   - `ramp_bench`: cuts both ramps and their links as one bench that is `wall_verge` metres wider than the road on the wall side and `edge_verge` metres wider on the open side, with a fill of `fill_slope` below it. The safety berm then follows the cut edge, and each face line becomes one open line: it starts as the cut wall at the ramp's top, goes round the pit and ends as the wall below the ramp, so `quarrygen walls` builds rock on both sides of the ramps. The rock stands on the verge, so `wall_verge` needs about `walls.stand_off` + 2 * `walls.depth` + 1.2. Missing means the ramps cut straight into the face and get no walls.
   - Links: a level-ish road of the ramp's width and `link_length` long joins each ramp's top to the road above it (the rim road, or the shelf loop for the floor ramp) and the entrance ramp's foot to the shelf loop.
-- `features`: added to the heights after the roads, in this order: lobe hollow, scree collapse, spoil heaps, start pad, rubble slopes, climb lanes, safety berm, outer berm. Each returns its surface areas.
+- `features`: added to the heights after the roads, in this order: lobe hollow, scree collapse, spoil heaps, start pad, rock garden, rubble slopes, climb lanes, safety berm, outer berm. Each returns its surface areas. A `rock_garden` with `boulders` is also filled with boulders until no wheel reaches its dirt.
   - `safety_berm`: a cosine bump `height` high and `width` wide along the rim and along the shelf's outer lip (the top of the lower face), following the noisy edges. Its centre is `rim_offset` / `lip_offset` metres past each edge towards the pit (negative: back from the edge). Its steepest slope, pi * height / width, must be at most `max_slope`. It is zero on every road footprint and rises back to full height over `gap_taper` metres, which leaves the gaps where the ramps and links cross. Where a ramp or its top link crosses an edge at ground level (within the berm's `height` of the uncarved ground), it rises over `ramp_taper` metres instead (optional, `gap_taper` when missing), measured straight, so the end of the berm fades out smoothly. It is also cut away within `width / 2` plus that edge's offset of the scree collapse's stretch of edge, with the same taper, so the scree's top is not walled off.
   - `lobe_hollow`: a cosine bowl `depth` deep and `radius` wide round `centre`. Within `water_radius` is the `water` area; the ring from there out to `water_radius + mud_width` is the `mud` area. `water_radius` must be less than `radius`.
   - `scree_collapse`: a stretch `top_width` long of the top edge of one face, centred on the outline point nearest `angle_degrees`, falls at `slope` down to the face's toe height, cutting the face's rounded top and filling over its lower part and the ground below. The fan widens by `fan_spread` metres either side for every metre down, and blends into the face over a further `blend` metres.
@@ -212,7 +212,7 @@ Python API:
 - `quarrygen.services.surfaces.surface_map`: `surface_map(layout, terrace_coordinates, areas)` returns a `SurfaceGrid` (`names`, and `indices` into them per vertex; `name_grid()` gives the names).
 - `quarrygen.services.forest.forest_mask`: `ForestPathBuilder` lays out the trail and viewpoints (`ForestPaths`); `ForestMask.evaluate(signed_distances, blocked, paths)` returns the mask as a 0/1 `uint8` grid.
 - `quarrygen.services.anchors`: `Anchor(name, x, y, z, yaw_degrees)` in `anchor`; the area, entrance and viewpoint anchor builders in `area_anchors`; `BenchmarkRouteBuilder` in `benchmark_route`.
-- `quarrygen.services.build.quarry_build`: `build(layout, spacing=1.0) -> QuarryBuild` with `heights`, `surfaces`, `forest_mask`, `anchors`, `benchmark_route`, `trail` (x, y, z rows) `fences` (one `FenceLine` per viewpoint), `rocks` (`RockPlacement` rows) and `walls` (the names of the wall sections). `wall_sections(layout)` builds those sections. The same layout always gives the same build.
+- `quarrygen.services.build.quarry_build`: `build(layout, spacing=1.0) -> QuarryBuild` with `heights`, `surfaces`, `forest_mask`, `anchors`, `benchmark_route`, `trail` (x, y, z rows) `fences` (one `FenceLine` per viewpoint), `rocks` and `rock_garden_rocks` (`RockPlacement` rows) and `walls` (the names of the wall sections). `wall_sections(layout)` builds those sections. The same layout always gives the same build.
 - `quarrygen.services.build.build_file`: `to_json(build, path)` and `load_build(path)`.
 - `quarrygen.services.profile.terrace_profile`: `terrace_height(distance, shelf_widths, (upper_bench, lower_bench), face_slope, face_rounding)` maps signed distance to height above the floor; `TerraceProfile` also gives the face weight used by the face noise.
 
@@ -221,7 +221,7 @@ Python API:
 
 ```
 {
-  "format_version": 5,
+  "format_version": 6,
   "spacing": <m between vertices>,
   "heights": [[<m>, ...], ...],
   "surfaces": { "names": ["<surface name>", ...], "indices": [[<index into names>, ...], ...] },
@@ -231,7 +231,8 @@ Python API:
   "trail": [[<x m>, <y m>, <z m>], ...],
   "fences": [{ "name": "<viewpoint name>", "points": [[<x m>, <y m>, <z m>], ...] }, ...],
   "rocks": [{ "piece": "<mesh name>", "position": [<x m>, <y m>, <z m>], "yaw_degrees": <deg>, "pitch_degrees": <deg>, "roll_degrees": <deg>, "scale": <factor> }, ...],
-  "walls": ["<section name>", ...]
+  "walls": ["<section name>", ...],
+  "rock_garden_rocks": [<rock>, ...]
 }
 ```
 

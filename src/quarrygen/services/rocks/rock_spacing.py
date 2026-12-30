@@ -5,8 +5,8 @@ from quarrygen.services.geometry.arrays import FloatArray
 
 
 class RockSpacing:
-    def __init__(self, largest_size: float) -> None:
-        self._cell = max(ROCK_SPACING_MIN_CELL, largest_size)
+    def __init__(self, largest_size: float, smallest_cell: float = ROCK_SPACING_MIN_CELL) -> None:
+        self._cell = max(smallest_cell, largest_size)
         self._placed: dict[tuple[int, int], list[tuple[float, float, float]]] = {}
 
     def allows(self, point: FloatArray, size: float) -> bool:

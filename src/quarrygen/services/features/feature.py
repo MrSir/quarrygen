@@ -12,6 +12,7 @@ from quarrygen.services.roads.road_footprint import SurfaceArea
 class FeatureResult:
     heights: FloatArray
     areas: tuple[SurfaceArea, ...]
+    garden_level: float | None = None
 
 
 class Feature(Protocol):

@@ -195,7 +195,22 @@ A ditch with four sloped sides in the pit floor. See [Features and Climb Lanes](
 | `side_width` | at least 1, less than half of the shorter of `length` and `width` | `2.0` | Over how many metres each side falls to the floor. |
 | `surface` | text | `"HardDirt"` | The ditch's surface. |
 
+| `boulders` | optional object | | The boulders that fill the ditch. Without it the ditch stays empty. |
+
 The whole rectangle must be on the pit floor.
+
+#### `rock_garden.boulders` (optional)
+
+Boulders of three size classes fill the ditch until a wheel lowered anywhere more than 0.3 m inside the rim touches rock before dirt. See [Features and Climb Lanes](Features-and-Climb-Lanes#boulders).
+
+| Field | Rule | Example | Meaning |
+|---|---|---|---|
+| `seed` | whole number | `7` | The same seed and layout give the same boulders. |
+| `pieces` | at least one, unique names | | `name` (mesh name), `half_extents` ([x, y, z] in metres at scale 1, each 0.01 to 100, centred over the mesh's base centre) and `weight` (> 0, how often it is picked). |
+| `size` | [min, max], rising, 0.05 to 2 | `[0.1, 0.5]` | Longest extent of a placed boulder in metres. |
+| `top` | [lowest, highest], rising, -`depth` to 1 | `[-0.1, 0.2]` | Height of a boulder's top above ground level, in metres. |
+| `overlap` | 0 to 0.5 | `0.25` | Largest share of a boulder's width sunk into another. |
+| `max_count` | 1 to 20000 | `4000` | Most boulders placed. If a wheel can still reach the dirt then, the build stops with an error that gives the number of gaps. |
 
 ### `outer_berm`
 

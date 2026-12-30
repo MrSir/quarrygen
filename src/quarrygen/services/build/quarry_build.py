@@ -9,11 +9,13 @@ from quarrygen.constants import (
     ANCHOR_START_SUFFIX,
     HEIGHT_GRID_SPACING,
     LAYOUT_ANCHORS_KEY,
+    LAYOUT_FEATURES_KEY,
     LAYOUT_FOREST_KEY,
     LAYOUT_MAP_KEY,
     LAYOUT_OUTER_BERM_KEY,
     LAYOUT_PLAYABLE_BOUNDS_KEY,
     LAYOUT_ROADS_KEY,
+    LAYOUT_ROCK_GARDEN_KEY,
     LAYOUT_ROOT_NAME,
     LAYOUT_SAFETY_BERM_KEY,
     LAYOUT_SCREE_COLLAPSE_KEY,
@@ -67,6 +69,7 @@ from quarrygen.services.roads.road_network import (
 )
 from quarrygen.services.roads.road_paths import RoadPaths
 from quarrygen.services.rocks.quarry_rocks import QuarryRocks
+from quarrygen.services.rocks.rock_garden_fill import RockGardenFill
 from quarrygen.services.rocks.rock_piles import RockPlacement
 from quarrygen.services.surfaces.surface_map import SurfaceGrid, surface_map
 from quarrygen.services.walls.quarry_walls import QuarryWallBuilder
@@ -95,6 +98,7 @@ class QuarryBuild:
     fences: tuple[FenceLine, ...]
     rocks: tuple[RockPlacement, ...] = ()
     walls: tuple[str, ...] = ()
+    rock_garden_rocks: tuple[RockPlacement, ...] = ()
 
 
 @dataclass(frozen=True, eq=False)
@@ -153,7 +157,15 @@ class QuarryBuilder:
             ),
             self.rocks(result, paths, anchors),
             self.wall_names(result),
+            self.rock_garden_rocks(result.featured),
         )
+
+    def rock_garden_rocks(self, featured: FeatureResult) -> tuple[RockPlacement, ...]:
+        garden = None if self._layout.features is None else self._layout.features.rock_garden
+        if garden is None or garden.boulders is None:
+            return ()
+        level = _required(featured.garden_level, f"{LAYOUT_FEATURES_KEY}.{LAYOUT_ROCK_GARDEN_KEY}")
+        return RockGardenFill(garden, garden.boulders, featured.heights, level, self._spacing).place()
 
     def wall_names(self, result: TerrainResult) -> tuple[str, ...]:
         if self._layout.walls is None:
@@ -217,7 +229,7 @@ class QuarryBuilder:
             self.footprints(result.roads, result.featured.heights.shape),
             self.footprints(self.berms(result), result.featured.heights.shape),
         )
-        return replace(result, featured=FeatureResult(carved.heights, result.featured.areas), trails=carved.areas)
+        return replace(result, featured=replace(result.featured, heights=carved.heights), trails=carved.areas)
 
     def forest_paths(self, network: RoadNetwork) -> ForestPaths:
         paths = CurvedPaths(RoadPaths(NormalLines(sample_outline(self._layout.outline))))

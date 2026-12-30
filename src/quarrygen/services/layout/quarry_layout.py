@@ -246,6 +246,23 @@ class RubbleSlope:
 
 
 @dataclass(frozen=True)
+class BoulderPiece:
+    name: str
+    half_extents: tuple[float, float, float]
+    weight: float
+
+
+@dataclass(frozen=True)
+class BoulderFill:
+    seed: int
+    pieces: tuple[BoulderPiece, ...]
+    size: tuple[float, float]
+    top: tuple[float, float]
+    overlap: float
+    max_count: int
+
+
+@dataclass(frozen=True)
 class RockGarden:
     centre: Point2
     length: float
@@ -254,6 +271,7 @@ class RockGarden:
     depth: float
     side_width: float
     surface: str
+    boulders: BoulderFill | None = None
 
 
 @dataclass(frozen=True)

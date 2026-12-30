@@ -19,6 +19,7 @@ from quarrygen.constants import (
     BUILD_PLAYABLE_BOUNDS_KEY,
     BUILD_POINTS_KEY,
     BUILD_POSITION_KEY,
+    BUILD_ROCK_GARDEN_ROCKS_KEY,
     BUILD_ROCKS_KEY,
     BUILD_ROLL_DEGREES_KEY,
     BUILD_SCALE_KEY,
@@ -57,6 +58,7 @@ class BuildWriter:
             ],
             BUILD_ROCKS_KEY: [self.rock(rock) for rock in build.rocks],
             BUILD_WALLS_KEY: list(build.walls),
+            BUILD_ROCK_GARDEN_ROCKS_KEY: [self.rock(rock) for rock in build.rock_garden_rocks],
         }
 
     @staticmethod
@@ -106,6 +108,7 @@ class BuildReader:
             ),
             tuple(self.rock(rock) for rock in data.get(BUILD_ROCKS_KEY, ())),
             tuple(data.get(BUILD_WALLS_KEY, ())),
+            tuple(self.rock(rock) for rock in data.get(BUILD_ROCK_GARDEN_ROCKS_KEY, ())),
         )
 
     @staticmethod
