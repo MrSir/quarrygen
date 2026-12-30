@@ -8,7 +8,6 @@ import pytest_mock
 from quarrygen.constants import HEIGHT_GRID_SPACING
 from quarrygen.services.anchors.anchor import Anchor
 from quarrygen.services.features.feature import FeatureResult
-from quarrygen.services.features.features import quarry_heights
 from quarrygen.services.forest.forest_mask import ForestPaths
 from quarrygen.services.geometry.arrays import BoolArray, FloatArray
 from quarrygen.services.geometry.grid import vertex_grid
@@ -19,6 +18,7 @@ from quarrygen.services.profile.pit_height_field import PitHeightField
 from quarrygen.services.rocks.quarry_rocks import QuarryRocks
 from quarrygen.services.rocks.rock_piles import RockDropper, RockPiles
 from tests.boulder_support import boulder_fill, with_rock_garden
+from tests.carved_ground import CarvedGround
 from tests.constants.features import (
     ROCK_GARDEN_ANGLES,
     ROCK_GARDEN_FAR_TRAIL,
@@ -69,16 +69,18 @@ def side_slopes(heights: FloatArray, value: RockGarden) -> FloatArray:
 
 
 @pytest.fixture(scope="module", params=ROCK_GARDEN_ANGLES)
-def dug(request: pytest.FixtureRequest, features_layout: QuarryLayout) -> tuple[RockGarden, FeatureResult]:
+def dug(
+    request: pytest.FixtureRequest, features_layout: QuarryLayout, features_ground: CarvedGround
+) -> tuple[RockGarden, FeatureResult]:
     value = garden(request.param)
-    return value, quarry_heights(with_rock_garden(features_layout, value))
+    return value, features_ground.featured(with_rock_garden(features_layout, value))
 
 
 def ground_level(featured: FeatureResult) -> float:
     return float(featured.heights[int(ROCK_GARDEN_PIT_CENTRE[1]), int(ROCK_GARDEN_PIT_CENTRE[0])])
 
 
-def test_quarry_heights_outside_the_rock_garden_are_unchanged(
+def test_apply_outside_the_rock_garden_are_unchanged(
     dug: tuple[RockGarden, FeatureResult], featured: FeatureResult
 ) -> None:
     value, result = dug
@@ -87,7 +89,7 @@ def test_quarry_heights_outside_the_rock_garden_are_unchanged(
     np.testing.assert_array_equal(featured.heights[outside], result.heights[outside])
 
 
-def test_quarry_heights_rock_garden_is_as_deep_as_asked_and_no_deeper(
+def test_apply_rock_garden_is_as_deep_as_asked_and_no_deeper(
     dug: tuple[RockGarden, FeatureResult], featured: FeatureResult
 ) -> None:
     value, result = dug
@@ -96,7 +98,7 @@ def test_quarry_heights_rock_garden_is_as_deep_as_asked_and_no_deeper(
     assert ground_level(featured) - value.depth == pytest.approx(float(np.min(result.heights[within])))
 
 
-def test_quarry_heights_rock_garden_floor_is_the_size_inside_the_sides(
+def test_apply_rock_garden_floor_is_the_size_inside_the_sides(
     dug: tuple[RockGarden, FeatureResult], featured: FeatureResult
 ) -> None:
     value, result = dug
@@ -108,7 +110,7 @@ def test_quarry_heights_rock_garden_floor_is_the_size_inside_the_sides(
     )
 
 
-def test_quarry_heights_rock_garden_sides_are_as_steep_as_depth_over_side_width(
+def test_apply_rock_garden_sides_are_as_steep_as_depth_over_side_width(
     dug: tuple[RockGarden, FeatureResult],
 ) -> None:
     value, result = dug
@@ -118,7 +120,7 @@ def test_quarry_heights_rock_garden_sides_are_as_steep_as_depth_over_side_width(
     )
 
 
-def test_quarry_heights_rock_garden_area_covers_the_rectangle(dug: tuple[RockGarden, FeatureResult]) -> None:
+def test_apply_rock_garden_area_covers_the_rectangle(dug: tuple[RockGarden, FeatureResult]) -> None:
     value, result = dug
     areas = {area.name: area for area in result.areas}
 
@@ -126,7 +128,7 @@ def test_quarry_heights_rock_garden_area_covers_the_rectangle(dug: tuple[RockGar
     np.testing.assert_array_equal(inside(local_points(result.heights.shape, value), value), areas["rock_garden"].mask)
 
 
-def test_quarry_heights_give_the_ground_level_of_the_rock_garden(
+def test_apply_give_the_ground_level_of_the_rock_garden(
     dug: tuple[RockGarden, FeatureResult], featured: FeatureResult
 ) -> None:
     _, result = dug
@@ -140,14 +142,14 @@ def test_quarry_heights_without_a_rock_garden_has_no_rock_garden_area(featured: 
 
 
 @pytest.mark.parametrize("centre", ROCK_GARDEN_WALL_CENTRES)
-def test_quarry_heights_rejects_a_rock_garden_across_the_pit_wall(
-    centre: tuple[float, float], features_layout: QuarryLayout
+def test_apply_rejects_a_rock_garden_across_the_pit_wall(
+    centre: tuple[float, float], features_layout: QuarryLayout, features_ground: CarvedGround
 ) -> None:
     length, width = ROCK_GARDEN_WALL_SIZE
     value = dataclasses.replace(garden(), centre=centre, length=length, width=width)
 
     with pytest.raises(LayoutFormatError, match=r"^layout\.features\.rock_garden: leaves the floor$"):
-        quarry_heights(with_rock_garden(features_layout, value))
+        features_ground.featured(with_rock_garden(features_layout, value))
 
 
 @pytest.mark.parametrize("boulders", [None, boulder_fill()])
@@ -164,6 +166,7 @@ def test_a_layout_with_a_rock_garden_round_trips_through_its_file(
 def test_floor_rocks_stay_off_the_rock_garden(
     angle: float,
     features_layout: QuarryLayout,
+    features_ground: CarvedGround,
     features_terrain: PitHeightField,
     anchors: Anchors,
     forest: Forest,
@@ -176,7 +179,7 @@ def test_floor_rocks_stay_off_the_rock_garden(
         anchors=anchors,
         forest=forest,
     )
-    result = quarry_heights(layout)
+    result = features_ground.featured(layout)
     subject = QuarryRocks(layout, features_terrain, HEIGHT_GRID_SPACING)
     start = Anchor(f"{anchors.pick_up.name}_start", *anchors.pick_up.exit_gate, 0.0, 0.0)
     trail = ForestPaths(np.array(ROCK_GARDEN_FAR_TRAIL), ())

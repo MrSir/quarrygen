@@ -158,6 +158,23 @@ RUBBLE_LAYOUT_SLOPE = {
 }
 
 FEATURES = "quarrygen.services.features.features"
+FEATURE_SET_COLLABORATORS = (
+    "pit_height_field",
+    "sample_outline",
+    "NormalLines",
+    "NormalLineSearch",
+    "RoadPaths",
+    "FaceTopEdge",
+    "GridWindows",
+    "MaskDistance",
+    "ClimbLaneSurveyor",
+    "RubbleSlopeSurveyor",
+    "climb_lanes",
+    "road_network",
+    "cut_lips",
+    "CutEdge",
+    "FeatureSetBuilder",
+)
 
 FEATURE_CLASSES = (
     "LobeHollowFeature",

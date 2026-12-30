@@ -56,8 +56,20 @@ def test_terrain_carves_the_roads_then_applies_the_features_with_the_climb_lanes
     ) == (result.network, result.roads, result.lanes, result.featured)
 
 
-def test_build_needs_the_playable_bounds(build_layout: QuarryLayout, mocker: pytest_mock.MockerFixture) -> None:
-    for name in ("terrain", "forest_paths", "with_trail", "anchors", "forest_mask", "benchmark_route", "lifted"):
+def test_build_builds_on_its_terrain(build_layout: QuarryLayout, mocker: pytest_mock.MockerFixture) -> None:
+    terrain = mocker.patch(f"{QUARRY_BUILD}.QuarryBuilder.terrain")
+    build_on = mocker.patch(f"{QUARRY_BUILD}.QuarryBuilder.build_on")
+    builder, _ = quarry_builder(build_layout, mocker)
+
+    result = builder.build()
+
+    terrain.assert_called_once()
+    build_on.assert_called_once_with(terrain.return_value)
+    assert build_on.return_value == result
+
+
+def test_build_on_needs_the_playable_bounds(build_layout: QuarryLayout, mocker: pytest_mock.MockerFixture) -> None:
+    for name in ("forest_paths", "with_trail", "anchors", "forest_mask", "benchmark_route", "lifted"):
         mocker.patch(f"{QUARRY_BUILD}.QuarryBuilder.{name}")
     mocker.patch(f"{QUARRY_BUILD}.vertex_grid")
     mocker.patch(f"{QUARRY_BUILD}.surface_map")
@@ -66,20 +78,19 @@ def test_build_needs_the_playable_bounds(build_layout: QuarryLayout, mocker: pyt
     builder, _ = quarry_builder(dataclasses.replace(build_layout, playable_bounds=None), mocker)
 
     with pytest.raises(LayoutFormatError) as error_info:
-        builder.build()
+        builder.build_on(terrain_result(mocker, ()))
 
     assert "layout.map.playable_bounds: missing" == str(error_info.value)
 
 
-def test_build_puts_together_heights_surfaces_forest_anchors_route_trail_and_fences(
+def test_build_on_puts_together_heights_surfaces_forest_anchors_route_trail_and_fences(
     build_layout: QuarryLayout, mocker: pytest_mock.MockerFixture
 ) -> None:
     result_terrain = terrain_result(mocker, (area("start_pad", (1, 2)),))
     methods = {
         name: mocker.patch(f"{QUARRY_BUILD}.QuarryBuilder.{name}")
-        for name in ("terrain", "forest_paths", "with_trail", "anchors", "forest_mask", "benchmark_route", "lifted")
+        for name in ("forest_paths", "with_trail", "anchors", "forest_mask", "benchmark_route", "lifted")
     }
-    methods["terrain"].return_value = result_terrain
     trailed = dataclasses.replace(
         result_terrain,
         featured=FeatureResult(np.ones(SHAPE), result_terrain.featured.areas),
@@ -93,7 +104,7 @@ def test_build_puts_together_heights_surfaces_forest_anchors_route_trail_and_fen
     patched = {name: mocker.patch(f"{QUARRY_BUILD}.{name}") for name in ("vertex_grid", "surface_map", "AnchorPlacer")}
     builder, parts = quarry_builder(build_layout, mocker)
 
-    result = builder.build()
+    result = builder.build_on(result_terrain)
 
     paths = methods["forest_paths"].return_value
     grid = patched["vertex_grid"].return_value

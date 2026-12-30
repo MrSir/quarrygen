@@ -43,6 +43,7 @@ from tests.constants.build import (
     ANCHOR_ROUTE_SPACING,
     ANCHOR_START_MAX_SLOPE,
     BUILD_LAYOUT_FILE,
+    BUILD_TERRAIN_FIXTURE,
     FOREST_BAND_WIDTH,
     FOREST_ROAD_CLEARANCE,
     FOREST_TRAIL,
@@ -80,10 +81,16 @@ from tests.constants.terrain import TERRACED_CIRCLE_LAYOUT_FILE
 INTEGRATION_FOLDER = Path(__file__).resolve().parent / "integration"
 
 
-def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
+def worker_group(item: pytest.Function) -> str:
+    if BUILD_TERRAIN_FIXTURE in item.fixturenames:
+        return BUILD_TERRAIN_FIXTURE
+    return item.path.parent.name
+
+
+def pytest_collection_modifyitems(items: list[pytest.Function]) -> None:
     for item in items:
         if item.path.is_relative_to(INTEGRATION_FOLDER):
-            item.add_marker(pytest.mark.xdist_group(item.path.parent.name))
+            item.add_marker(pytest.mark.xdist_group(worker_group(item)))
 
 
 @pytest.fixture(scope="session")

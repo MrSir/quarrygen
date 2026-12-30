@@ -125,7 +125,9 @@ class QuarryBuilder:
         self._spacing = spacing
 
     def build(self) -> QuarryBuild:
-        terrain = self.terrain()
+        return self.build_on(self.terrain())
+
+    def build_on(self, terrain: TerrainResult) -> QuarryBuild:
         paths = self.forest_paths(terrain.network)
         result = self.with_trail(terrain, paths)
         heights = result.featured.heights

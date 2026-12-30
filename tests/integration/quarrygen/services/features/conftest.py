@@ -3,15 +3,13 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from quarrygen.constants import HEIGHT_GRID_SPACING
 from quarrygen.services.features.feature import FeatureResult
 from quarrygen.services.features.features import quarry_heights
 from quarrygen.services.geometry.arrays import BoolArray, FloatArray
-from quarrygen.services.geometry.grid import vertex_grid
 from quarrygen.services.layout.layout_file import load_layout
 from quarrygen.services.layout.quarry_layout import Features, QuarryLayout
 from quarrygen.services.profile.pit_height_field import PitHeightField, pit_height_field
-from quarrygen.services.roads.road_network import RoadNetwork, heights_with_roads, road_network
+from tests.carved_ground import CarvedGround, carved_ground
 from tests.constants.features import FEATURE_AREA_NAMES
 
 
@@ -32,13 +30,13 @@ def features_terrain(features_layout: QuarryLayout) -> PitHeightField:
 
 
 @pytest.fixture(scope="session")
-def features_network(features_layout: QuarryLayout) -> RoadNetwork:
-    return road_network(features_layout)
+def features_ground(features_layout: QuarryLayout) -> CarvedGround:
+    return carved_ground(features_layout)
 
 
 @pytest.fixture(scope="session")
-def carved(features_layout: QuarryLayout, features_network: RoadNetwork) -> FloatArray:
-    return heights_with_roads(features_layout, HEIGHT_GRID_SPACING, features_network)
+def carved(features_ground: CarvedGround) -> FloatArray:
+    return features_ground.heights
 
 
 @pytest.fixture(scope="session")
@@ -70,6 +68,5 @@ def road_mask(road_masks: dict[str, BoolArray], carved: FloatArray) -> BoolArray
 
 
 @pytest.fixture(scope="session")
-def terrace_coordinates(features_layout: QuarryLayout, features_terrain: PitHeightField) -> FloatArray:
-    size = features_layout.map_size
-    return features_terrain.terrace_coordinate(vertex_grid(size.width, size.depth, HEIGHT_GRID_SPACING))
+def terrace_coordinates(features_ground: CarvedGround) -> FloatArray:
+    return features_ground.terrace_coordinates
