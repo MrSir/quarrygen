@@ -28,13 +28,13 @@ from quarrygen.services.profile.pit_height_field import (
 from tests.constants.layout import UNIT_SQUARE_MAP_SIZE
 from tests.constants.terrain import (
     COARSE_HEIGHT_SPACING,
+    OUTLINE_DISTANCE_VALUES,
     PIT_ANGLES,
     PIT_DISTANCE_NOISE,
-    OUTLINE_DISTANCE_VALUES,
     PIT_DISTANCES,
-    PIT_FIELD_METHODS,
     PIT_FACE_NOISE,
     PIT_FACE_WEIGHTS,
+    PIT_FIELD_METHODS,
     PIT_PROFILE_HEIGHTS,
     PIT_RISES,
     PIT_SHELF_WIDTHS,
@@ -247,9 +247,7 @@ def test_heights_gives_the_field_the_given_outline_distances(
     field_factory.return_value.evaluate.assert_called_once_with(grid.return_value, DISTANCES)
 
 
-def test_outline_distances_are_those_of_the_distance_field(
-    terrace: Terrace, mocker: pytest_mock.MockerFixture
-) -> None:
+def test_outline_distances_are_those_of_the_distance_field(terrace: Terrace, mocker: pytest_mock.MockerFixture) -> None:
     parts = collaborators(mocker)
     points = np.zeros((2, 2))
 
@@ -286,7 +284,7 @@ def test_outline_distances_of_another_shape_than_the_points_are_refused(
 ) -> None:
     parts = collaborators(mocker)
 
-    with pytest.raises(ValueError) as error_info:
+    with pytest.raises(ValueError, match="outline distances") as error_info:
         getattr(field(terrace, parts), method)(np.zeros((2, 2)), np.zeros(shape))
 
     assert "outline distances must hold one value for each point" == str(error_info.value)

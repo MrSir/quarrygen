@@ -66,7 +66,9 @@ class SafetyBermFeature:
         depths = self._edges.edge_depths(window.points, distances)
         terrain = heights[window.rows, window.columns]
         flat_side = self.on_flat_side(depths)
-        ramp_factor = self._ramp_gaps.factor(window, flat_side, terrain - self._edges.evaluate(window.points, distances))
+        ramp_factor = self._ramp_gaps.factor(
+            window, flat_side, terrain - self._edges.evaluate(window.points, distances)
+        )
         bump = self.cross_section(depths) * np.minimum(self._gaps[window.rows, window.columns], ramp_factor)
         painted = (bump > GEOMETRY_EPSILON) & flat_side
         return FeatureResult(

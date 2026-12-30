@@ -63,10 +63,7 @@ def test_forest_paths_need_a_forest_section(build_layout: QuarryLayout, mocker: 
 def test_forest_mask_plants_outside_the_rim_road_offset_and_clears_the_blocked_cells(
     build_layout: QuarryLayout, forest: Forest, roads: Roads, mocker: pytest_mock.MockerFixture
 ) -> None:
-    patched = {
-        name: mocker.patch(f"{QUARRY_BUILD}.{name}")
-        for name in ("ForestMask", "MaskDistance", "GridWindows")
-    }
+    patched = {name: mocker.patch(f"{QUARRY_BUILD}.{name}") for name in ("ForestMask", "MaskDistance", "GridWindows")}
     blocked = mocker.patch(f"{QUARRY_BUILD}.QuarryBuilder.blocked")
     result_terrain = terrain_result(mocker)
     paths = mocker.MagicMock()

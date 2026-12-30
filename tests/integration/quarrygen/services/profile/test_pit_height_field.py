@@ -15,9 +15,9 @@ from quarrygen.services.geometry.arrays import BoolArray, FloatArray
 from quarrygen.services.geometry.grid import vertex_grid
 from quarrygen.services.layout.quarry_layout import QuarryLayout, Terrace
 from quarrygen.services.outline.outline_sampler import sample_outline
+from quarrygen.services.profile.pit_height_field import heights, pit_height_field
 from quarrygen.services.profile.terrace_profile import EdgeDepths
 from quarrygen.services.roads.road_network import heights_with_roads
-from quarrygen.services.profile.pit_height_field import heights, pit_height_field
 from tests.constants.geometry import NOISE_OTHER_SEED
 from tests.constants.layout import CIRCLE_CENTRE, CIRCLE_MAP_SIZE, CIRCLE_RADIUS, RANDOM_POINT_COUNT, RANDOM_SEED
 from tests.constants.terrain import (

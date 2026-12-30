@@ -61,8 +61,8 @@ def feature(
 ) -> tuple[SafetyBermFeature, Any]:
     edges = mocker.MagicMock()
     edges.outline_distances.side_effect = lambda points: np.zeros(points.shape[:-1])
-    edges.edge_depths.side_effect = lambda points, distances: straight_edges(points)
-    edges.evaluate.side_effect = lambda points, distances: np.full(points.shape[:-1], FEATURE_SHELF_HEIGHT)
+    edges.edge_depths.side_effect = lambda points, _: straight_edges(points)
+    edges.evaluate.side_effect = lambda points, _: np.full(points.shape[:-1], FEATURE_SHELF_HEIGHT)
     return (
         SafetyBermFeature(
             BERM,
