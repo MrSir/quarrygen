@@ -18,6 +18,8 @@ from quarrygen.services.layout.quarry_layout import AnchorLeg, Anchors, Forest, 
 from quarrygen.services.profile.pit_height_field import PitHeightField
 from quarrygen.services.roads.road_footprint import SurfaceArea
 from quarrygen.services.roads.road_network import RoadNetwork
+from tests.boulder_support import Ditch, PlacedBoulders, boulder_fill, small_garden, wheel_gaps, with_rock_garden
+from tests.constants.boulders import WHEEL_CHECK_PROBED
 from tests.constants.build import (
     BUILD_ANCHOR_NAMES,
     BUILD_HEIGHT_TOLERANCE,
@@ -26,7 +28,7 @@ from tests.constants.build import (
     BUILD_TRAIL_CORNER_TOLERANCE,
     BUILD_TRAIL_GRADE_TOLERANCE,
 )
-from tests.constants.features import FEATURE_GRADIENT_TOLERANCE
+from tests.constants.features import FEATURE_GRADIENT_TOLERANCE, ROCK_GARDEN_PIT_CENTRE
 from tests.constants.layout import FLOAT_TOLERANCE
 from tests.constants.roads import JUNCTION_DISTANCE_TOLERANCE
 
@@ -360,3 +362,22 @@ def test_build_to_json_then_load_build_gives_back_the_same_build(quarry_build: Q
         quarry_build.benchmark_route,
         quarry_build.playable_bounds,
     ) == (result.surfaces.names, result.anchors, result.benchmark_route, result.playable_bounds)
+
+
+def test_build_fills_the_rock_garden_beside_the_other_rocks(
+    build_layout: QuarryLayout, quarry_build: QuarryBuild, tmp_path: Path
+) -> None:
+    garden = small_garden(centre=ROCK_GARDEN_PIT_CENTRE, boulders=boulder_fill())
+    path = tmp_path / BUILD_OUTPUT_FILE
+
+    result = build(with_rock_garden(build_layout, garden))
+    to_json(result, path)
+
+    level = float(quarry_build.heights[int(garden.centre[1]), int(garden.centre[0])])
+    ditch = Ditch(garden, result.heights, level)
+    boulders = PlacedBoulders(result.rock_garden_rocks, boulder_fill())
+    assert () == quarry_build.rock_garden_rocks
+    assert quarry_build.rocks == result.rocks
+    assert float(np.min(ditch.insets(boulders.points))) > 0.0
+    assert 0 == wheel_gaps(ditch, boulders, WHEEL_CHECK_PROBED)
+    assert result.rock_garden_rocks == load_build(path).rock_garden_rocks

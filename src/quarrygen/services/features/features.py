@@ -44,7 +44,11 @@ class FeatureSet:
         result = FeatureResult(heights, ())
         for feature in self._features:
             applied = feature.apply(result.heights)
-            result = FeatureResult(applied.heights, result.areas + applied.areas)
+            result = FeatureResult(
+                applied.heights,
+                result.areas + applied.areas,
+                result.garden_level if applied.garden_level is None else applied.garden_level,
+            )
         return result
 
 
@@ -220,7 +224,7 @@ def quarry_heights(layout: QuarryLayout, spacing: float = HEIGHT_GRID_SPACING) -
     carved = heights_with_roads(layout, spacing, network)
     roads = road_areas(network, carved.shape, spacing)
     featured = apply(carved, layout, roads, spacing)
-    return FeatureResult(featured.heights, roads + featured.areas)
+    return FeatureResult(featured.heights, roads + featured.areas, featured.garden_level)
 
 
 def _lanes(layout: QuarryLayout) -> tuple[ClimbLaneGeometry, ...]:

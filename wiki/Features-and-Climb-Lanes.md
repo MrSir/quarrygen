@@ -63,7 +63,19 @@ All heights within `radius` of `centre` are set to the height at the centre, and
 
 A rectangular ditch `length` by `width` at the rim, centred on `centre`, with its long side pointing at `angle_degrees` (from east, counterclockwise). Ground level is the height at the centre. From the rim the ground falls in a straight slope over `side_width`, on all four sides, to a level floor `depth` below ground level, so each side's slope is `depth / side_width`. Ground outside the rectangle doesn't change. Where the ground inside isn't level, the sides run from the ground there to the same floor.
 
-The whole rectangle must be on the pit floor, or the build stops with an error. Loose rocks keep off it, as off the start pad. The boulders that fill a rock garden are the game's job.
+The whole rectangle must be on the pit floor, or the build stops with an error. Loose rocks keep off it, as off the start pad.
+
+### Boulders
+
+With a `boulders` section the ditch is filled with overlapping boulders, each treated as an upright ellipsoid with its piece's half extents, turned by a random yaw. The class limits are shares of the `size` range:
+
+1. Large ones (top 37.5 % of the range) at random points at least 0.8 times their size apart, resting on the ditch.
+2. Medium ones (25 to 62.5 % of the range) in the widest openings left, the lowest first, resting on what is there, until 90 % of the area is covered.
+3. Small ones (lowest 25 % of the range) wherever a wheel still reaches the dirt, the deepest place first, then in the lowest bare chinks until they are 12 % of all boulders.
+
+A boulder whose top would leave the `top` range is raised, or sunk into the ground, until it fits. So a boulder can hang over the ditch floor, hidden by its neighbours. Medium and small boulders keep to `overlap`, except a small one that is the only way to close a gap.
+
+The wheel is a disc of 0.34 m radius and 0.09 m width, lowered every 5 cm at 8 headings. A place where it reaches the dirt after `max_count` boulders, or because `top` is below the ground there, stops the build with an error. The boulders are the build's `rock_garden_rocks`, separate from `rocks`.
 
 ## Climb lanes
 

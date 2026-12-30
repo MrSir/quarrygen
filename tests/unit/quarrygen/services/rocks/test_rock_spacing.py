@@ -4,6 +4,7 @@ import random
 import numpy as np
 import pytest
 
+from quarrygen.constants import ROCK_SPACING_MIN_CELL
 from quarrygen.services.rocks.rock_spacing import RockSpacing
 from tests.constants.rocks import (
     ROCK_NOT_FINITE,
@@ -51,10 +52,11 @@ def test_asking_for_room_takes_none() -> None:
     assert spacing.allows(np.array([1.0, 1.0]), 1.0)
 
 
+@pytest.mark.parametrize("smallest_cell", [ROCK_SPACING_MIN_CELL, 0.025])
 @pytest.mark.parametrize("seed", range(ROCK_SPACING_SEEDS))
-def test_room_is_the_same_as_against_every_placed_rock(seed: int) -> None:
+def test_room_is_the_same_as_against_every_placed_rock(seed: int, smallest_cell: float) -> None:
     generator = random.Random(seed)
-    spacing = RockSpacing(ROCK_SPACING_LARGEST)
+    spacing = RockSpacing(ROCK_SPACING_LARGEST, smallest_cell)
     placed: list[tuple[float, float, float]] = []
     answers = set()
     for _ in range(ROCK_SPACING_POINTS):

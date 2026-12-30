@@ -6,7 +6,7 @@
 
 ```
 {
-  "format_version": 1,
+  "format_version": 6,
   "spacing": <m between vertices>,
   "heights": [[<m>, ...], ...],
   "surfaces": {
@@ -18,13 +18,15 @@
   "benchmark_route": [<anchor>, ...],
   "trail": [[<x m>, <y m>, <z m>], ...],
   "fences": [{ "name": "<viewpoint name>", "points": [[<x m>, <y m>, <z m>], ...] }, ...],
-  "walls": ["<section name>", ...]
+  "rocks": [{ "piece": "<mesh name>", "position": [<x m>, <y m>, <z m>], "yaw_degrees": <deg>, "pitch_degrees": <deg>, "roll_degrees": <deg>, "scale": <factor> }, ...],
+  "walls": ["<section name>", ...],
+  "rock_garden_rocks": [<rock>, ...]
 }
 ```
 
 | Key | Type | Meaning |
 |---|---|---|
-| `format_version` | whole number | The build file format version, currently 4. |
+| `format_version` | whole number | The build file format version, currently 6. |
 | `spacing` | number | Metres between vertices. `1.0` from the CLI. |
 | `heights` | rows × columns numbers | The final terrain height at every vertex, in metres. |
 | `surfaces.names` | list of strings | The layout's `surfaces.names`, in the same order. |
@@ -36,6 +38,7 @@
 | `fences` | list of named polylines | One fence line per viewpoint, on the terrain, named after the viewpoint. |
 | `walls` | list of names | The wall sections that `quarrygen walls` writes for the same layout. Empty without a `walls` section. |
 | `rocks` | list of placements | Boulders: mesh name, the point under its base centre, yaw, pitch and roll in degrees, and one uniform scale. Empty without a `rocks` section. |
+| `rock_garden_rocks` | list of placements | The boulders that fill the rock garden, in the same form as `rocks`. Empty without `features.rock_garden.boulders`. |
 
 ## Grids
 
@@ -102,7 +105,7 @@ The file holds three full-map grids written as JSON text. At 1 m spacing a 500 m
 The format version is raised only when the format changes incompatibly. `load_build` rejects a file with a newer version than the installed quarrygen supports, with a `ValueError`:
 
 ```
-format_version: 2 is newer than this quarrygen supports (1)
+format_version: 7 is newer than this quarrygen supports (6)
 ```
 
 An engine-side reader that doesn't use quarrygen should check `format_version` itself.
