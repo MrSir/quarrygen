@@ -5,10 +5,19 @@ from collections.abc import Callable
 import numpy as np
 import pytest
 
-from quarrygen.constants import HEIGHT_GRID_SPACING, LANDSCAPE_MAX_FACE_SLOPE
+from quarrygen.constants import (
+    HEIGHT_GRID_SPACING,
+    LANDSCAPE_MAX_FACE_SLOPE,
+    LOWER_FACE_INDEX,
+    UPPER_FACE_INDEX,
+)
 from quarrygen.services.geometry.arrays import BoolArray, FloatArray
+from quarrygen.services.geometry.grid import vertex_grid
 from quarrygen.services.layout.quarry_layout import QuarryLayout, Terrace
+from quarrygen.services.outline.outline_sampler import sample_outline
 from quarrygen.services.profile.pit_height_field import heights, pit_height_field
+from quarrygen.services.profile.terrace_profile import EdgeDepths
+from quarrygen.services.roads.road_network import heights_with_roads
 from tests.constants.geometry import NOISE_OTHER_SEED
 from tests.constants.layout import CIRCLE_CENTRE, CIRCLE_MAP_SIZE, CIRCLE_RADIUS, RANDOM_POINT_COUNT, RANDOM_SEED
 from tests.constants.terrain import (
@@ -19,6 +28,10 @@ from tests.constants.terrain import (
     FLOOR_FLATNESS_TOLERANCE,
     HEIGHT_TOLERANCE,
     NOISY_SHELF_RUN_SHARE,
+    OUTLINE_DISTANCE_POINT_SPREAD,
+    OUTLINE_DISTANCE_RANDOM_POINTS,
+    OUTLINE_DISTANCE_SEEDS,
+    PIT_FIELD_METHODS,
     RAY_ANGLE_STEP_DEGREES,
     RAY_LENGTH,
     RAY_SAMPLE_STEP,
@@ -274,3 +287,58 @@ def test_heights_face_noise_stays_within_its_amplitude_on_the_faces(
     change = np.abs(terraced_heights - without_face_noise_heights)
 
     assert [True, True] == [bool(np.max(change) > 0.0), bool(np.max(change) <= edge_noise.face.amplitude)]
+
+
+def method_values(layout: QuarryLayout, method: str, points: FloatArray, *given: FloatArray) -> FloatArray:
+    result = getattr(pit_height_field(layout), method)(points, *given)
+    if isinstance(result, EdgeDepths):
+        return np.stack((result.face(UPPER_FACE_INDEX), result.face(LOWER_FACE_INDEX)))
+    return np.asarray(result)
+
+
+def scattered_points(layout: QuarryLayout, seed: int) -> FloatArray:
+    vertices = sample_outline(layout.outline)[:2]
+    scattered = np.random.default_rng(seed).uniform(
+        -OUTLINE_DISTANCE_POINT_SPREAD, OUTLINE_DISTANCE_POINT_SPREAD, (OUTLINE_DISTANCE_RANDOM_POINTS, 2)
+    )
+    return np.concatenate((scattered, vertices, vertices, np.zeros((1, 2))))
+
+
+@pytest.mark.parametrize("seed", OUTLINE_DISTANCE_SEEDS)
+@pytest.mark.parametrize("method", PIT_FIELD_METHODS)
+def test_field_with_measured_outline_distances_is_bit_for_bit_the_same(
+    method: str, seed: int, terraced_layout: QuarryLayout
+) -> None:
+    points = scattered_points(terraced_layout, seed)
+    distances = pit_height_field(terraced_layout).outline_distances(points)
+
+    np.testing.assert_array_equal(
+        method_values(terraced_layout, method, points),
+        method_values(terraced_layout, method, points, distances),
+    )
+
+
+@pytest.mark.parametrize("shape", [(1, 2), (5, 7, 2)])
+@pytest.mark.parametrize("method", PIT_FIELD_METHODS)
+def test_field_takes_outline_distances_shaped_like_its_points(
+    method: str, shape: tuple[int, ...], build_layout: QuarryLayout
+) -> None:
+    points = np.random.default_rng(RANDOM_SEED).uniform(0.0, build_layout.map_size.width, shape)
+    distances = pit_height_field(build_layout).outline_distances(points)
+
+    np.testing.assert_array_equal(
+        method_values(build_layout, method, points), method_values(build_layout, method, points, distances)
+    )
+
+
+def test_heights_with_measured_outline_distances_are_bit_for_bit_the_same(build_layout: QuarryLayout) -> None:
+    grid = vertex_grid(build_layout.map_size.width, build_layout.map_size.depth, COARSE_HEIGHT_SPACING)
+    distances = pit_height_field(build_layout).outline_distances(grid)
+
+    np.testing.assert_array_equal(
+        heights(build_layout, COARSE_HEIGHT_SPACING), heights(build_layout, COARSE_HEIGHT_SPACING, distances)
+    )
+    np.testing.assert_array_equal(
+        heights_with_roads(build_layout, COARSE_HEIGHT_SPACING),
+        heights_with_roads(build_layout, COARSE_HEIGHT_SPACING, outline_distances=distances),
+    )

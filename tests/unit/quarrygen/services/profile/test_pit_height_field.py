@@ -28,11 +28,13 @@ from quarrygen.services.profile.pit_height_field import (
 from tests.constants.layout import UNIT_SQUARE_MAP_SIZE
 from tests.constants.terrain import (
     COARSE_HEIGHT_SPACING,
+    OUTLINE_DISTANCE_VALUES,
     PIT_ANGLES,
     PIT_DISTANCE_NOISE,
     PIT_DISTANCES,
     PIT_FACE_NOISE,
     PIT_FACE_WEIGHTS,
+    PIT_FIELD_METHODS,
     PIT_PROFILE_HEIGHTS,
     PIT_RISES,
     PIT_SHELF_WIDTHS,
@@ -40,6 +42,7 @@ from tests.constants.terrain import (
     TERRACE_FACE_ROUNDING,
     TERRACE_FACE_SLOPE,
     TERRACE_FLOOR_HEIGHT,
+    WRONG_DISTANCE_SHAPES,
 )
 
 PIT_HEIGHT_FIELD = "quarrygen.services.profile.pit_height_field"
@@ -215,7 +218,7 @@ def test_heights_evaluates_the_field_on_the_map_vertex_grid(
 
     grid.assert_called_once_with(*UNIT_SQUARE_MAP_SIZE, COARSE_HEIGHT_SPACING)
     field_factory.assert_called_once_with(pit_layout)
-    field_factory.return_value.evaluate.assert_called_once_with(grid.return_value)
+    field_factory.return_value.evaluate.assert_called_once_with(grid.return_value, None)
     assert field_factory.return_value.evaluate.return_value == result
 
 
@@ -230,6 +233,62 @@ def test_heights_defaults_to_the_landscape_vertex_spacing(
 
     grid.assert_called_once_with(*UNIT_SQUARE_MAP_SIZE, HEIGHT_GRID_SPACING)
     field_factory.assert_called_once_with(pit_layout)
+
+
+def test_heights_gives_the_field_the_given_outline_distances(
+    pit_layout: QuarryLayout,
+    mocker: pytest_mock.MockerFixture,
+) -> None:
+    grid = mocker.patch(f"{PIT_HEIGHT_FIELD}.vertex_grid")
+    field_factory = mocker.patch(f"{PIT_HEIGHT_FIELD}.pit_height_field")
+
+    heights(pit_layout, COARSE_HEIGHT_SPACING, DISTANCES)
+
+    field_factory.return_value.evaluate.assert_called_once_with(grid.return_value, DISTANCES)
+
+
+def test_outline_distances_are_those_of_the_distance_field(terrace: Terrace, mocker: pytest_mock.MockerFixture) -> None:
+    parts = collaborators(mocker)
+    points = np.zeros((2, 2))
+
+    result = field(terrace, parts).outline_distances(points)
+
+    assert DISTANCES is result
+    parts["distance_field"].evaluate.assert_called_once_with(points)
+
+
+def profile_calls(parts: dict[str, Any]) -> list[list[Any]]:
+    return [list(call.args) for call in parts["profile"].mock_calls if call.args]
+
+
+@pytest.mark.parametrize("values", OUTLINE_DISTANCE_VALUES)
+@pytest.mark.parametrize("method", PIT_FIELD_METHODS)
+def test_given_outline_distances_reach_the_profile_as_measured_ones_do(
+    method: str, values: tuple[float, float], terrace: Terrace, mocker: pytest_mock.MockerFixture
+) -> None:
+    mocker.patch(f"{PIT_HEIGHT_FIELD}.polar_angles", return_value=ANGLES)
+    measured, given = collaborators(mocker), collaborators(mocker)
+    measured["distance_field"].evaluate.return_value = np.asarray(values)
+
+    getattr(field(terrace, measured), method)(np.zeros((2, 2)))
+    getattr(field(terrace, given), method)(np.zeros((2, 2)), np.asarray(values))
+
+    given["distance_field"].evaluate.assert_not_called()
+    np.testing.assert_array_equal(profile_calls(measured), profile_calls(given))
+
+
+@pytest.mark.parametrize("shape", WRONG_DISTANCE_SHAPES)
+@pytest.mark.parametrize("method", PIT_FIELD_METHODS)
+def test_outline_distances_of_another_shape_than_the_points_are_refused(
+    method: str, shape: tuple[int, ...], terrace: Terrace, mocker: pytest_mock.MockerFixture
+) -> None:
+    parts = collaborators(mocker)
+
+    with pytest.raises(ValueError, match="outline distances") as error_info:
+        getattr(field(terrace, parts), method)(np.zeros((2, 2)), np.zeros(shape))
+
+    assert "outline distances must hold one value for each point" == str(error_info.value)
+    assert [] == parts["profile"].mock_calls
 
 
 def test_pit_centre(terrace: Terrace, mocker: pytest_mock.MockerFixture) -> None:

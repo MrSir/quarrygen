@@ -6,7 +6,7 @@ import pytest
 from quarrygen.constants import ANCHOR_START_SUFFIX, ANCHOR_TOP_GATE_SUFFIX, UPPER_FACE_INDEX
 from quarrygen.services.anchors.anchor import Anchor, AnchorPlacer
 from quarrygen.services.build.build_file import load_build, to_json
-from quarrygen.services.build.quarry_build import QuarryBuild, build
+from quarrygen.services.build.quarry_build import QuarryBuild, TerrainResult, build
 from quarrygen.services.climbs.climb_lane import ClimbLaneGeometry, LaneSection
 from quarrygen.services.features.feature import FeatureResult
 from quarrygen.services.features.features import quarry_heights
@@ -22,6 +22,7 @@ from tests.boulder_support import Ditch, PlacedBoulders, boulder_fill, small_gar
 from tests.constants.boulders import WHEEL_CHECK_PROBED
 from tests.constants.build import (
     BUILD_ANCHOR_NAMES,
+    BUILD_FULL_GRID_POINTS,
     BUILD_HEIGHT_TOLERANCE,
     BUILD_OUTPUT_FILE,
     BUILD_RIM_TOLERANCE,
@@ -380,3 +381,16 @@ def test_build_fills_the_rock_garden_beside_the_other_rocks(
     assert float(np.min(ditch.insets(boulders.points))) > 0.0
     assert 0 == wheel_gaps(ditch, boulders, WHEEL_CHECK_PROBED)
     assert result.rock_garden_rocks == load_build(path).rock_garden_rocks
+
+
+def test_build_measures_the_outline_distance_of_the_full_grid_once(
+    quarry_build: QuarryBuild, build_distance_point_counts: list[int]
+) -> None:
+    assert BUILD_FULL_GRID_POINTS == quarry_build.heights.size
+    assert 1 == build_distance_point_counts.count(BUILD_FULL_GRID_POINTS)
+
+
+def test_build_terrain_carries_the_outline_distance_of_every_grid_vertex(
+    build_terrain_result: TerrainResult, build_signed_distances: FloatArray
+) -> None:
+    np.testing.assert_array_equal(build_signed_distances, build_terrain_result.outline_distances)

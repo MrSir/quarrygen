@@ -343,7 +343,7 @@ def test_heights_with_roads_carves_the_network_into_the_bare_heights(
 
     result = heights_with_roads(roads_layout) if spacing is None else heights_with_roads(roads_layout, spacing)
 
-    heights.assert_called_once_with(roads_layout, expected_spacing)
+    heights.assert_called_once_with(roads_layout, expected_spacing, None)
     carver_class.assert_called_once_with(roads.crossfall, roads.shoulder, expected_spacing)
     footprint_class.assert_called_once_with((3, 4), expected_spacing)
     network_carver_class.assert_called_once_with(carver_class.return_value, footprint_class.return_value)
@@ -370,6 +370,20 @@ def test_heights_with_roads_carves_a_given_network_without_laying_out_another(
     footprint_class.assert_called_once_with((3, 4), COARSE_HEIGHT_SPACING)
     network_carver_class.return_value.carve.assert_called_once_with(heights.return_value, given)
     assert network_carver_class.return_value.carve.return_value == result
+
+
+def test_heights_with_roads_gives_the_bare_heights_the_given_outline_distances(
+    roads_layout: QuarryLayout,
+    mocker: pytest_mock.MockerFixture,
+) -> None:
+    heights = mocker.patch(f"{ROAD_NETWORK}.heights", return_value=np.zeros((3, 4)))
+    for name in ("RoadCarver", "RoadFootprint", "RoadNetworkCarver"):
+        mocker.patch(f"{ROAD_NETWORK}.{name}")
+    distances = np.zeros((3, 4))
+
+    heights_with_roads(roads_layout, COARSE_HEIGHT_SPACING, mocker.MagicMock(), distances)
+
+    heights.assert_called_once_with(roads_layout, COARSE_HEIGHT_SPACING, distances)
 
 
 @pytest.mark.parametrize(

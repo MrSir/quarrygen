@@ -80,3 +80,4 @@ LANE_TOE_TOLERANCE = 0.05
 QUARRY_BUILD = "quarrygen.services.build.quarry_build"
 
 SHAPE = (3, 4)
+BUILD_FULL_GRID_POINTS = 251_001

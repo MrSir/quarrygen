@@ -24,16 +24,23 @@ def test_terrain_carves_the_roads_then_applies_the_features_with_the_climb_lanes
 ) -> None:
     patched = {
         name: mocker.patch(f"{QUARRY_BUILD}.{name}")
-        for name in ("road_network", "heights_with_roads", "road_areas", "climb_lanes", "feature_set")
+        for name in ("road_network", "heights_with_roads", "road_areas", "climb_lanes", "feature_set", "vertex_grid")
     }
     carved = patched["heights_with_roads"].return_value
-    builder, _ = quarry_builder(build_layout, mocker)
+    builder, parts = quarry_builder(build_layout, mocker)
 
     result = builder.terrain()
 
+    distances = parts["terrain"].outline_distances.return_value
+    patched["vertex_grid"].assert_called_once_with(
+        build_layout.map_size.width, build_layout.map_size.depth, COARSE_HEIGHT_SPACING
+    )
+    parts["terrain"].outline_distances.assert_called_once_with(patched["vertex_grid"].return_value)
+    assert distances is result.outline_distances
+
     patched["road_network"].assert_called_once_with(build_layout)
     patched["heights_with_roads"].assert_called_once_with(
-        build_layout, COARSE_HEIGHT_SPACING, patched["road_network"].return_value
+        build_layout, COARSE_HEIGHT_SPACING, patched["road_network"].return_value, distances
     )
     patched["road_areas"].assert_called_once_with(
         patched["road_network"].return_value, carved.shape, COARSE_HEIGHT_SPACING
@@ -115,13 +122,14 @@ def test_build_on_puts_together_heights_surfaces_forest_anchors_route_trail_and_
     methods["with_trail"].assert_called_once_with(result_terrain, paths)
     patched["AnchorPlacer"].assert_called_once_with(trailed.featured.heights, COARSE_HEIGHT_SPACING)
     methods["anchors"].assert_called_once_with(trailed, paths, patched["AnchorPlacer"].return_value)
-    parts["terrain"].terrace_coordinate.assert_called_once_with(grid)
+    parts["terrain"].terrace_coordinate.assert_called_once_with(grid, result_terrain.outline_distances)
+    parts["terrain"].outline_distances.assert_not_called()
     patched["surface_map"].assert_called_once_with(
         build_layout,
         parts["terrain"].terrace_coordinate.return_value,
         trailed.featured.areas + trailed.trails + trailed.roads,
     )
-    methods["forest_mask"].assert_called_once_with(grid, trailed, paths)
+    methods["forest_mask"].assert_called_once_with(trailed, paths)
     methods["benchmark_route"].assert_called_once_with(
         trailed.network, paths, methods["anchors"].return_value, patched["AnchorPlacer"].return_value
     )

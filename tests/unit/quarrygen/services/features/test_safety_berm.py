@@ -60,8 +60,9 @@ def feature(
     mocker: pytest_mock.MockerFixture, gaps: FloatArray | None = None, ramps: BoolArray | None = None
 ) -> tuple[SafetyBermFeature, Any]:
     edges = mocker.MagicMock()
-    edges.edge_depths.side_effect = straight_edges
-    edges.evaluate.side_effect = lambda points: np.full(points.shape[:-1], FEATURE_SHELF_HEIGHT)
+    edges.outline_distances.side_effect = lambda points: np.zeros(points.shape[:-1])
+    edges.edge_depths.side_effect = lambda points, _: straight_edges(points)
+    edges.evaluate.side_effect = lambda points, _: np.full(points.shape[:-1], FEATURE_SHELF_HEIGHT)
     return (
         SafetyBermFeature(
             BERM,
@@ -229,6 +230,22 @@ def test_apply_measures_the_edge_depths_of_every_window_point(mocker: pytest_moc
     berm.apply(shelf())
 
     assert (*FEATURE_GRID_SHAPE, 2) == edges.edge_depths.call_args.args[0].shape
+
+
+def test_apply_measures_the_outline_distance_of_its_points_once_for_both_results(
+    mocker: pytest_mock.MockerFixture,
+) -> None:
+    berm, edges = feature(mocker)
+    measured = np.zeros(FEATURE_GRID_SHAPE)
+    edges.outline_distances.side_effect = None
+    edges.outline_distances.return_value = measured
+
+    berm.apply(shelf())
+
+    edges.outline_distances.assert_called_once()
+    points = edges.outline_distances.call_args.args[0]
+    edges.edge_depths.assert_called_once_with(points, measured)
+    edges.evaluate.assert_called_once_with(points, measured)
 
 
 def test_apply_leaves_the_given_heights_unchanged(mocker: pytest_mock.MockerFixture) -> None:

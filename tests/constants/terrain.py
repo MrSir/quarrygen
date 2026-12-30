@@ -64,3 +64,15 @@ PIT_PROFILE_HEIGHTS = (20.0, 10.0)
 PIT_FACE_WEIGHTS = (0.5, 0.0)
 PIT_FACE_NOISE = (0.2, 0.4)
 PIT_ANGLES = (0.1, 0.2)
+PIT_FIELD_METHODS = ("evaluate", "terrace_coordinate", "edge_depths")
+OUTLINE_DISTANCE_VALUES = (
+    (0.0, 0.0),
+    (-1000.0, 1000.0),
+    (-0.001, 1e-8),
+    (float("nan"), -5.0),
+    (float("inf"), float("-inf")),
+)
+WRONG_DISTANCE_SHAPES = ((), (0,), (1,), (3,), (2, 1), (1, 2), (2, 2))
+OUTLINE_DISTANCE_SEEDS = tuple(range(50))
+OUTLINE_DISTANCE_RANDOM_POINTS = 64
+OUTLINE_DISTANCE_POINT_SPREAD = 1000.0

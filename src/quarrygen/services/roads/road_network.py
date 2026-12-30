@@ -149,10 +149,13 @@ def road_network(layout: QuarryLayout) -> RoadNetwork:
 
 
 def heights_with_roads(
-    layout: QuarryLayout, spacing: float = HEIGHT_GRID_SPACING, network: RoadNetwork | None = None
+    layout: QuarryLayout,
+    spacing: float = HEIGHT_GRID_SPACING,
+    network: RoadNetwork | None = None,
+    outline_distances: FloatArray | None = None,
 ) -> FloatArray:
     roads = _roads(layout)
-    bare = heights(layout, spacing)
+    bare = heights(layout, spacing, outline_distances)
     carver = RoadNetworkCarver(RoadCarver(roads.crossfall, roads.shoulder, spacing), RoadFootprint(bare.shape, spacing))
     return carver.carve(bare, network or road_network(layout))
 
