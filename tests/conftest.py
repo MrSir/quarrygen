@@ -77,6 +77,14 @@ from tests.constants.layout import (
 from tests.constants.roads import ROADS_LAYOUT_FILE
 from tests.constants.terrain import TERRACED_CIRCLE_LAYOUT_FILE
 
+INTEGRATION_FOLDER = Path(__file__).resolve().parent / "integration"
+
+
+def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
+    for item in items:
+        if item.path.is_relative_to(INTEGRATION_FOLDER):
+            item.add_marker(pytest.mark.xdist_group(item.path.parent.name))
+
 
 @pytest.fixture(scope="session")
 def fixtures_folder() -> Path:
